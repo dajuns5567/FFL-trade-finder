@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-11-28T10:22:30.000Z",
+  "generatedAt": "2026-11-28T18:55:04.702Z",
   "source": "Sleeper importer snapshot",
   "currentSeason": 2026,
   "completedWeek": 11,
@@ -1958,8 +1958,8 @@
     },
     "diagnostics": {
       "finalGames": 168,
-      "qualifiedPlayerGames": 11006,
-      "rejectedPlayerGames": 12894,
+      "qualifiedPlayerGames": 11045,
+      "rejectedPlayerGames": 12843,
       "ignoredGames": 0
     }
   },
@@ -47094,28 +47094,6 @@
       "penalty": 1,
       "penalty_yd": 5
     },
-    "13965": {
-      "gp": 5,
-      "_ppr_native_weeks": 0,
-      "_ppr_reconstructed_weeks": 0,
-      "def_snp": 134,
-      "idp_pass_def": 2,
-      "idp_tkl": 8,
-      "idp_tkl_ast": 5,
-      "pos_rank_half_ppr": 4995,
-      "pos_rank_ppr": 4995,
-      "pos_rank_std": 4995,
-      "pts_idp": 20,
-      "st_snp": 11,
-      "tm_def_snp": 327,
-      "tm_off_snp": 292,
-      "tm_st_snp": 133,
-      "idp_tkl_solo": 3,
-      "idp_fum_rec": 1,
-      "penalty": 4,
-      "penalty_yd": 24,
-      "gs": 1
-    },
     "13968": {
       "gp": 5,
       "_ppr_native_weeks": 5,
@@ -49158,16 +49136,16 @@
       "withGames": 959
     },
     "2025": {
-      "players": 1053,
-      "withPpr": 565,
-      "withGames": 1053
+      "players": 1054,
+      "withPpr": 566,
+      "withGames": 1054
     },
     "2026": {
-      "players": 1601,
+      "players": 1600,
       "withPpr": 559,
-      "withGames": 1601,
+      "withGames": 1600,
       "currentSeasonQualified": true,
-      "compactPlayers": 1601
+      "compactPlayers": 1600
     }
   },
   "stats": {
@@ -88469,6 +88447,24 @@
         "xpm": 21,
         "fgm_50p": 1
       },
+      "7946": {
+        "pts_ppr": 13.2,
+        "gp": 9,
+        "off_snp": 165,
+        "rec_tgt": 8,
+        "bonus_rec_te": 4,
+        "rec_0_4": 1,
+        "rec_td": 1,
+        "idp_tkl": 1,
+        "idp_tkl_solo": 1,
+        "rec": 4,
+        "rec_fd": 1,
+        "st_tkl_solo": 1,
+        "rec_5_9": 2,
+        "rec_10_19": 1,
+        "rec_yd": 32,
+        "bonus_fd_te": 1
+      },
       "7979": {
         "gp": 16,
         "off_snp": 1033,
@@ -117766,15 +117762,6 @@
       "13944": {
         "gp": 2,
         "off_snp": 84
-      },
-      "13965": {
-        "gp": 5,
-        "def_snp": 134,
-        "idp_tkl": 8,
-        "idp_tkl_solo": 3,
-        "idp_pass_def": 2,
-        "idp_fum_rec": 1,
-        "idp_tkl_ast": 5
       },
       "13968": {
         "pts_ppr": 59,

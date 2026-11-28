@@ -45129,28 +45129,6 @@
     "penalty": 1,
     "penalty_yd": 5
   },
-  "13965": {
-    "gp": 5,
-    "_ppr_native_weeks": 0,
-    "_ppr_reconstructed_weeks": 0,
-    "def_snp": 134,
-    "idp_pass_def": 2,
-    "idp_tkl": 8,
-    "idp_tkl_ast": 5,
-    "pos_rank_half_ppr": 4995,
-    "pos_rank_ppr": 4995,
-    "pos_rank_std": 4995,
-    "pts_idp": 20,
-    "st_snp": 11,
-    "tm_def_snp": 327,
-    "tm_off_snp": 292,
-    "tm_st_snp": 133,
-    "idp_tkl_solo": 3,
-    "idp_fum_rec": 1,
-    "penalty": 4,
-    "penalty_yd": 24,
-    "gs": 1
-  },
   "13968": {
     "gp": 5,
     "_ppr_native_weeks": 5,

@@ -388282,7 +388282,6 @@
       "bonus_fd_rb": 2,
       "gms_active": 1,
       "gp": 1,
-      "off_snp": 7,
       "pass_rush_yd": 27,
       "pos_rank_half_ppr": 16,
       "pos_rank_ppr": 18,
@@ -388295,10 +388294,7 @@
       "rush_lng": 9,
       "rush_rec_yd": 27,
       "rush_yd": 27,
-      "rush_ypa": 3.86,
-      "tm_def_snp": 48,
-      "tm_off_snp": 71,
-      "tm_st_snp": 27
+      "rush_ypa": 3.86
     },
     "11657": {
       "gms_active": 1,

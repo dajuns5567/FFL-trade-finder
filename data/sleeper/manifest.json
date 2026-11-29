@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-11-29T08:43:41.814Z",
+  "generatedAt": "2026-11-29T17:47:38.294Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -175,49 +175,49 @@
   ],
   "seasonDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 732,
-      "withGames": 885
+      "players": 883,
+      "withPpr": 731,
+      "withGames": 883
     },
     "2024": {
-      "players": 959,
-      "withPpr": 793,
-      "withGames": 959
+      "players": 957,
+      "withPpr": 791,
+      "withGames": 957
     },
     "2025": {
-      "players": 1054,
-      "withPpr": 566,
-      "withGames": 1054
+      "players": 1052,
+      "withPpr": 565,
+      "withGames": 1052
     },
     "2026": {
-      "players": 1600,
-      "withPpr": 559,
-      "withGames": 1600,
+      "players": 1596,
+      "withPpr": 556,
+      "withGames": 1596,
       "currentSeasonQualified": true
     }
   },
   "compactDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 732,
-      "withGames": 885
+      "players": 883,
+      "withPpr": 731,
+      "withGames": 883
     },
     "2024": {
-      "players": 959,
-      "withPpr": 793,
-      "withGames": 959
+      "players": 957,
+      "withPpr": 791,
+      "withGames": 957
     },
     "2025": {
-      "players": 1054,
-      "withPpr": 566,
-      "withGames": 1054
+      "players": 1052,
+      "withPpr": 565,
+      "withGames": 1052
     },
     "2026": {
-      "players": 1600,
-      "withPpr": 559,
-      "withGames": 1600,
+      "players": 1596,
+      "withPpr": 556,
+      "withGames": 1596,
       "currentSeasonQualified": true,
-      "compactPlayers": 1600
+      "compactPlayers": 1596
     }
   },
   "qualifyingHistoricalSeasonMinimumGames": 8,
@@ -2149,8 +2149,8 @@
     },
     "diagnostics": {
       "finalGames": 168,
-      "qualifiedPlayerGames": 11045,
-      "rejectedPlayerGames": 12846,
+      "qualifiedPlayerGames": 11033,
+      "rejectedPlayerGames": 12795,
       "ignoredGames": 0
     }
   },

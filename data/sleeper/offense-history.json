@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-11-29T00:35:55.532Z",
+  "generatedAt": "2026-11-29T08:43:41.814Z",
   "source": "Sleeper importer snapshot",
   "currentSeason": 2026,
   "completedWeek": 11,
@@ -1826,46 +1826,6 @@
         "nullSlots": [],
         "slots": [
           {
-            "id": "401873079",
-            "state": "final",
-            "teams": [
-              "LAR",
-              "GB"
-            ]
-          },
-          {
-            "id": "401873081",
-            "state": "final",
-            "teams": [
-              "DET",
-              "CHI"
-            ]
-          },
-          {
-            "id": "401873080",
-            "state": "final",
-            "teams": [
-              "DAL",
-              "PHI"
-            ]
-          },
-          {
-            "id": "401873082",
-            "state": "final",
-            "teams": [
-              "BUF",
-              "KC"
-            ]
-          },
-          {
-            "id": "401873083",
-            "state": "final",
-            "teams": [
-              "PIT",
-              "DEN"
-            ]
-          },
-          {
             "id": "401873087",
             "state": "blocking",
             "teams": [
@@ -1946,6 +1906,46 @@
             ]
           },
           {
+            "id": "401873079",
+            "state": "final",
+            "teams": [
+              "LAR",
+              "GB"
+            ]
+          },
+          {
+            "id": "401873081",
+            "state": "final",
+            "teams": [
+              "DET",
+              "CHI"
+            ]
+          },
+          {
+            "id": "401873080",
+            "state": "final",
+            "teams": [
+              "DAL",
+              "PHI"
+            ]
+          },
+          {
+            "id": "401873082",
+            "state": "final",
+            "teams": [
+              "BUF",
+              "KC"
+            ]
+          },
+          {
+            "id": "401873083",
+            "state": "final",
+            "teams": [
+              "PIT",
+              "DEN"
+            ]
+          },
+          {
             "id": "401873094",
             "state": "blocking",
             "teams": [
@@ -1959,7 +1959,7 @@
     "diagnostics": {
       "finalGames": 168,
       "qualifiedPlayerGames": 11045,
-      "rejectedPlayerGames": 12843,
+      "rejectedPlayerGames": 12846,
       "ignoredGames": 0
     }
   },

@@ -507,8 +507,8 @@
     "round": 3,
     "season": "2027",
     "roster_id": 11,
-    "owner_id": 10,
-    "previous_owner_id": 13
+    "owner_id": 5,
+    "previous_owner_id": 10
   },
   {
     "round": 1,
@@ -542,8 +542,8 @@
     "round": 3,
     "season": "2027",
     "roster_id": 12,
-    "owner_id": 10,
-    "previous_owner_id": 12
+    "owner_id": 5,
+    "previous_owner_id": 10
   },
   {
     "round": 1,
@@ -857,8 +857,8 @@
     "round": 2,
     "season": "2027",
     "roster_id": 22,
-    "owner_id": 5,
-    "previous_owner_id": 10
+    "owner_id": 10,
+    "previous_owner_id": 5
   },
   {
     "round": 3,
@@ -1095,8 +1095,8 @@
     "round": 2,
     "season": "2029",
     "roster_id": 28,
-    "owner_id": 5,
-    "previous_owner_id": 2
+    "owner_id": 10,
+    "previous_owner_id": 5
   },
   {
     "round": 1,

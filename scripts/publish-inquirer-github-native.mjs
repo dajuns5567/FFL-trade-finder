@@ -498,7 +498,7 @@ export function inspectMajorRecapArchitecture(edition){
 // only a single repeated, nonfactual sentence from an otherwise passing
 // candidate. Preserve all named/numeric evidence, desk structure and prior
 // editions. The original complete admission checks still decide publication.
-export function repairIsolatedCopyForward(edition,verdict){
+export function repairIsolatedCopyForward(edition,verdict,{skip=0}={}){
  const issues=verdict?.quality?.issues||[];
  if(issues.length!==1||issues[0].id!=='same-team-copy-forward'||
     !verdict.audit?.ok||!verdict.independent?.ok||!verdict.canonical?.ok||
@@ -510,6 +510,7 @@ export function repairIsolatedCopyForward(edition,verdict){
  const parts=x=>String(x).replace(/\b(?:[A-Z]\.){2,}/g,m=>m.replaceAll('.','§')).replace(/\b(?:St|Jr|Sr|Dr|Mr|Mrs|Ms|No)\.(?=\s+[A-Za-z0-9])/g,m=>m.replace('.','§')).split(/(?<=[.!?])\s+/).map(x=>x.replaceAll('§','.').trim()).filter(Boolean);
  const names=[team.team_name,team.manager_name,team.opponent_name,team.next_opponent_name,...(team.starter_details||[]).map(p=>p.name)].filter(Boolean);
  const total=words(article.sections.flatMap(x=>x.paragraphs||[]).join(' '));
+ let eligible=0;
  for(const section of article.sections){
   if(!['lead','management','standings','outlook','sentiment'].includes(section.kind))continue;
   const floor={lead:25,management:25,standings:25,outlook:25,sentiment:45}[section.kind];
@@ -521,10 +522,12 @@ export function repairIsolatedCopyForward(edition,verdict){
     if(!issue.examples.includes(line)||count<10||count>28||/\d/.test(line)||names.some(name=>line.toLowerCase().includes(String(name).toLowerCase())))continue;
     // Do not remove a substantive claim or a whole paragraph. Only the
     // generic rhetorical sentence caught by the original comparison.
-    if(!/^(?:The weak starting return is fair game for the rival chat\.|The lineup is the evidence management actually has to answer for\.)$/i.test(line))continue;
+    // Reject direct claims of events, injuries, transactions, results or advice.
+    if(/\b(?:injur\w*|traded|claimed|waived|signed|released|scored|won|lost|beat|project\w*|rank\w*|start(?:ed|ing)?\s+[A-Z]|bench(?:ed|ing)?\s+[A-Z])\b/.test(line))continue;
     if(lines.length<2||total-count<300||sectionWords-count<floor)continue;
     const replacement=lines.filter((_,k)=>k!==j).join(' ');
     if(section.kind==='sentiment'&&replacement.length<50)continue;
+    if(eligible++<skip)continue;
     section.paragraphs[i]=replacement;
     article.paragraphs=article.sections.flatMap(x=>x.paragraphs||[]);
     return true;
@@ -554,11 +557,12 @@ export function selectEditorialEdition({rawInquirer,rawOverview,season,week,prev
   let verdict=verifyEditorialEdition(edition,previous,historical);
   if(!verdict.ok){
    // Try repairs on a detached copy; retain original when any check fails.
-   const repaired=structuredClone(edition);
-   if(repairIsolatedCopyForward(repaired,verdict)){
+   for(let skip=0;skip<6;skip++){
+    const repaired=structuredClone(edition);
+    if(!repairIsolatedCopyForward(repaired,verdict,{skip}))break;
     const checked=verifyEditorialEdition(repaired,previous,historical);
-    console.info('github-inquirer-local-copy-repair',JSON.stringify({season,week,salt,admitted:checked.ok}));
-    if(checked.ok){edition.teams=repaired.teams;verdict=checked}
+    console.info('github-inquirer-local-copy-repair',JSON.stringify({season,week,salt,skip,admitted:checked.ok}));
+    if(checked.ok){edition.teams=repaired.teams;verdict=checked;break}
    }
   }
   edition.editorial_generation.quality_metrics=verdict.quality.metrics||{};

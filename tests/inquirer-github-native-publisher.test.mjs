@@ -346,3 +346,21 @@ test('Week 12 preview archive is isolated from production and other previews',()
  assert.equal(githubInquirerArchiveBranch({CONTEXT:'branch-deploy',REVIEW_ID:'661'}),'inquirer-archive');
  assert.equal(githubInquirerArchiveBranch({CONTEXT:'deploy-preview',REVIEW_ID:'660'}),'inquirer-archive');
 });
+
+test('future weeks can repair varied isolated editorial echoes without changing named or numeric facts',async()=>{
+ const {repairIsolatedCopyForward}=await import('../scripts/publish-inquirer-github-native.mjs');
+ const phrase='The excuses have become considerably more entertaining than the weekly discussion.';
+ const second='The familiar argument has worn out its welcome in the group chat.';
+ const fact='Against Tennessee Titans, Seattle Seahawks recorded 51.1 while Keaton Mitchell posted 0.0.';
+ const filler=Array.from({length:40},(_,i)=>'Independent context for the weekly fantasy standings '+i+'.').join(' ');
+ const team={team_name:'Seattle Seahawks',opponent_name:'Tennessee Titans',starter_details:[{name:'Keaton Mitchell'}],inquirer_article:{sections:[{kind:'management',paragraphs:[fact+' '+phrase+' '+second+' '+filler]}]}};
+ const edition={week:13,teams:[team]},verdict={quality:{issues:[{id:'same-team-copy-forward',team:team.team_name,examples:[fact,phrase,second]}]},audit:{ok:true},independent:{ok:true},canonical:{ok:true},voiceIssues:[],standingsIssues:[],recapArchitectureIssues:[]};
+ const alternate=structuredClone(edition);
+ assert.equal(repairIsolatedCopyForward(alternate,verdict,{skip:1}),true);
+ assert(alternate.teams[0].inquirer_article.paragraphs[0].includes(phrase));
+ assert(!alternate.teams[0].inquirer_article.paragraphs[0].includes(second));
+ assert(alternate.teams[0].inquirer_article.paragraphs[0].includes(fact));
+ assert.equal(repairIsolatedCopyForward(edition,verdict),true);
+ assert(!edition.teams[0].inquirer_article.paragraphs[0].includes(phrase));
+ assert(edition.teams[0].inquirer_article.paragraphs[0].includes(fact));
+});

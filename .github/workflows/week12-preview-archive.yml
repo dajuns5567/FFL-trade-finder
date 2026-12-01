@@ -1,7 +1,7 @@
 name: Week 12 isolated preview archive
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [diagnostic/week12-inquirer-20261201]
     paths:
       - '.github/workflows/week12-preview-archive.yml'
       - 'scripts/publish-inquirer-github-native.mjs'
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   stage-preview:
-    if: github.event.pull_request.number == 661 && github.head_ref == 'diagnostic/week12-inquirer-20261201' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/week12-inquirer-20261201'
     permissions:
       contents: write
     runs-on: ubuntu-24.04

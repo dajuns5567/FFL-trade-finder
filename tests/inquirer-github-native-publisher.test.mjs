@@ -322,3 +322,20 @@ test('authorized initial production cutover is exact-site and exact-commit; regu
  assert.match(workflow,/INQUIRER_VERIFY_LIVE_SITE: '1'/);
  assert.match(workflow,/node scripts\/verify-inquirer-published-readback\.mjs/);
  });
+
+test('isolated copy-forward repair preserves factual sentences and refuses mixed failures',async()=>{
+ const {repairIsolatedCopyForward}=await import('../scripts/publish-inquirer-github-native.mjs');
+ const filler=Array.from({length:40},(_,i)=>'Independent context for the weekly fantasy standings '+i+'.').join(' ');
+ const phrase='The weak starting return is fair game for the rival chat.';
+ const factual='Against Tennessee Titans, Seattle Seahawks recorded 51.1 while Keaton Mitchell posted 0.0.';
+ const team={team_name:'Seattle Seahawks',opponent_name:'Tennessee Titans',starter_details:[{name:'Keaton Mitchell'}],inquirer_article:{sections:[{kind:'management',paragraphs:[factual+' '+phrase+' '+filler]}]}};
+ team.inquirer_article.paragraphs=team.inquirer_article.sections.flatMap(s=>s.paragraphs);
+ const edition={teams:[team]},verdict={quality:{issues:[{id:'same-team-copy-forward',team:team.team_name,examples:[factual,phrase]}]},audit:{ok:true},independent:{ok:true},canonical:{ok:true},voiceIssues:[],standingsIssues:[],recapArchitectureIssues:[]};
+ const before=structuredClone(edition);
+ assert.equal(repairIsolatedCopyForward(edition,{...verdict,audit:{ok:false}}),false);
+ assert.deepEqual(edition,before);
+ assert.equal(repairIsolatedCopyForward(edition,verdict),true);
+ assert(edition.teams[0].inquirer_article.paragraphs[0].includes(factual));
+ assert(!edition.teams[0].inquirer_article.paragraphs[0].includes(phrase));
+ assert.equal(repairIsolatedCopyForward(edition,verdict),false);
+});

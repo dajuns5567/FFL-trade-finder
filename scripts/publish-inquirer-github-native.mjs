@@ -494,6 +494,46 @@ export function inspectMajorRecapArchitecture(edition){
   issues.push({id:'missing-playoff-race-reporting'});
  return issues;
 }
+// Last-mile repair is deliberately narrower than the quality gate: remove
+// only a single repeated, nonfactual sentence from an otherwise passing
+// candidate. Preserve all named/numeric evidence, desk structure and prior
+// editions. The original complete admission checks still decide publication.
+export function repairIsolatedCopyForward(edition,verdict){
+ const issues=verdict?.quality?.issues||[];
+ if(issues.length!==1||issues[0].id!=='same-team-copy-forward'||
+    !verdict.audit?.ok||!verdict.independent?.ok||!verdict.canonical?.ok||
+    verdict.voiceIssues?.length||verdict.standingsIssues?.length||verdict.recapArchitectureIssues?.length)return false;
+ const issue=issues[0],team=(edition.teams||[]).find(t=>t.team_name===issue.team);
+ const article=team?.inquirer_article;
+ if(!article?.sections?.length||!Array.isArray(issue.examples))return false;
+ const words=x=>String(x).trim().split(/\s+/).filter(Boolean).length;
+ const parts=x=>String(x).replace(/\b(?:[A-Z]\.){2,}/g,m=>m.replaceAll('.','§')).replace(/\b(?:St|Jr|Sr|Dr|Mr|Mrs|Ms|No)\.(?=\s+[A-Za-z0-9])/g,m=>m.replace('.','§')).split(/(?<=[.!?])\s+/).map(x=>x.replaceAll('§','.').trim()).filter(Boolean);
+ const names=[team.team_name,team.manager_name,team.opponent_name,team.next_opponent_name,...(team.starter_details||[]).map(p=>p.name)].filter(Boolean);
+ const total=words(article.sections.flatMap(x=>x.paragraphs||[]).join(' '));
+ for(const section of article.sections){
+  if(!['lead','management','standings','outlook','sentiment'].includes(section.kind))continue;
+  const floor={lead:25,management:25,standings:25,outlook:25,sentiment:45}[section.kind];
+  const sectionWords=words((section.paragraphs||[]).join(' '));
+  for(let i=0;i<(section.paragraphs||[]).length;i++){
+   const paragraph=section.paragraphs[i],lines=parts(paragraph);
+   for(let j=0;j<lines.length;j++){
+    const line=lines[j],count=words(line);
+    if(!issue.examples.includes(line)||count<10||count>28||/\d/.test(line)||names.some(name=>line.toLowerCase().includes(String(name).toLowerCase())))continue;
+    // Do not remove a substantive claim or a whole paragraph. Only the
+    // generic rhetorical sentence caught by the original comparison.
+    if(!/^(?:The weak starting return is fair game for the rival chat\.|The lineup is the evidence management actually has to answer for\.)$/i.test(line))continue;
+    if(lines.length<2||total-count<300||sectionWords-count<floor)continue;
+    const replacement=lines.filter((_,k)=>k!==j).join(' ');
+    if(section.kind==='sentiment'&&replacement.length<50)continue;
+    section.paragraphs[i]=replacement;
+    article.paragraphs=article.sections.flatMap(x=>x.paragraphs||[]);
+    return true;
+   }
+  }
+ }
+ return false;
+}
+
 export function selectEditorialEdition({rawInquirer,rawOverview,season,week,previous,historical=[]}){
  const classification=inquirerWeekClassification(week,season);
  let best=null,passing=null;
@@ -511,7 +551,16 @@ export function selectEditorialEdition({rawInquirer,rawOverview,season,week,prev
    league_overview:drafted.leagueOverview};
   restoreWeeklyPlayoffDesk(edition);
   const completedMarketDesks=completeVerifiedMarketDesk(edition);
-  const verdict=verifyEditorialEdition(edition,previous,historical);
+  let verdict=verifyEditorialEdition(edition,previous,historical);
+  if(!verdict.ok){
+   // Try repairs on a detached copy; retain original when any check fails.
+   const repaired=structuredClone(edition);
+   if(repairIsolatedCopyForward(repaired,verdict)){
+    const checked=verifyEditorialEdition(repaired,previous,historical);
+    console.info('github-inquirer-local-copy-repair',JSON.stringify({season,week,salt,admitted:checked.ok}));
+    if(checked.ok){edition.teams=repaired.teams;verdict=checked}
+   }
+  }
   edition.editorial_generation.quality_metrics=verdict.quality.metrics||{};
   const score=(verdict.quality.issues?.length||0)*4+(verdict.audit.issues?.length||0)+(verdict.independent.issues?.length||0)*8;
   console.info('github-inquirer-editorial-candidate',JSON.stringify({

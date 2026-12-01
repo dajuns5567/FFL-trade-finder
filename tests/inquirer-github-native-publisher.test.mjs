@@ -339,3 +339,10 @@ test('isolated copy-forward repair preserves factual sentences and refuses mixed
  assert(!edition.teams[0].inquirer_article.paragraphs[0].includes(phrase));
  assert.equal(repairIsolatedCopyForward(edition,verdict),false);
 });
+
+test('Week 12 preview archive is isolated from production and other previews',()=>{
+ assert.equal(githubInquirerArchiveBranch({CONTEXT:'deploy-preview',REVIEW_ID:'661'}),'inquirer-preview-661');
+ assert.equal(githubInquirerArchiveBranch({CONTEXT:'production',REVIEW_ID:'661'}),'inquirer-archive');
+ assert.equal(githubInquirerArchiveBranch({CONTEXT:'branch-deploy',REVIEW_ID:'661'}),'inquirer-archive');
+ assert.equal(githubInquirerArchiveBranch({CONTEXT:'deploy-preview',REVIEW_ID:'660'}),'inquirer-archive');
+});

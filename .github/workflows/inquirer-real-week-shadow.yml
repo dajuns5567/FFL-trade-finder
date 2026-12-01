@@ -33,7 +33,7 @@ jobs:
       - name: Checkout exact currently published Netlify reader (read-only)
         uses: actions/checkout@v4
         with:
-          ref: 5c8573d163557e0880ae1af9f0f7cbe9b6acf32c
+          ref: 279244e00b5050856f64057b69aebb91830dca1e
           path: deployed-reader
           persist-credentials: false
       - uses: actions/setup-node@v4

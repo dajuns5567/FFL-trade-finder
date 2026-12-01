@@ -7,6 +7,7 @@ const ROOT='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/';
 export function githubInquirerArchiveBranch(env=process.env){
  const context=String(env.CONTEXT||globalThis.Netlify?.env?.get?.('CONTEXT')||'');
  const review=String(env.REVIEW_ID||globalThis.Netlify?.env?.get?.('REVIEW_ID')||'');
+ if(context==='deploy-preview'&&review==='661')return 'inquirer-preview-661';
  return context==='deploy-preview'&&review==='574'?'inquirer-preview-574-r3':'inquirer-archive';
 }
 const publishedRoot=()=>ROOT+githubInquirerArchiveBranch()+'/inquirer-archive/';

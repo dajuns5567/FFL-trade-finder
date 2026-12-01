@@ -1,11 +1,11 @@
 {
   "ok": true,
-  "generatedAt": "2026-11-30T21:26:11.289Z",
+  "generatedAt": "2026-12-01T10:52:18.933Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
   "currentLeagueStatus": "in_season",
-  "currentSeasonCompletedWeek": 11,
+  "currentSeasonCompletedWeek": 12,
   "currentLeagueScoringSettings": {
     "sack": 1,
     "qb_hit": 0,
@@ -153,18 +153,18 @@
   },
   "productionWeightPlan": {
     "mode": "in-season",
-    "completedWeek": 11,
+    "completedWeek": 12,
     "weights": {
-      "currentYear": 0.3941176470588236,
-      "previousYear": 0.37026143790849675,
-      "twoYearsAgo": 0.16830065359477123,
-      "threeYearsAgo": 0.0673202614379085
+      "currentYear": 0.42352941176470593,
+      "previousYear": 0.35228758169934643,
+      "twoYearsAgo": 0.16013071895424835,
+      "threeYearsAgo": 0.06405228758169934
     },
     "yearWeights": {
-      "2023": 0.0673202614379085,
-      "2024": 0.16830065359477123,
-      "2025": 0.37026143790849675,
-      "2026": 0.3941176470588236
+      "2023": 0.06405228758169934,
+      "2024": 0.16013071895424835,
+      "2025": 0.35228758169934643,
+      "2026": 0.42352941176470593
     }
   },
   "productionSeasons": [
@@ -175,14 +175,14 @@
   ],
   "seasonDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 733,
-      "withGames": 885
+      "players": 886,
+      "withPpr": 734,
+      "withGames": 886
     },
     "2024": {
-      "players": 959,
-      "withPpr": 793,
-      "withGames": 959
+      "players": 961,
+      "withPpr": 795,
+      "withGames": 961
     },
     "2025": {
       "players": 1052,
@@ -190,22 +190,22 @@
       "withGames": 1052
     },
     "2026": {
-      "players": 1598,
-      "withPpr": 558,
-      "withGames": 1598,
+      "players": 1631,
+      "withPpr": 571,
+      "withGames": 1631,
       "currentSeasonQualified": true
     }
   },
   "compactDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 733,
-      "withGames": 885
+      "players": 886,
+      "withPpr": 734,
+      "withGames": 886
     },
     "2024": {
-      "players": 959,
-      "withPpr": 793,
-      "withGames": 959
+      "players": 961,
+      "withPpr": 795,
+      "withGames": 961
     },
     "2025": {
       "players": 1052,
@@ -213,11 +213,11 @@
       "withGames": 1052
     },
     "2026": {
-      "players": 1598,
-      "withPpr": 558,
-      "withGames": 1598,
+      "players": 1631,
+      "withPpr": 571,
+      "withGames": 1631,
       "currentSeasonQualified": true,
-      "compactPlayers": 1598
+      "compactPlayers": 1631
     }
   },
   "qualifyingHistoricalSeasonMinimumGames": 8,
@@ -610,7 +610,9 @@
         "SF",
         "SEA",
         "CLE",
-        "LV"
+        "LV",
+        "TB",
+        "CAR"
       ]
     },
     "weekFinalityByWeek": {
@@ -2030,20 +2032,12 @@
       },
       "12": {
         "scheduledGames": 16,
-        "finalGames": 15,
+        "finalGames": 16,
         "ignoredGames": 0,
-        "blockingGames": 1,
-        "complete": false,
+        "blockingGames": 0,
+        "complete": true,
         "nullSlots": [],
         "slots": [
-          {
-            "id": "401873094",
-            "state": "blocking",
-            "teams": [
-              "TB",
-              "CAR"
-            ]
-          },
           {
             "id": "401873079",
             "state": "final",
@@ -2163,14 +2157,22 @@
               "CLE",
               "LV"
             ]
+          },
+          {
+            "id": "401873094",
+            "state": "final",
+            "teams": [
+              "TB",
+              "CAR"
+            ]
           }
         ]
       }
     },
     "diagnostics": {
-      "finalGames": 178,
-      "qualifiedPlayerGames": 11703,
-      "rejectedPlayerGames": 13643,
+      "finalGames": 179,
+      "qualifiedPlayerGames": 11743,
+      "rejectedPlayerGames": 13806,
       "ignoredGames": 0
     }
   },

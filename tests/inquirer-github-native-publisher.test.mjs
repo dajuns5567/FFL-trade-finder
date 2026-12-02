@@ -364,3 +364,12 @@ test('future weeks can repair varied isolated editorial echoes without changing 
  assert(!edition.teams[0].inquirer_article.paragraphs[0].includes(phrase));
  assert(edition.teams[0].inquirer_article.paragraphs[0].includes(fact));
 });
+
+test('bundled preview context survives missing serverless runtime build variables',()=>{
+ assert.equal(githubInquirerArchiveBranch({},true),'inquirer-preview-661');
+ assert.equal(githubInquirerArchiveBranch({},false),'inquirer-archive');
+ assert.equal(githubInquirerArchiveBranch({CONTEXT:'production'},false),'inquirer-archive');
+ const build=readFileSync(new URL('../scripts/build-public-site.mjs',import.meta.url),'utf8');
+ assert.match(build,/process\.env\.SITE_ID==='a516be3b-6c65-4f54-a9fb-23c5361bf3d2'&&process\.env\.CONTEXT==='deploy-preview'&&String\(process\.env\.REVIEW_ID\)==='661'/);
+ assert.match(build,/writeFileSync\(new URL\('\.\.\/netlify\/functions\/lib\/inquirer-preview-build-context\.mjs'/);
+});

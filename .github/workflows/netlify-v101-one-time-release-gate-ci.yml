@@ -36,7 +36,7 @@ jobs:
             const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
             const base='279244e00b5050856f64057b69aebb91830dca1e';
             assert.equal(git('rev-parse','origin/main'),base);
-            const expected=[".github/workflows/inquirer-real-week-shadow.yml",".github/workflows/netlify-v101-one-time-release-gate-ci.yml",".github/workflows/week12-preview-archive.yml",".github/workflows/week12-readonly-diagnostic.yml","netlify.toml","netlify/functions/lib/inquirer-github-published.mjs","scripts/publish-inquirer-github-native.mjs","scripts/verify-deployed-inquirer-compatibility.mjs","tests/inquirer-github-native-publisher.test.mjs"];
+            const expected=[".github/workflows/inquirer-real-week-shadow.yml",".github/workflows/netlify-v101-one-time-release-gate-ci.yml",".github/workflows/week12-preview-archive.yml",".github/workflows/week12-readonly-diagnostic.yml","netlify.toml","netlify/functions/lib/inquirer-github-published.mjs","netlify/functions/lib/inquirer-preview-build-context.mjs","scripts/build-public-site.mjs","scripts/publish-inquirer-github-native.mjs","scripts/verify-deployed-inquirer-compatibility.mjs","tests/inquirer-github-native-publisher.test.mjs"];
             assert.deepEqual(git('diff','--name-only',base,'HEAD').split('\n').filter(Boolean).sort(),expected);
             assert.equal(git('show','HEAD:netlify.toml'),git('show',base+':netlify.toml').replace("'659','660'].includes","'659','660','661'].includes"));
             console.log('Week 12 isolated preview only; production authorization unchanged.');

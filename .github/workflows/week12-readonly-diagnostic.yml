@@ -71,3 +71,41 @@ jobs:
             }catch(e){console.log('WEEK12_PUBLIC_READ_ERROR',JSON.stringify({query,error:String(e)}))}
           }
           NODE
+
+  historical-playoff-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read manually scheduled wildcard games and official later brackets
+        run: |
+          node --input-type=module <<'NODE'
+          const api='https://api.sleeper.app/v1';
+          async function read(path){
+            const r=await fetch(api+path,{signal:AbortSignal.timeout(30000)});
+            if(!r.ok)throw Error(path+' HTTP '+r.status);
+            return r.json();
+          }
+          let leagueId='1316867686394769408';
+          const seasons=new Set();
+          for(let i=0;i<4&&leagueId&&leagueId!=='0';i++){
+            const l=await read('/league/'+leagueId);
+            if(seasons.has(l.season))throw Error('Repeated season');
+            seasons.add(l.season);
+            const [rosters,users]=await Promise.all(['rosters','users'].map(x=>read('/league/'+leagueId+'/'+x)));
+            const people=new Map(users.map(u=>[u.user_id,u]));
+            console.log('PLAYOFF_LEAGUE',JSON.stringify({season:l.season,id:leagueId,previous:l.previous_league_id,settings:l.settings,divisions:Object.fromEntries(Object.entries(l.metadata||{}).filter(([k])=>k.startsWith('division_')))}));
+            console.log('PLAYOFF_ROSTERS',JSON.stringify({season:l.season,rosters:rosters.map(r=>({id:r.roster_id,name:people.get(r.owner_id)?.metadata?.team_name||people.get(r.owner_id)?.display_name,division:r.settings?.division,w:r.settings?.wins,l:r.settings?.losses,t:r.settings?.ties,pf:r.settings?.fpts,pfd:r.settings?.fpts_decimal}))}));
+            if(Number(l.season)<2026){
+              const brackets=await Promise.all(['winners_bracket','losers_bracket'].map(x=>read('/league/'+leagueId+'/'+x)));
+              console.log('PLAYOFF_BRACKETS',JSON.stringify({season:l.season,winners:brackets[0],losers:brackets[1]}));
+              for(let w=13;w<=17;w++){
+                const rows=await read('/league/'+leagueId+'/matchups/'+w);
+                const groups={};
+                for(const m of rows){const k=String(m.matchup_id);(groups[k]??=[]).push({id:m.roster_id,pts:m.points,scored:Object.keys(m.players_points||{}).length})}
+                console.log('PLAYOFF_SCHEDULE',JSON.stringify({season:l.season,week:w,groups}));
+              }
+            }
+            leagueId=l.previous_league_id;
+          }
+          if(![...seasons].some(s=>Number(s)<2026))throw Error('Historical league chain missing');
+          NODE

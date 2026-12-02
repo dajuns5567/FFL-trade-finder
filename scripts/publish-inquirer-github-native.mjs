@@ -12,6 +12,9 @@ import {correctWeekNineReaderEdition} from '../netlify/functions/lib/inquirer-we
 import {inquirerMarketCutoff} from '../netlify/functions/lib/inquirer-market-window.mjs';
 import {inspectCanonicalArchive} from '../netlify/functions/lib/inquirer-legacy-history.mjs';
 
+import {completedWeekProjections} from '../netlify/functions/lib/league-week-projections.mjs';
+import {completedLeagueWeekView} from '../netlify/functions/lib/league-completed-week.mjs';
+
 export const LEAGUE_ID='1316867686394769408';
 const API='https://api.sleeper.app/v1';
 const digest=raw=>createHash('sha256').update(raw).digest('hex');
@@ -260,9 +263,12 @@ function leagueContext(histories,teams){
  for(let i=0;i<ranked.length;i++)ranked[i][1].standings_rank=i+1;
  return result;
 }
-export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[],rosters,users,players,previousEdition,transactions=[],market=null}){
+export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[],rosters,users,players,previousEdition,transactions=[],market=null,projectionEvidence=null}){
  if(!completeMatchups(matchups)||!Array.isArray(rosters)||rosters.length!==32||!Array.isArray(users)||users.length<1)
   throw Error('Unverified 32-team Sleeper matchup inputs');
+ const verifiedProjectionView=projectionEvidence?completedLeagueWeekView({season:Number(league.season),week,matchups,rosters,users,playerProjections:projectionEvidence.map,noPublishedScoring:projectionEvidence.noScoring}):null;
+ const projectionsByRoster=new Map((verifiedProjectionView?.teams||[]).map(t=>[String(t.roster_id),t]));
+ if(projectionEvidence&&projectionsByRoster.size!==32)throw Error('Projection team identity mismatch');
  const rosterById=new Map(rosters.map(r=>[String(r.roster_id),r])),byUser=new Map(users.map(u=>[String(u.user_id),u]));
  if(rosterById.size!==32)throw Error('Duplicate Sleeper rosters');
  const byId=new Map(matchups.map(m=>[String(m.roster_id),m])),opp=opponentMap(matchups),next=opponentMap(nextMatchups);
@@ -309,7 +315,7 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    rosterPlayers=(m.players?.length?m.players:r.players||[]).filter(x=>x&&x!=='0').map(String);
   if(!opponent||!nextId&&week<13)throw Error('Missing verified opponent for roster '+id);
   const details=starters.map((pid,i)=>({id:pid,name:pname(pid),position:ppos(pid),nfl_team:String(players[pid]?.team||'FA'),
-   lineup_slot:slots[i]||ppos(pid),points:Number(m.players_points[pid]??0),projected:null}));
+   lineup_slot:slots[i]||ppos(pid),points:Number(m.players_points[pid]??0),projected:projectionEvidence?.noScoring?.includes(pid)?null:projectionEvidence?.map?.[pid]??null}));
   const bench=rosterPlayers.filter(pid=>!starters.includes(pid)).map(pid=>({id:pid,name:pname(pid),position:ppos(pid),nfl_team:String(players[pid]?.team||'FA'),points:Number(m.players_points[pid]??0),projected:null}));
   const byPoints=(a,b)=>b.points-a.points;
   const original=prevTeams.get(id),identity=identities.get(id),other=identities.get(opponentId),nextTeam=identities.get(nextId);
@@ -321,7 +327,11 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    opponent_roster_id:opponentId,opponent_name:other.team_name,
    next_opponent_roster_id:nextId||null,next_opponent_name:nextTeam?.team_name||null,
    points:Number(m.points),opponent_points:Number(opponent.points),won:Number(m.points)>Number(opponent.points),
-   projected:0,projection_coverage:0,opponent_projected:null,
+   projected:projectionsByRoster.get(id)?.projected??null,
+   projection_coverage:projectionsByRoster.get(id)?.projection_coverage??0,
+   opponent_projected:projectionsByRoster.get(id)?.opponent_projected??null,
+   projection_source:projectionsByRoster.get(id)?.projection_source??null,
+   projection_no_published_scoring_count:projectionsByRoster.get(id)?.projection_no_published_scoring_count??0,
    starter_count:starters.length,starter_details:details.sort(byPoints),roster_player_ids:rosterPlayers,
    best_bench:bench.sort(byPoints)[0]||null,worst_starter:details.slice().sort((a,b)=>a.points-b.points)[0]||null,
    best_lineup_miss:eligibleBenchMiss(details,bench),
@@ -537,11 +547,19 @@ export function repairIsolatedCopyForward(edition,verdict,{skip=0}={}){
  return false;
 }
 
-export function selectEditorialEdition({rawInquirer,rawOverview,season,week,previous,historical=[]}){
+// A scheduled retry explores a fresh bounded variation bank every half hour.
+// Preserve the established bank as the first pass; vary only after exhaustion.
+export function inquirerCandidateSalts(attempt=0){
+ const first=[5,0,1,2,3,4,6,7,8,9,10,11,12,13,14,15];
+ const bank=Number(attempt);
+ if(!Number.isSafeInteger(bank)||bank<0||bank>63)throw Error('Invalid editorial retry bank');
+ return bank===0?first:first.map(x=>x+16*bank);
+}
+export function selectEditorialEdition({rawInquirer,rawOverview,season,week,previous,historical=[],retryBank=0}){
  const classification=inquirerWeekClassification(week,season);
  let best=null,passing=null;
  const selectedSalts=process.env.FLEECED_INQUIRER_DIAGNOSE_SALT?
-  [Number(process.env.FLEECED_INQUIRER_DIAGNOSE_SALT)]:[5,0,1,2,3,4,6,7,8,9,10,11,12,13,14,15];
+  [Number(process.env.FLEECED_INQUIRER_DIAGNOSE_SALT)]:inquirerCandidateSalts(retryBank);
  for(const salt of selectedSalts){
   const drafted=applyInquirerEditorialV31({season,week,rawInquirer,rawOverview,
    previousEdition:previous,previousEditions:historical,weekClassification:classification,variationSalt:salt});
@@ -653,7 +671,7 @@ export function inquirerPublicationPlan({season,current,index}){
  if(week>finalWeek)return{state:'up-to-date',season,through_week:week-1,finalized_through:finalWeek};
  return{state:'due',season,week,finalized_through:finalWeek,missing_weeks:finalWeek-week+1};
 }
-export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=new Date()}={}){
+export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=new Date(),retryBank=0}={}){
  if(!archiveRoot)throw Error('Required GitHub archive worktree path missing');
  const read=async(file)=>JSON.parse(await fs.readFile(path.join(archiveRoot,file),'utf8'));
  const state=await req(API+'/state/nfl',fetcher),league=await req(API+'/league/'+LEAGUE_ID,fetcher);
@@ -697,7 +715,7 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   req(API+'/league/'+LEAGUE_ID+'/matchups/'+week,fetcher),req(API+'/league/'+LEAGUE_ID+'/rosters',fetcher),
   req(API+'/league/'+LEAGUE_ID+'/users',fetcher),req(API+'/players/nfl',fetcher),
   req(API+'/league/'+LEAGUE_ID+'/matchups/'+(week+1),fetcher).catch(()=>[]),
-  req(API+'/league/'+LEAGUE_ID+'/transactions/'+week,fetcher).catch(()=>[])
+  req(API+'/league/'+LEAGUE_ID+'/transactions/'+week,fetcher)
  ]);
  if(!completeMatchups(matchups))return{state:'not-ready',season,week,reason:'Sleeper scoring incomplete',stage:'completed-matchups'};
  if(week<13&&opponentMap(nextMatchups).size!==32)return{state:'not-ready',season,week,reason:'Next-week Sleeper matchup schedule incomplete',stage:'next-matchups'};
@@ -713,13 +731,20 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   Number(r.settings?.wins||0)<rec.wins||Number(r.settings?.losses||0)<rec.losses;}))
   return{state:'not-ready',season,week,reason:'Sleeper roster standings not finalized',stage:'standings'};
  const statHistory=Object.fromEntries(await Promise.all(Array.from({length:week},(_,i)=>i+1).map(async w=>
-  [w,await req(API+'/stats/nfl/regular/'+season+'/'+w,fetcher).catch(()=>({}))])));
+  [w,await req(API+'/stats/nfl/regular/'+season+'/'+w,fetcher)])));
+ if(!Array.isArray(transactions))throw Error('Invalid completed-week transactions payload');
+ if(Object.values(statHistory).some(rows=>!rows||typeof rows!=='object'||!Object.keys(rows).length))
+  return{state:'not-ready',season,week,reason:'Historical weekly statistics incomplete',stage:'weekly-statistics'};
+ const projectionEvidence=await completedWeekProjections({season,week,scoring:league.scoring_settings||{},matchups,fetchJson:url=>req(url,fetcher)});
+ console.info('github-inquirer-projection-evidence',JSON.stringify({season,week,...projectionEvidence.diagnostics}));
+ if(!projectionEvidence.diagnostics.required||projectionEvidence.diagnostics.missing.length)
+  return{state:'not-ready',season,week,reason:'Unverified starter projection coverage',stage:'weekly-projections'};
  const historical=[];
  for(let w=Math.max(3,week-4);w<=week-2;w++)historical.push(await read(w<=9?'2026/week-'+pad(w)+'.json':'forward/2026/week-'+pad(w)+'.json'));
  console.info('github-inquirer-finalized-matchups',{season,week,teams:matchups.length,stat_weeks:Object.keys(statHistory).length});
  const market=await archivedMarketForWeek(season,week,fetcher);
  const teams=buildSourceTeams({league,week,matchups,rosters,users,players,previousEdition:previousEditorial,
-  history,nextMatchups,transactions,market});
+  history,nextMatchups,transactions,market,projectionEvidence});
  const rawInquirer=buildInquirerWeek({season,week,teams,players,weeklyStats:statHistory[week],
   weeklyStatHistory:statHistory,historicalSeasonStats:{},historicalSeasonYear:season-1,
   scoringSettings:league.scoring_settings||{},scoreFn:score,weekClassification:inquirerWeekClassification(week,season),playerValues:market.playerValues});
@@ -727,7 +752,7 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   transactions,canonicalTrades:canonicalCompletedTrades(transactions,teams,season,week),
   weekClassification:inquirerWeekClassification(week,season),
   valueHistoryMeta:{source:market.source,baseline:market.baseline,latest:market.latest,period:market.period}});
- const chosen=selectEditorialEdition({rawInquirer,rawOverview,season,week,previous:previousEditorial,historical});
+ const chosen=selectEditorialEdition({rawInquirer,rawOverview,season,week,previous:previousEditorial,historical,retryBank});
  const {edition,verdict}=chosen;const resultStatus=statusFor(edition,verdict);
  if(!verdict.ok)return{...resultStatus,stage:'editorial-admission',reason:'Editorial admission held; no published file or index changed'};
  edition.generated_at=now.toISOString();
@@ -747,7 +772,7 @@ const isCli=process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(proce
 if(isCli){
  const root=process.env.INQUIRER_GITHUB_ARCHIVE_ROOT||process.argv[2];
  try{
-  const result=await runGithubInquirerPublisher({archiveRoot:root});
+  const result=await runGithubInquirerPublisher({archiveRoot:root,retryBank:Number(process.env.INQUIRER_EDITORIAL_RETRY_BANK||0)});
   console.log('github-inquirer-publication '+JSON.stringify(result));
   if(result.state==='editorial-hold')process.exitCode=2;
   // A due week must not be reported as successfully published when a source

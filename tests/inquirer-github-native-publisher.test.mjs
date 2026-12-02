@@ -373,3 +373,16 @@ test('bundled preview context survives missing serverless runtime build variable
  assert.match(build,/process\.env\.SITE_ID==='a516be3b-6c65-4f54-a9fb-23c5361bf3d2'&&process\.env\.CONTEXT==='deploy-preview'&&String\(process\.env\.REVIEW_ID\)==='661'/);
  assert.match(build,/writeFileSync\(new URL\('\.\.\/netlify\/functions\/lib\/inquirer-preview-build-context\.mjs'/);
 });
+
+test('scheduled editorial retries explore disjoint bounded candidate banks',async()=>{
+ const {inquirerCandidateSalts}=await import('../scripts/publish-inquirer-github-native.mjs');
+ const first=inquirerCandidateSalts();
+ assert.deepEqual(first,[5,0,1,2,3,4,6,7,8,9,10,11,12,13,14,15]);
+ const seen=new Set();
+ for(let bank=0;bank<64;bank++)for(const salt of inquirerCandidateSalts(bank)){
+  assert(!seen.has(salt));seen.add(salt);
+ }
+ assert.equal(seen.size,1024);
+ assert.throws(()=>inquirerCandidateSalts(-1));
+ assert.throws(()=>inquirerCandidateSalts(64));
+});

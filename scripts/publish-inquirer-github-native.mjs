@@ -15,6 +15,8 @@ import {inspectCanonicalArchive} from '../netlify/functions/lib/inquirer-legacy-
 import {completedWeekProjections} from '../netlify/functions/lib/league-week-projections.mjs';
 import {completedLeagueWeekView} from '../netlify/functions/lib/league-completed-week.mjs';
 
+import {championshipContext} from '../netlify/functions/lib/inquirer-championship-context.mjs';
+
 export const LEAGUE_ID='1316867686394769408';
 const API='https://api.sleeper.app/v1';
 const digest=raw=>createHash('sha256').update(raw).digest('hex');
@@ -263,7 +265,7 @@ function leagueContext(histories,teams){
  for(let i=0;i<ranked.length;i++)ranked[i][1].standings_rank=i+1;
  return result;
 }
-export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[],rosters,users,players,previousEdition,transactions=[],market=null,projectionEvidence=null}){
+export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[],rosters,users,players,previousEdition,transactions=[],market=null,projectionEvidence=null,championship=null}){
  if(!completeMatchups(matchups)||!Array.isArray(rosters)||rosters.length!==32||!Array.isArray(users)||users.length<1)
   throw Error('Unverified 32-team Sleeper matchup inputs');
  const verifiedProjectionView=projectionEvidence?completedLeagueWeekView({season:Number(league.season),week,matchups,rosters,users,playerProjections:projectionEvidence.map,noPublishedScoring:projectionEvidence.noScoring}):null;
@@ -357,7 +359,7 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    next_divisional:nextId&&String(rosterById.get(nextId)?.settings?.division)===String(r.settings?.division),
    division_results:[...rosterById.values()].filter(x=>String(x.settings?.division)===String(r.settings?.division)&&String(x.roster_id)!==id)
     .map(x=>({roster_id:String(x.roster_id),team_name:identities.get(String(x.roster_id))?.team_name,
-     record:context[String(x.roster_id)]?.record||null})),playoff_context:null,
+     record:context[String(x.roster_id)]?.record||null})),playoff_context:championship?.contexts?.[id]||null,
    manager_career:null
   };
  });
@@ -460,7 +462,7 @@ export function completeVerifiedMarketDesk(edition){
 // league-race reporting; do not invent odds or steal an old paragraph.
 export function restoreWeeklyPlayoffDesk(edition){
  const overview=edition?.league_overview,sections=overview?.sections||[];
- if(Number(edition?.week)<10)return false;
+ if(Number(edition?.week)<10||Number(edition?.week)>=14)return false;
  if(sections.length!==4)return false;
  const teams=(edition.teams||[]).slice().sort((a,b)=>
   Number(a.league_context?.standings_rank||999)-Number(b.league_context?.standings_rank||999));
@@ -499,6 +501,11 @@ export function inspectMajorRecapArchitecture(edition){
  const sections=edition?.league_overview?.sections||[];
  const issues=[];
  if(sections.length!==5)issues.push({id:'missing-weekly-recap-five-desk-architecture'});
+ if(Number(edition.week)>=14){
+  if(!/Who Advanced and Who Went Home|Super Bowl: The Bracket Is Finished/i.test(sections[1]?.heading||'')||!(sections[1]?.paragraphs||[]).length)
+   issues.push({id:'missing-championship-round-reporting'});
+  return issues;
+ }
  if(sections[1]?.heading!=='The Playoff Race Is No Longer Background Noise'||
     (sections[1]?.paragraphs||[]).length<2)
   issues.push({id:'missing-playoff-race-reporting'});
@@ -742,9 +749,24 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
  const historical=[];
  for(let w=Math.max(3,week-4);w<=week-2;w++)historical.push(await read(w<=9?'2026/week-'+pad(w)+'.json':'forward/2026/week-'+pad(w)+'.json'));
  console.info('github-inquirer-finalized-matchups',{season,week,teams:matchups.length,stat_weeks:Object.keys(statHistory).length});
+ let championship=null;
+ if(week>=14){
+  const bracket=await req(API+'/league/'+LEAGUE_ID+'/winners_bracket',fetcher);
+  const wildcard=week===14?matchups:await req(API+'/league/'+LEAGUE_ID+'/matchups/14',fetcher);
+  const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),String(league.metadata?.['division_'+r.settings?.division]||'').trim().toUpperCase().split(/\s+/)[0]]));
+  const wildcardOpponents=opponentMap(wildcard);
+  // Exclude all wildcard elimination participants before identifying the bye
+  // pair; the two survivors must also be conference leaders by regular record.
+  const regular=leagueContext(history,rosters);
+  const conferenceLeader=conf=>rosters.filter(r=>conferenceById[String(r.roster_id)]===conf).sort((a,b)=>regular[String(a.roster_id)].standings_rank-regular[String(b.roster_id)].standings_rank)[0];
+  const byePair=['AFC','NFC'].map(conf=>String(conferenceLeader(conf)?.roster_id||''));
+  if(wildcardOpponents.get(byePair[0])!==byePair[1])return{state:'not-ready',season,week,reason:'Week 14 conference bye pairing is not verified',stage:'championship-bracket'};
+  championship=championshipContext({week,bracket,rosters,conferenceById,matchups,byePair});
+  console.info('github-inquirer-championship-evidence',JSON.stringify({week,byePair,championship_games:[...championship.verifiedPairs.entries()].length/2,champion:championship.champion,runner:championship.runner}));
+ }
  const market=await archivedMarketForWeek(season,week,fetcher);
  const teams=buildSourceTeams({league,week,matchups,rosters,users,players,previousEdition:previousEditorial,
-  history,nextMatchups,transactions,market,projectionEvidence});
+  history,nextMatchups,transactions,market,projectionEvidence,championship});
  const rawInquirer=buildInquirerWeek({season,week,teams,players,weeklyStats:statHistory[week],
   weeklyStatHistory:statHistory,historicalSeasonStats:{},historicalSeasonYear:season-1,
   scoringSettings:league.scoring_settings||{},scoreFn:score,weekClassification:inquirerWeekClassification(week,season),playerValues:market.playerValues});

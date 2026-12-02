@@ -406,3 +406,25 @@ test('verified projections are attributed to the correct team, opponent and star
  assert.equal(incomplete[0].projection_coverage,0);
  assert.equal(incomplete[1].opponent_projected,null);
 });
+
+test('championship context preserves both Week 14 byes and excludes placement games through the Super Bowl',async()=>{
+ const {championshipContext}=await import('../netlify/functions/lib/inquirer-championship-context.mjs');
+ const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),r.roster_id<=16?'AFC':'NFC']));
+ const byePair=['1','17'];
+ const games=[[[2,7],[3,6],[4,5],[18,23],[19,22],[20,21]],[[1,2],[3,4],[17,18],[19,20]],[[1,3],[17,19]],[[1,17]]];
+ const bracket=games.flatMap((round,i)=>round.map(([a,b])=>({r:i+1,t1:a,t2:b,w:a,l:b})));
+ bracket.push({r:1,t1:1,t2:17,w:17,l:1});
+ bracket.push({r:4,p:3,t1:3,t2:19,w:3,l:19});
+ for(let week=14;week<=17;week++){
+  const pairs=[...games[week-14],...(week===14?[[17,1]]:[]),[8,9]];
+  const rows=pairs.flatMap(([a,b],i)=>[{roster_id:a,matchup_id:i+1,points:120,players_points:{a:120}},{roster_id:b,matchup_id:i+1,points:100,players_points:{b:100}}]);
+  const result=championshipContext({week,bracket,rosters,conferenceById,matchups:rows,byePair});
+  assert.equal(Object.keys(result.contexts).length,32);
+  assert.equal(result.verifiedPairs.has('8'),false);
+  assert.equal(result.contexts['8'].made_playoffs,false);
+  assert.equal(result.contexts['7'].eliminated_week,14);
+  if(week===14){for(const x of byePair){assert(result.contexts[x].alive);assert(result.contexts[x].advanced_this_week);assert(result.contexts[x].bye_week_matchup);assert(!result.contexts[x].eliminated)}}
+  if(week===17){assert.equal(result.champion,'1');assert.equal(result.runner,'17');assert(result.contexts['1'].champion);assert(result.contexts['17'].runner_up)}
+  assert.throws(()=>championshipContext({week,bracket,rosters,conferenceById,matchups:rows.slice(2),byePair}),/scoring/);
+ }
+});

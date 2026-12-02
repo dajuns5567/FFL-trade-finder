@@ -273,7 +273,7 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
  if(rosterById.size!==32)throw Error('Duplicate Sleeper rosters');
  const byId=new Map(matchups.map(m=>[String(m.roster_id),m])),opp=opponentMap(matchups),next=opponentMap(nextMatchups);
  const prevTeams=new Map((previousEdition?.teams||[]).map(t=>[String(t.roster_id),t]));
- const context=leagueContext(history.length?history:[[week,matchups]],matchups);
+ const context=leagueContext((history.length?history:[[week,matchups]]).filter(([w])=>Number(w)<=13),matchups);
  const marketByTeam=new Map((market?.teams||[]).map(x=>[String(x.team_id),x]));
  const slots=(league?.roster_positions||[]).filter(x=>x!=='BN'&&x!=='IR'&&x!=='TAXI');
  const pname=id=>String(players[id]?.full_name||[players[id]?.first_name,players[id]?.last_name].filter(Boolean).join(' ')||id);
@@ -306,7 +306,7 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    leaders:rows.filter(x=>x.wins===best.wins&&x.losses===best.losses&&x.ties===best.ties).map(short),
    same_record_teams:rows.filter(x=>x.roster_id!==me.roster_id&&x.wins===me.wins&&x.losses===me.losses&&x.ties===me.ties).map(short),
    ahead_teams:rows.slice(0,pos).map(short),behind_teams:rows.slice(pos+1).map(short),
-   snapshot_through_week:week};
+   snapshot_through_week:Math.min(13,week)};
  };
  return matchups.map(m=>{
   const id=String(m.roster_id),r=rosterById.get(id),owner=byUser.get(String(r.owner_id)),
@@ -374,7 +374,7 @@ export function inspectCompletedStandingsContract(edition){
   const row=sorted[i];
   if(!Number.isInteger(row.rank)||row.rank!==i+1||
      ![row.wins,row.losses,row.ties,row.points].every(Number.isFinite)||
-     row.wins+row.losses+row.ties!==Number(edition.week))
+     row.wins+row.losses+row.ties!==Math.min(13,Number(edition.week)))
    issues.push({id:'missing-or-incomplete-standings-rank',team:row.team});
   if(i>0){
    const prev=sorted[i-1];
@@ -719,7 +719,7 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
  ]);
  if(!completeMatchups(matchups))return{state:'not-ready',season,week,reason:'Sleeper scoring incomplete',stage:'completed-matchups'};
  if(week<13&&opponentMap(nextMatchups).size!==32)return{state:'not-ready',season,week,reason:'Next-week Sleeper matchup schedule incomplete',stage:'next-matchups'};
- const history=await Promise.all(Array.from({length:week},(_,i)=>i+1).map(async w=>
+ const history=await Promise.all(Array.from({length:Math.min(13,week)},(_,i)=>i+1).map(async w=>
   [w,w===week?matchups:await req(API+'/league/'+LEAGUE_ID+'/matchups/'+w,fetcher)]));
  if(history.some(([,rows])=>!completeMatchups(rows)))return{state:'not-ready',season,week,reason:'Prior completed matchup history incomplete',stage:'historical-matchups'};
  const seen={};for(const [w,rows] of history)if(completeMatchups(rows))for(const m of rows){

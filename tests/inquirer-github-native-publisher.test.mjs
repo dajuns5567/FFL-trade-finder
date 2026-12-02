@@ -46,7 +46,7 @@ test('GitHub source team data are sourced from named Sleeper fantasy managers',(
  assert.equal(teams[0].opponent_points,106);
  assert.equal(teams[0].starter_details[0].name,'Player 1');
  assert.equal(teams[0].starter_details[0].points,105);
- assert.equal(teams[0].projected,0);
+ assert.equal(teams[0].projected,null,'Unavailable projections are unknown, not fabricated zero scores');
  assert.equal(teams[0].projection_coverage,0);
  assert.equal(teams[0].trade_history.length,0);
  assert.equal(teams[0].best_lineup_miss,null,'No eligible bench candidate in single-starter fixture');
@@ -385,4 +385,24 @@ test('scheduled editorial retries explore disjoint bounded candidate banks',asyn
  assert.equal(seen.size,1024);
  assert.throws(()=>inquirerCandidateSalts(-1));
  assert.throws(()=>inquirerCandidateSalts(64));
+});
+
+test('verified projections are attributed to the correct team, opponent and starter',()=>{
+ const map=Object.fromEntries(rosters.map(r=>['player_'+r.roster_id,r.roster_id+20]));
+ map.player_3=0;
+ const input={league:{season:'2026',roster_positions:['RB','BN']},week:13,matchups:matchup(),history:[[13,matchup()]],nextMatchups:matchup(),rosters,users,players,previousEdition:{teams:[]}};
+ const teams=buildSourceTeams({...input,projectionEvidence:{map,noScoring:['player_3']}});
+ assert.equal(teams.length,32);
+ assert(teams.every(t=>t.projection_coverage===1&&t.projection_source==='sleeper-weekly-player-projections'));
+ assert.equal(teams[0].projected,21);
+ assert.equal(teams[0].opponent_projected,22);
+ assert.equal(teams[0].starter_details[0].projected,21);
+ assert.equal(teams[2].projected,0);
+ assert.equal(teams[2].starter_details[0].projected,null);
+ assert.equal(teams[2].projection_no_published_scoring_count,1);
+ const partial={...map};delete partial.player_1;
+ const incomplete=buildSourceTeams({...input,projectionEvidence:{map:partial,noScoring:['player_3']}});
+ assert.equal(incomplete[0].projected,null);
+ assert.equal(incomplete[0].projection_coverage,0);
+ assert.equal(incomplete[1].opponent_projected,null);
 });

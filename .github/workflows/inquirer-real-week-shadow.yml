@@ -61,3 +61,21 @@ jobs:
             history/inquirer-archive/forward/
           if-no-files-found: warn
           retention-days: 7
+
+  simulated-postseason:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Simulate future weeks using temporary synthetic archive only
+        env:
+          INQUIRER_SIMULATE_POSTSEASON: '1'
+        run: node --test --test-name-pattern='isolated full publisher simulation' tests/inquirer-github-native-publisher.test.mjs

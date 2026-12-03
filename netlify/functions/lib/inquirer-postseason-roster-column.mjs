@@ -86,7 +86,23 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
   'My priority for '+manager+': '+(p.bye_week_matchup?'build a dependable Divisional Round lineup.':'identify the positions with the least secure long-term roles.')+' Start with '+subject+' and compare the cost of improving the roster to the production already available.',
   name+' '+(p.bye_week_matchup?'enter the Divisional Round with their championship path intact.':'have a dynasty roster to refine.')+' Keep the recorded production of '+subject+' in perspective. The best next decision depends on price, role and the needs of the rest of the club.'
  ],seed+8);
- const content={lede:[lead],players:[playerFact],management:[management],'hot-seat':[hot],'cool-throne':[cool],value:[value],sentiment:[fan1,fan2],outlook:[outlook]};
+ // Expand the roster analysis with independent sample and role evidence.
+ // A single tracked player is not simultaneously a team-wide strength and weakness.
+ const sample=rows.length===0
+  ? name+' has no verified individual NFL Week '+week+' scoring sample in the available roster data. That leaves role and workload as open scouting questions; a missing observation is not a score of zero.'
+  : rows.length===1
+   ? 'The available NFL Week '+week+' scoring sample for '+name+' contains one player, '+subject+'. That is evidence about an individual, not a basis for grading the entire roster or declaring another position a weakness.'
+   : 'The '+rows.length+' tracked players with NFL Week '+week+' scoring evidence for '+name+' span '+one(low.actual)+' to '+one(top.actual)+' fantasy points. That range describes individual production, not a FLEECED! matchup result or an optimized lineup total.';
+ const compare=top&&finite(top.season_avg)&&Number(top.season_games)>0
+  ? subject+' has a recorded season average of '+one(top.season_avg)+' over '+top.season_games+' NFL weeks. The latest observation is '+(Math.abs(top.actual-Number(top.season_avg))<0.05?'level with that average':one(Math.abs(top.actual-Number(top.season_avg)))+' points '+(top.actual>Number(top.season_avg)?'above':'below')+' that average')+'. Use that comparison to identify a role worth investigating rather than treating one performance as a permanent change in ability.'
+  : 'There is no comparable verified season average for the latest leading player on '+name+'. Until that sample is available, a manager should separate a watch-list candidate from a player whose acquisition price can be justified by repeated production.';
+ const planning=p.bye_week_matchup
+  ? 'The bye gives '+manager+' a chance to review player availability and the evidence for each starting position before Week 15. No fabricated head-to-head result is necessary to explain why a conference seed has advanced.'
+  : 'For '+manager+', the next roster review should separate players with a credible recurring NFL role from speculative depth. The completed '+rec+' league record supplies the historical context; it does not determine which individual asset should be bought or sold.';
+ const hotRead=rows.length===1
+  ? 'With only '+subject+' represented in the available weekly scoring sample, '+manager+' cannot identify the weakest position from these numbers alone. Review the roles of the unmeasured players before declaring a roster emergency.'
+  : hot;
+ const content={lede:[lead],players:[playerFact,sample,compare],management:[management],'hot-seat':[hotRead],'cool-throne':[cool],value:[value],sentiment:[fan1,fan2],outlook:[outlook,planning]};
  const sections=(a.sections||[]).map(s=>({...s,paragraphs:content[s.kind]||[]}));
  return {...t,inquirer_article:{...a,headline,sections,paragraphs:sections.flatMap(s=>s.paragraphs||[]),facts:{...a.facts,opponent_points:null,opponent_context:null,opponent_roster:null,next_opponent_context:null,next_opponent_roster:null}}};
 }

@@ -106,3 +106,97 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
  const sections=(a.sections||[]).map(s=>({...s,paragraphs:content[s.kind]||[]}));
  return {...t,inquirer_article:{...a,headline,sections,paragraphs:sections.flatMap(s=>s.paragraphs||[]),facts:{...a.facts,opponent_points:null,opponent_context:null,opponent_roster:null,next_opponent_context:null,next_opponent_roster:null}}};
 }
+
+// Postseason recap is composed from the bracket, not the placement scoreboard.
+// Keep the approved six-beat feature, five sections and reporter assignments.
+export function composePostseasonRecap(overview,teams,{week,classification}={}){
+ if(week<14||week>17||!classification?.playoffs)return overview;
+ const sections=overview?.sections||[];
+ if(sections.length!==5||sections[0]?.blocks?.length!==6)return overview;
+ const byId=new Map(teams.map(t=>[String(t.roster_id),t])),games=[],seen=new Set();
+ const name=t=>String(t.team_name);
+ const record=t=>{const r=t.league_context?.record||{};return [r.wins,r.losses,...(r.ties?[r.ties]:[])].join('-')};
+ const names=rows=>rows.map(name).join(', ');
+ for(const t of teams){
+  if(t.playoff_context?.championship_matchup!==true)continue;
+  const o=byId.get(String(t.opponent_roster_id));
+  if(!o||o.playoff_context?.championship_matchup!==true||String(o.opponent_roster_id)!==String(t.roster_id)||!finite(t.points)||!finite(o.points))continue;
+  const key=[String(t.roster_id),String(o.roster_id)].sort().join('|');
+  if(seen.has(key))continue;
+  seen.add(key);
+  const winner=t.playoff_context?.champion||t.playoff_context?.advanced_this_week?t:o;
+  const loser=winner===t?o:t;
+  games.push({winner,loser,gap:Math.abs(Number(t.points)-Number(o.points))});
+ }
+ if(!games.length)return overview;
+ const round=classification.round||'Playoffs',final=week===17;
+ const byes=teams.filter(t=>t.playoff_context?.bye_week_matchup===true);
+ const out=teams.filter(t=>t.playoff_context?.championship_matchup===false&&!t.playoff_context?.bye_week_matchup);
+ const survivors=teams.filter(t=>t.playoff_context?.alive===true);
+ const eliminated=teams.filter(t=>t.playoff_context?.eliminated_this_week===true);
+ const champ=games.find(g=>g.winner.playoff_context?.champion)||games[0];
+ const close=[...games].sort((a,b)=>a.gap-b.gap)[0];
+ const wide=[...games].sort((a,b)=>b.gap-a.gap)[0];
+ const score=g=>name(g.winner)+' '+one(g.winner.points)+' – '+name(g.loser)+' '+one(g.loser.points);
+ const leaders=[...teams].sort((a,b)=>Number(a.league_context?.standings_rank||999)-Number(b.league_context?.standings_rank||999));
+ const recs=rows=>rows.map(t=>name(t)+' ('+record(t)+')').join(', ');
+ const performers=teams.flatMap(t=>(t.postseason_roster_facts||[]).map(p=>({t,p,n:(p.recent_form?.series||[]).find(x=>Number(x.week)===week)?.points}))).filter(x=>x.p.name&&finite(x.n)).sort((a,b)=>Number(b.n)-Number(a.n));
+ const starter=games.flatMap(g=>[g.winner,g.loser]).flatMap(t=>(t.starter_details||[]).filter(p=>p.name&&finite(p.points)).map(p=>({t,p}))).sort((a,b)=>Number(b.p.points)-Number(a.p.points))[0];
+ const movers=[...teams].filter(t=>finite(t.value_history_week?.delta)&&finite(t.value_history_week?.value)).sort((a,b)=>Number(b.value_history_week.delta)-Number(a.value_history_week.delta));
+ const up=movers[0],down=movers.at(-1);
+ const active=[...teams].sort((a,b)=>(b.transactions||[]).length-(a.transactions||[]).length)[0];
+ const bench=games.flatMap(g=>[g.winner,g.loser]).filter(t=>finite(t.best_lineup_miss?.gap)&&t.best_lineup_miss?.starter?.name&&t.best_lineup_miss?.reserve?.name&&t.best_lineup_miss.gap>0).sort((a,b)=>b.best_lineup_miss.gap-a.best_lineup_miss.gap)[0];
+ const future=final?'The championship is settled. The next fight is over roster prices and draft capital.':'The next round is '+String(survivors[0]?.playoff_context?.next_round||'the remaining championship stage')+'. A division banner cannot substitute for another advancement.';
+ const blocks={
+  lead:[
+   final?name(champ.winner)+' won the FLEECED! Super Bowl over '+name(champ.loser)+', '+one(champ.winner.points)+'–'+one(champ.loser.points)+'. The title belongs to the winner, not the club with the prettiest regular-season record.':score(close)+'. That '+one(close.gap)+'-point margin belongs to the championship bracket. This is where a manager finds out how little the old standings can do about a bad lineup.',
+   final?name(champ.loser)+' ends the championship run as runner-up. The final margin was '+one(champ.gap)+' points; there is no rematch on the league calendar to rescue it.':(games.length===1?name(close.loser)+' leaves the title race after that result.':games.length+' elimination games were completed in the '+round+'. The other clubs moving on from actual games include '+names(games.filter(g=>g!==close).map(g=>g.winner))+'.')
+  ],
+  standings:[
+   'The completed thirteen-game table starts with '+recs(leaders.slice(0,4))+'. Those records are frozen now, whatever the consolation scoreboard says.',
+   'Further down the regular-season table sit '+recs(leaders.slice(4,8))+'. A high finish bought access to the playoffs, not permission to skip the work once the field narrowed.'
+  ],
+  players:[
+   starter?starter.p.name+' supplied '+name(starter.t)+' with '+one(starter.p.points)+' fantasy points in championship play. That is the kind of individual contribution worth remembering when management reviews the season.':name(champ.winner)+' finished the round on '+one(champ.winner.points)+'; the individual starter ledger is incomplete.',
+   performers[0]?performers[0].p.name+' recorded '+one(performers[0].n)+' fantasy points in NFL Week '+week+' while on the '+name(performers[0].t)+' roster. '+(performers[1]?performers[1].p.name+' gave '+name(performers[1].t)+' another individual observation at '+one(performers[1].n)+'. ':'')+' Player production remains relevant even after championship elimination.':name(champ.loser)+' and '+name(champ.winner)+' have personnel decisions to make using the recorded season sample, not invented individual scores.'
+  ],
+  decisions:[
+   bench?name(bench)+' had '+bench.best_lineup_miss.reserve.name+' outscore '+bench.best_lineup_miss.starter.name+' by '+one(bench.best_lineup_miss.gap)+' from an eligible reserve slot. That is a lineup decision management can actually revisit.':name(wide.winner)+' finished '+one(wide.gap)+' ahead of '+name(wide.loser)+'. Management can review the recorded starter and reserve production without treating an unverified substitution as a guaranteed win.',
+   name(active)+' recorded '+(active.transactions||[]).length+' transactions during Week '+week+'. '+(out.length?name(out[0])+' can concentrate its personnel review on the dynasty roster rather than a title matchup.':'The remaining clubs have no reason to confuse roster activity with championship advancement.')
+  ],
+  league:[
+   up?name(up)+' leads the recorded weekly roster-value change at '+integer(up.value_history_week.delta)+' points, closing at '+integer(up.value_history_week.value)+'. Even a playoff winner has to ask whether its assets justify their acquisition cost.':name(leaders[0])+' leads the completed standings; no comparable market observation was supplied for this recap.',
+   down?name(down)+' sits at the other end of the measured market movement, '+integer(down.value_history_week.delta)+' points to '+integer(down.value_history_week.value)+'. The trade negotiations do not stop just because the bracket has fewer teams.':name(leaders.at(-1))+' finishes the regular-season table at '+record(leaders.at(-1))+'. Roster construction remains the next job.'
+  ],
+  outlook:[
+   final?name(champ.winner)+' gets the trophy while '+name(champ.loser)+' heads into its next roster review. '+future: (byes.length?names(byes)+' advance as conference No. 1 seeds without an elimination game. ':names(survivors)+' remain in championship contention. ')+future,
+   out.length?name(out[0])+' and '+name(out.at(-1))+' have a different assignment: evaluate the remaining NFL production, preserve worthwhile dynasty assets and decide what depth is worth buying before another season.':name(champ.winner)+' and '+name(champ.loser)+' can use the verified roster history to plan their next personnel decisions.'
+  ]
+ };
+ const headings={lead:'The Championship Scoreboard',standings:'The Final Regular-Season Table',players:'The Players Behind the Numbers',decisions:'Management Under Pressure',league:'The Dynasty Market',outlook:final?'After the Trophy':'The Next Round'};
+ const feature={...sections[0],heading:'What Actually Mattered This Week',blocks:sections[0].blocks.map(b=>({...b,heading:headings[b.kind]||b.heading,paragraphs:blocks[b.kind]||b.paragraphs}))};
+ feature.paragraphs=feature.blocks.flatMap(b=>b.paragraphs||[]);
+ const bracket={...sections[1],heading:final?'Super Bowl: The Bracket Is Finished':round+': Who Advanced and Who Went Home',paragraphs:[
+  final?'Champion: '+name(champ.winner)+'. Runner-up: '+name(champ.loser)+'.': 'Game winners: '+names(games.map(g=>g.winner))+'. '+(byes.length?'Bye seeds: '+names(byes)+'.':''),
+  final?'The final is complete; no subsequent championship matchup is scheduled.':'Eliminated this round: '+names(eliminated)+'.'
+ ]};
+ const market={...sections[2],heading:'The Market Does Not Take a Bye',paragraphs:[
+  up?'The highest closing roster appraisal among the measured teams belongs to '+name([...movers].sort((a,b)=>b.value_history_week.value-a.value_history_week.value)[0])+'. Paying for dynasty assets is a different proposition from surviving a knockout game.':name(leaders[0])+' finished first on the regular-season table.',
+  'The '+out.length+' clubs outside this week’s championship games still have players active in the NFL. Their dynasty portfolios deserve attention without making up a result for a game that cannot affect the title.'
+ ]};
+ const wire={...sections[3],heading:'The Back Page: Personnel Decisions',paragraphs:[
+  'Across the league, the Week '+week+' transaction ledger contains '+teams.reduce((n,t)=>n+(t.transactions||[]).length,0)+' roster-side entries. '+name(active)+' was among the managers represented in that count.',
+  'The regular-season records of '+recs(leaders.slice(-3))+' are already complete. Every move from here should be judged on what it adds to the roster, not whether it makes a placement finish prettier.'
+ ]};
+ const closing={...sections[4],heading:final?'The Trophy Has an Owner':'The Field Gets Smaller',paragraphs:[
+  final?name(champ.winner)+' claimed the title with '+one(champ.winner.points)+' points. '+name(champ.loser)+' has the runner-up finish.':name(wide.winner)+' advances at the expense of '+name(wide.loser)+', separated by '+one(wide.gap)+' points.',
+  final?'Now the league gets to argue about the price of keeping that championship roster intact.': 'There are '+survivors.length+' championship contenders left. Nobody outside that field can trade a consolation result for a ticket back in.'
+ ]};
+ const resultSections=[feature,bracket,market,wire,closing].map(s=>{const copy={...s};if(s!==feature)delete copy.blocks;return copy});
+ const hotTakes=(overview.hot_takes||[]).map((h,i)=>{
+  const t=leaders[(i*3+week)%leaders.length],m=t.value_history_week;
+  return {...h,title:'Week '+week+' roster watch: '+name(t),take:finite(m?.value)?name(t)+' carries a recorded dynasty appraisal of '+integer(m.value)+' after a '+record(t)+' regular season. That is the starting price for the next personnel debate.':name(t)+' closed the regular season '+record(t)+'. Review the player roles before spending future picks.'};
+ });
+ // Keep publication admission in charge of quality; never loosen its gates.
+ return {...overview,headline:'Fleeced! Weekly Recap — '+classification.label,deck:final?name(champ.winner)+' takes the title; the dynasty ledger turns to the offseason.':round+': '+games.length+' championship games, '+survivors.length+' surviving clubs, and the roster decisions beyond the bracket.',sections:resultSections,paragraphs:resultSections.flatMap(s=>s.paragraphs||[]),hot_takes:hotTakes};
+}

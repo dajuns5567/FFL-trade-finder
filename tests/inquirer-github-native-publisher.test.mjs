@@ -450,3 +450,44 @@ test('roster-only postseason column uses NFL production, not zeroed matchup scor
  assert.match(bye.inquirer_article.paragraphs.join(' '),/No\. 1 seed advances/);
  assert.equal(composePostseasonRosterColumn(team,{week:13}),team);
 });
+
+test('market depth repair never invents a postseason opponent',()=>{
+ for(const week of [14,15,16,17]){
+  const make=(id,p)=>({roster_id:String(id),team_name:'Team '+id,points:0,opponent_name:null,
+   playoff_context:p,value_history_week:{baseline_value:12000,value:12100,delta:100},
+   inquirer_article:{sections:[{kind:'value',paragraphs:['Market moved.']}]}});
+  const teams=[make(1,{championship_matchup:false,bye_week_matchup:week===14}),make(2,{championship_matchup:false,bye_week_matchup:false})];
+  const edition={week,teams};
+  assert.equal(completeVerifiedMarketDesk(edition),2);
+  for(const t of teams){
+   const prose=t.inquirer_article.paragraphs.join(' ');
+   assert.match(prose,/12,000/);
+   assert.match(prose,/12,100/);
+   assert.doesNotMatch(prose,/fantasy result against|the opponent|0\.0-point|undefined|null/);
+   assert(prose.split(/\s+/).length>=25);
+  }
+  assert.equal(completeVerifiedMarketDesk(edition),0,'second pass leaves the completed desks unchanged');
+ }
+});
+test('postseason roster articles retain all eight desks across every championship week',async()=>{
+ const {composePostseasonRosterColumn}=await import('../netlify/functions/lib/inquirer-postseason-roster-column.mjs');
+ for(const week of [14,15,16,17]){
+  for(const roster of rosters){
+   const id=roster.roster_id,bye=week===14&&id===1;
+   const context={championship_matchup:false,bye_week_matchup:bye,eliminated:!bye&&id%2===0,eliminated_week:14};
+   const team={roster_id:String(id),team_name:'Fantasy Team '+id,manager_name:'Manager '+id,
+    points:0,opponent_points:null,playoff_context:context,league_context:{record:{wins:7,losses:6,ties:0}},
+    postseason_roster_facts:[{id:'p'+id,name:'Player '+id,season_avg:11,season_games:week,recent_form:{series:[{week,points:12.4}]}}],
+    value_history_week:{baseline_value:15000,value:15200,delta:200},
+    inquirer_article:{headline:'Incorrect loss',sections:INQUIRER_TEAM_DESKS.map(kind=>({kind,heading:'Desk '+kind,paragraphs:['Incorrect loss to the opponent.']}))}};
+   const out=composePostseasonRosterColumn(team,{week,salt:id});
+   assert.deepEqual(out.inquirer_article.sections.map(s=>s.kind),INQUIRER_TEAM_DESKS);
+   const prose=out.inquirer_article.paragraphs.join(' ');
+   assert.match(prose,/12\.4 fantasy points/);
+   assert.doesNotMatch(prose,/Incorrect loss|the opponent|0\.0-point|undefined|null/);
+   assert(prose.split(/\s+/).length>=300,'Week '+week+' roster '+id+' falls below minimum article depth');
+   assert.equal(out.inquirer_article.sections.find(s=>s.kind==='sentiment').paragraphs.length,2);
+   if(bye)assert.match(prose,/No\. 1 seed advances/);
+  }
+ }
+});

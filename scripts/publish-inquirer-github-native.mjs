@@ -266,14 +266,14 @@ function leagueContext(histories,teams){
  return result;
 }
 export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[],rosters,users,players,previousEdition,transactions=[],market=null,projectionEvidence=null,championship=null}){
- if(!completeMatchups(matchups)||!Array.isArray(rosters)||rosters.length!==32||!Array.isArray(users)||users.length<1)
+ if((week<=13?!completeMatchups(matchups):!championship||!Array.isArray(matchups)||matchups.length!==32)||!Array.isArray(rosters)||rosters.length!==32||!Array.isArray(users)||users.length<1)
   throw Error('Unverified 32-team Sleeper matchup inputs');
- const verifiedProjectionView=projectionEvidence?completedLeagueWeekView({season:Number(league.season),week,matchups,rosters,users,playerProjections:projectionEvidence.map,noPublishedScoring:projectionEvidence.noScoring}):null;
+ const verifiedProjectionView=projectionEvidence&&week<=13?completedLeagueWeekView({season:Number(league.season),week,matchups,rosters,users,playerProjections:projectionEvidence.map,noPublishedScoring:projectionEvidence.noScoring}):null;
  const projectionsByRoster=new Map((verifiedProjectionView?.teams||[]).map(t=>[String(t.roster_id),t]));
- if(projectionEvidence&&projectionsByRoster.size!==32)throw Error('Projection team identity mismatch');
+ if(projectionEvidence&&week<=13&&projectionsByRoster.size!==32)throw Error('Projection team identity mismatch');
  const rosterById=new Map(rosters.map(r=>[String(r.roster_id),r])),byUser=new Map(users.map(u=>[String(u.user_id),u]));
  if(rosterById.size!==32)throw Error('Duplicate Sleeper rosters');
- const byId=new Map(matchups.map(m=>[String(m.roster_id),m])),opp=opponentMap(matchups),next=opponentMap(nextMatchups);
+ const byId=new Map(matchups.map(m=>[String(m.roster_id),m])),opp=week>=14?championship.verifiedPairs:opponentMap(matchups),next=week>=13?new Map():opponentMap(nextMatchups);
  const prevTeams=new Map((previousEdition?.teams||[]).map(t=>[String(t.roster_id),t]));
  const context=leagueContext((history.length?history:[[week,matchups]]).filter(([w])=>Number(w)<=13),matchups);
  const marketByTeam=new Map((market?.teams||[]).map(x=>[String(x.team_id),x]));
@@ -315,7 +315,7 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    opponentId=opp.get(id),opponent=byId.get(opponentId),nextId=next.get(id),
    starters=(m.starters||[]).filter(x=>x&&x!=='0').map(String),
    rosterPlayers=(m.players?.length?m.players:r.players||[]).filter(x=>x&&x!=='0').map(String);
-  if(!opponent||!nextId&&week<13)throw Error('Missing verified opponent for roster '+id);
+  if(week<=13&&(!opponent||!nextId&&week<13))throw Error('Missing verified opponent for roster '+id);
   const details=starters.map((pid,i)=>({id:pid,name:pname(pid),position:ppos(pid),nfl_team:String(players[pid]?.team||'FA'),
    lineup_slot:slots[i]||ppos(pid),points:Number(m.players_points[pid]??0),projected:projectionEvidence?.noScoring?.includes(pid)?null:projectionEvidence?.map?.[pid]??null}));
   const bench=rosterPlayers.filter(pid=>!starters.includes(pid)).map(pid=>({id:pid,name:pname(pid),position:ppos(pid),nfl_team:String(players[pid]?.team||'FA'),points:Number(m.players_points[pid]??0),projected:null}));
@@ -326,9 +326,9 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    division:r.settings?.division??null,division_name:divisionFor(id)?.division_name||null,
    conference:String(divisionFor(id)?.division_name||'').toUpperCase().startsWith('AFC')?'AFC':
     String(divisionFor(id)?.division_name||'').toUpperCase().startsWith('NFC')?'NFC':'',
-   opponent_roster_id:opponentId,opponent_name:other.team_name,
+   opponent_roster_id:opponentId||null,opponent_name:other?.team_name||null,
    next_opponent_roster_id:nextId||null,next_opponent_name:nextTeam?.team_name||null,
-   points:Number(m.points),opponent_points:Number(opponent.points),won:Number(m.points)>Number(opponent.points),
+   points:Number(m.points),opponent_points:opponent?Number(opponent.points):null,won:opponent?Number(m.points)>Number(opponent.points):null,
    projected:projectionsByRoster.get(id)?.projected??null,
    projection_coverage:projectionsByRoster.get(id)?.projection_coverage??0,
    opponent_projected:projectionsByRoster.get(id)?.opponent_projected??null,
@@ -724,7 +724,8 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   req(API+'/league/'+LEAGUE_ID+'/matchups/'+(week+1),fetcher).catch(()=>[]),
   req(API+'/league/'+LEAGUE_ID+'/transactions/'+week,fetcher)
  ]);
- if(!completeMatchups(matchups))return{state:'not-ready',season,week,reason:'Sleeper scoring incomplete',stage:'completed-matchups'};
+ if(week<=13&&!completeMatchups(matchups))return{state:'not-ready',season,week,reason:'Sleeper scoring incomplete',stage:'completed-matchups'};
+ if(week>=14&&(!Array.isArray(matchups)||matchups.length!==32||new Set(matchups.map(m=>String(m.roster_id))).size!==32))return{state:'not-ready',season,week,reason:'Postseason roster coverage incomplete',stage:'completed-matchups'};
  if(week<13&&opponentMap(nextMatchups).size!==32)return{state:'not-ready',season,week,reason:'Next-week Sleeper matchup schedule incomplete',stage:'next-matchups'};
  const history=await Promise.all(Array.from({length:Math.min(13,week)},(_,i)=>i+1).map(async w=>
   [w,w===week?matchups:await req(API+'/league/'+LEAGUE_ID+'/matchups/'+w,fetcher)]));

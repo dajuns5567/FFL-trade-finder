@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-02T08:58:15.498Z",
+  "generatedAt": "2026-12-03T11:30:57.578Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -175,49 +175,49 @@
   ],
   "seasonDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 732,
-      "withGames": 885
+      "players": 883,
+      "withPpr": 731,
+      "withGames": 883
     },
     "2024": {
-      "players": 960,
+      "players": 961,
       "withPpr": 794,
-      "withGames": 960
+      "withGames": 961
     },
     "2025": {
-      "players": 1050,
-      "withPpr": 565,
-      "withGames": 1050
+      "players": 1049,
+      "withPpr": 566,
+      "withGames": 1049
     },
     "2026": {
-      "players": 1631,
-      "withPpr": 571,
-      "withGames": 1631,
+      "players": 1628,
+      "withPpr": 572,
+      "withGames": 1628,
       "currentSeasonQualified": true
     }
   },
   "compactDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 732,
-      "withGames": 885
+      "players": 883,
+      "withPpr": 731,
+      "withGames": 883
     },
     "2024": {
-      "players": 960,
+      "players": 961,
       "withPpr": 794,
-      "withGames": 960
+      "withGames": 961
     },
     "2025": {
-      "players": 1050,
-      "withPpr": 565,
-      "withGames": 1050
+      "players": 1049,
+      "withPpr": 566,
+      "withGames": 1049
     },
     "2026": {
-      "players": 1631,
-      "withPpr": 571,
-      "withGames": 1631,
+      "players": 1628,
+      "withPpr": 572,
+      "withGames": 1628,
       "currentSeasonQualified": true,
-      "compactPlayers": 1631
+      "compactPlayers": 1628
     }
   },
   "qualifyingHistoricalSeasonMinimumGames": 8,
@@ -2171,8 +2171,8 @@
     },
     "diagnostics": {
       "finalGames": 179,
-      "qualifiedPlayerGames": 11768,
-      "rejectedPlayerGames": 13751,
+      "qualifiedPlayerGames": 11759,
+      "rejectedPlayerGames": 13663,
       "ignoredGames": 0
     }
   },

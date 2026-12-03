@@ -491,3 +491,34 @@ test('postseason roster articles retain all eight desks across every championshi
   }
  }
 });
+
+test('postseason recap excludes placement games and distinguishes bye advancement and the final',async()=>{
+ const {composePostseasonRecap}=await import('../netlify/functions/lib/inquirer-postseason-roster-column.mjs');
+ const {championshipContext}=await import('../netlify/functions/lib/inquirer-championship-context.mjs');
+ const {inquirerWeekClassification}=await import('../netlify/functions/inquirer-reporters.mjs');
+ const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),r.roster_id<=16?'AFC':'NFC']));
+ const rounds=[[[1,17],[2,7],[3,6],[4,5],[18,23],[19,22],[20,21]],[[1,2],[3,4],[17,18],[19,20]],[[1,3],[17,19]],[[1,17]]];
+ const rows=(pairs,bye=false)=>pairs.flatMap(([a,b],i)=>[{roster_id:a,matchup_id:i+1,points:bye&&i===0?0:120,players_points:{a:120}},{roster_id:b,matchup_id:i+1,points:bye&&i===0?0:100,players_points:{b:100}}]);
+ const wildcardMatchups=rows(rounds[0],true);
+ const bracket=rounds.slice(1).flatMap((round,i)=>round.map(([a,b])=>({r:i+1,t1:a,t2:b,w:a,l:b,...(i===1?{t1_from:{w:1},t2_from:{w:2}}:i===2?{p:1}:{})})));
+ const original={sections:[{reporter:{id:'walter-mercer'},blocks:INQUIRER_RECAP_BEATS.map(kind=>({kind,heading:'Old '+kind,paragraphs:['A fictional consolation loss.']}))},...['walter-mercer','tess-delaney','mack-hollis','nora-voss'].map(id=>({reporter:{id},paragraphs:['A fictional consolation loss.']}))],hot_takes:[]};
+ const history=Array.from({length:13},(_,i)=>[i+1,matchup()]);
+ for(const week of [14,15,16,17]){
+  const pairRows=rows(rounds[week-14],week===14),championship=championshipContext({week,bracket:week===14?[]:bracket,rosters,conferenceById,matchups:pairRows,wildcardMatchups,byePair:['1','17']});
+  const fullRows=matchup().map(m=>({...m,...(pairRows.find(x=>x.roster_id===m.roster_id)||{matchup_id:100+Math.floor(m.roster_id/2),points:9999})}));
+  const market={teams:rosters.map(r=>({team_id:String(r.roster_id),value:15000+r.roster_id,baseline_value:15000,delta:r.roster_id})),player_deltas:[]};
+  const teams=buildSourceTeams({league:{roster_positions:['RB','BN']},week,matchups:fullRows,history,rosters,users,players,championship,market});
+  for(const t of teams)t.postseason_roster_facts=[{name:'Player '+t.roster_id,recent_form:{series:[{week,points:14+Number(t.roster_id)}]}}];
+  const classification=inquirerWeekClassification(week,2026);
+  const recap=composePostseasonRecap(structuredClone(original),teams,{week,classification});
+  assert.equal(recap.sections.length,5);
+  assert.deepEqual(recap.sections[0].blocks.map(b=>b.kind),INQUIRER_RECAP_BEATS);
+  assert.deepEqual(recap.sections[0].paragraphs,recap.sections[0].blocks.flatMap(b=>b.paragraphs));
+  assert.deepEqual(inspectMajorRecapArchitecture({week,league_overview:recap}),[]);
+  const prose=recap.paragraphs.join(' ');
+  assert.doesNotMatch(prose,/9999|9,999|fictional consolation loss|undefined|null/);
+  if(week===14)assert.match(prose,/conference No\. 1 seeds without an elimination game/);
+  if(week===17){assert.match(prose,/Champion: Fantasy Team 1\. Runner-up: Fantasy Team 17\./);assert.match(prose,/no subsequent championship matchup/);}
+ }
+ assert.equal(composePostseasonRecap(original,[],{week:13,classification:inquirerWeekClassification(13,2026)}),original);
+});

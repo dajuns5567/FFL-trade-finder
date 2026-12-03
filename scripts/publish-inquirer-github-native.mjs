@@ -458,11 +458,17 @@ export function completeVerifiedMarketDesk(edition){
    name+' had '+leader.player_name+' move '+(leader.delta>0?'up':'down')+
     ' '+fmt(leader.delta)+' points in the same recorded player-value window.':
    name+' has no separately verified individual player mover to attribute to this recorded team-value comparison.';
+  const rosterOnly=Number(edition.week)>=14&&Number(edition.week)<=17&&
+   t.playoff_context?.championship_matchup===false;
+  const comparison=rosterOnly
+   ? (t.playoff_context.bye_week_matchup
+     ? ' The conference bye does not change the recorded dynasty appraisal.'
+     : ' This valuation window measures roster assets independently of championship games.')
+   : ' Those recorded value figures are separate from the '+Number(t.points).toFixed(1)+
+     '-point fantasy result against '+opponent+'.';
   section.paragraphs.push(name+' entered the measured window at '+fmt(base)+
    ' dynasty points and finished at '+fmt(current)+', '+direction+
-   (change?' by '+fmt(change):'')+'. '+supporting+
-   ' Those recorded value figures are separate from the '+Number(t.points).toFixed(1)+
-   '-point fantasy result against '+opponent+'.');
+   (change?' by '+fmt(change):'')+'. '+supporting+comparison);
   amended++;
   t.inquirer_article.paragraphs=t.inquirer_article.sections.flatMap(x=>x.paragraphs||[]);
  }

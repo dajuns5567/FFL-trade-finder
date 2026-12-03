@@ -4,7 +4,8 @@ function attributeSourceBackedRecapOpenings(overview,teams,week){
  const blocks=overview?.sections?.[0]?.blocks||[];
  const named=(text,name)=>String(text||'').toLowerCase().includes(String(name||'').toLowerCase());
  const all=(teams||[]).filter(t=>String(t.team_name||'').trim()&&
-  Number.isFinite(Number(t.points))&&Number.isFinite(Number(t.opponent_points)));
+  (Number(week)<14||Number(week)>17||t.playoff_context?.championship_matchup===true)&&
+  t.points!=null&&t.opponent_points!=null&&Number.isFinite(Number(t.points))&&Number.isFinite(Number(t.opponent_points)));
  let modified=false;
  for(const block of blocks){
   if(!['lead','players','decisions','league','outlook'].includes(block.kind)||
@@ -163,6 +164,7 @@ function playoffTeamLine(team,classification){
   if(p.champion)return name+' won the Super Bowl. There is no next-round qualifier hiding in the copy; the bracket is finished and the trophy belongs here.';
   if(p.runner_up)return name+' reached the Super Bowl and lost the final. That is not a regular-season disappointment wearing nicer clothes; it is the last loss available on the championship path.';
   if(p.eliminated_this_week)return name+' was eliminated from championship contention in the '+round+'. The season can keep producing placement scores, but the title path ended here and the article should say so plainly.';
+  if(p.bye_week_matchup)return name+' advances as a conference No. 1 seed to the Divisional Round. No elimination game was played.';
   if(p.advanced_this_week)return name+' survived the '+round+' and advances to '+next+'. The margin can be debated all week; the bracket only records that the season is still alive.';
   if(p.made_playoffs&&p.eliminated)return name+' entered the playoff field but was eliminated in Week '+String(p.eliminated_week||'?')+'. Any game now is a placement game, not a disguised return to the title race.';
   if(p.made_playoffs)return name+' remains alive in the '+round+'. At this point every lineup decision belongs to the bracket, because one loss ends the championship run.';
@@ -175,7 +177,9 @@ function playoffOverviewSection(teams,classification,reporter){
   const round=String(classification.round||'Playoffs'),paragraphs=[];
   if(champ)paragraphs.push(champ.team_name+' is the Fleeced! champion after the Super Bowl, with '+forwardOne(champ.points)+' points in the final. '+(runner?runner.team_name+' is the runner-up, and there is no softer verb that changes the bracket.':'The runner-up line was unavailable, so no opponent will be invented.'));
   else{
-    if(advanced.length)paragraphs.push('The '+round+' sent '+forwardList(advanced.map(t=>t.team_name))+' forward. Surviving is the whole job now; style points do not receive a bracket slot.');
+    const winners=advanced.filter(t=>t.playoff_context.championship_matchup===true),byes=advanced.filter(t=>t.playoff_context.bye_week_matchup===true);
+    if(winners.length)paragraphs.push('The '+round+' sent '+forwardList(winners.map(t=>t.team_name))+' forward. Surviving is the whole job now; style points do not receive a bracket slot.');
+    if(byes.length)paragraphs.push(forwardList(byes.map(t=>t.team_name))+' advance as conference No. 1 seeds without an elimination game. Their Week 14 bye is not a championship victory.');
     if(gone.length)paragraphs.push('Championship contention ended this round for '+forwardList(gone.map(t=>t.team_name))+'. Those teams can still appear in placement matchups, but the Inquirer will not describe those games as if the title path remains open.');
   }
   if(!paragraphs.length)paragraphs.push('The '+round+' is active, but Sleeper has not resolved enough of the championship bracket to publish an elimination or advancement that is not yet real.');
@@ -3440,7 +3444,7 @@ function rewriteWeek2Team(t,prev){
     headline=w2TeamGrammar(normalized,w2Headline(normalized,a.reporter||{}));
   return{...normalized,inquirer_article:{...a,headline,deck:(a.reporter?.desk||"Fleeced! Inquirer")+" • "+String(normalized.week_classification?.label||"Week 2"),sections,paragraphs,editorial_revision:14}}
 }
-function w2Games(teams){const by=new Map((teams||[]).map(t=>[String(t.roster_id),t])),seen=new Set(),out=[];for(const t of teams||[]){const o=by.get(String(t.opponent_roster_id));if(!o)continue;const k=[String(t.roster_id),String(o.roster_id)].sort().join("|");if(seen.has(k))continue;seen.add(k);const w=Number(t.points)>=Number(o.points)?t:o,l=w===t?o:t,margin=Math.abs(Number(w.points)-Number(l.points)),proj=Number.isFinite(Number(w.projected))&&Number.isFinite(Number(l.projected)),upset=proj&&Number(w.projected)<Number(l.projected);out.push({winner:w,loser:l,margin,upset,combined:Number(w.points)+Number(l.points)})}return out}
+function w2Games(teams){const by=new Map((teams||[]).map(t=>[String(t.roster_id),t])),seen=new Set(),out=[];for(const t of teams||[]){const o=by.get(String(t.opponent_roster_id));if(!o)continue;if((t.playoff_context||o.playoff_context)&&(t.playoff_context?.championship_matchup!==true||o.playoff_context?.championship_matchup!==true))continue;const k=[String(t.roster_id),String(o.roster_id)].sort().join("|");if(seen.has(k))continue;seen.add(k);const w=Number(t.points)>=Number(o.points)?t:o,l=w===t?o:t,margin=Math.abs(Number(w.points)-Number(l.points)),proj=Number.isFinite(Number(w.projected))&&Number.isFinite(Number(l.projected)),upset=proj&&Number(w.projected)<Number(l.projected);out.push({winner:w,loser:l,margin,upset,combined:Number(w.points)+Number(l.points)})}return out}
 function w2RecapStat(p){if(!p)return"";const stat=w2Stat(p);return p.name+" — "+w2One(p.points)+" fantasy points"+(stat?", "+stat:"")}
 
 function w2TrajectorySentence(t,mode,r){
@@ -5753,13 +5757,17 @@ function assertWeek2Originality(result,previousEdition){
   // regular-season closest-game narrative. Preserve the round-specific recap.
   if(week>=5&&weekClassification?.playoffs&&Array.isArray(overview?.sections)){
     const last=overview.sections.find(s=>s?.reporter?.id==='nora-voss');
-    const advanced=teams.filter(t=>t?.playoff_context?.advanced_this_week&&Number.isFinite(Number(t.points)))[0];
-    const eliminated=teams.filter(t=>t?.playoff_context?.eliminated_this_week&&Number.isFinite(Number(t.points)))[0];
+    const advanced=teams.find(t=>(t?.playoff_context?.advanced_this_week||t?.playoff_context?.champion)&&t.playoff_context.championship_matchup===true&&t.points!=null&&Number.isFinite(Number(t.points)));
+    const eliminated=teams.find(t=>(t?.playoff_context?.eliminated_this_week||t?.playoff_context?.runner_up)&&t.playoff_context.championship_matchup===true&&t.points!=null&&Number.isFinite(Number(t.points)));
     if(last&&advanced&&eliminated){
       const a=w2DisplayTeam(advanced.team_name),e=w2DisplayTeam(eliminated.team_name);
       const round=String(advanced.playoff_context?.current_round||weekClassification.label||'the postseason');
       const next=String(advanced.playoff_context?.next_round||'the next playoff round');
-      last.paragraphs=[
+      last.paragraphs=advanced.playoff_context.champion?[
+        a+' won the Super Bowl with '+forwardOne(advanced.points)+' fantasy points. The championship bracket is complete.',
+        e+' finished as runner-up with '+forwardOne(eliminated.points)+' fantasy points. The final settles the championship, not the completed regular-season records.',
+        'For '+a+' and '+e+', the next decisions concern the dynasty roster, not another championship round.'
+      ]:[
         a+' advanced from '+round+' with '+forwardOne(advanced.points)+' points. The win is in the archive; the ticket to '+next+' is not a hypothetical.',
         e+' exited with '+forwardOne(eliminated.points)+'. Postseason elimination is a final ruling, not a debate the group chat can appeal.',
         'The case file now separates '+a+' moving into '+next+' from '+e+' going home. That is a tougher distinction than the regular-season standings ever offered.'

@@ -96,7 +96,14 @@ export function inspectEditionBeforePublication(edition) {
     const fan=(article?.sections||[]).find(s=>s.kind==='sentiment');
     if(!fan||fan.paragraphs?.filter(p=>String(p).length>=50).length<2)issues.push({id:'fan-sentiment',team});
     const opponent=rosterById.get(String(t.opponent_roster_id));
-    if(!opponent||String(opponent.opponent_roster_id)!==String(t.roster_id)
+    const postseason=Number(edition.week)>=14&&Number(edition.week)<=17;
+    const p=t.playoff_context;
+    const noTitleGame=postseason&&p&&p.championship_matchup===false&&p.bye_week_matchup===false&&p.alive===false;
+    if(noTitleGame){
+      if(t.opponent_roster_id!=null||t.opponent_name!=null||t.opponent_points!=null||t.won!=null)
+        issues.push({id:'non-championship-matchup-leak',team});
+    }else if(!opponent||String(opponent.opponent_roster_id)!==String(t.roster_id)
+       ||t.opponent_points==null||opponent.opponent_points==null
        ||Math.abs(Number(opponent.points)-Number(t.opponent_points))>.02
        ||Math.abs(Number(t.points)-Number(opponent.opponent_points))>.02)
       issues.push({id:'matchup-consistency',team});
@@ -109,7 +116,7 @@ export function inspectEditionBeforePublication(edition) {
       if(record&&seasonRecord&&(Number(record[1])!==Number(seasonRecord.wins)||Number(record[2])!==Number(seasonRecord.losses)))
         issues.push({id:'misleading-record',team,claim:record[0],actual:seasonRecord.wins+'-'+seasonRecord.losses});
       const key=normalized(p).replaceAll(normalized(team),'[team]')
-        .replaceAll(normalized(t.opponent_name),'[opponent]')
+        .replaceAll(normalized(t.opponent_name)||'__NO_OPPONENT__','[opponent]')
         .replace(/\b\d+(?:\.\d+)?\b/g,'#');
       if(key.length>=110){if(!scaffoldOwners.has(key))scaffoldOwners.set(key,new Set());scaffoldOwners.get(key).add(team);}
       // Detect long repeated editorial phrasing even when its surrounding

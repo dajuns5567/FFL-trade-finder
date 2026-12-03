@@ -435,3 +435,18 @@ test('postseason projection totals retain independent roster coverage without co
  assert.equal(teams[2].projected,13);assert.equal(teams[2].opponent_projected,null);assert.equal(teams[2].opponent_name,null);assert.equal(teams[2].won,null);
  assert.equal(teams[2].league_context.record.wins+teams[2].league_context.record.losses+teams[2].league_context.record.ties,13);
 });
+
+test('roster-only postseason column uses NFL production, not zeroed matchup scores or consolation opponents',async()=>{
+ const {composePostseasonRosterColumn}=await import('../netlify/functions/lib/inquirer-postseason-roster-column.mjs');
+ const team={roster_id:'9',team_name:'Houston Texans',manager_name:'Manager Nine',points:0,opponent_points:null,league_context:{record:{wins:7,losses:6,ties:0}},playoff_context:{championship_matchup:false,bye_week_matchup:false,eliminated:true,eliminated_week:14},
+ postseason_roster_facts:[{id:'1',name:'Example Player',season_avg:13.2,season_games:14,recent_form:{series:[{week:15,points:18.4}]}}],
+ value_history_week:{baseline_value:15000,value:15200,delta:200},inquirer_article:{headline:'Fictional loss',sections:INQUIRER_TEAM_DESKS.map(kind=>({kind,heading:'Heading '+kind,paragraphs:['Fictional loss to consolation opponent']}))}};
+ const out=composePostseasonRosterColumn(team,{week:15});
+ assert.equal(out.inquirer_article.sections.length,8);
+ const prose=out.inquirer_article.paragraphs.join(' ');
+ assert.match(prose,/18\.4 fantasy points/);assert.match(prose,/Week 14/);assert(!/consolation opponent|Fictional loss/.test(prose));
+ assert(prose.split(/\s+/).length>=300);
+ const bye=composePostseasonRosterColumn({...team,playoff_context:{championship_matchup:false,bye_week_matchup:true}},{week:14});
+ assert.match(bye.inquirer_article.paragraphs.join(' '),/No\. 1 seed advances/);
+ assert.equal(composePostseasonRosterColumn(team,{week:13}),team);
+});

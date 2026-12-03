@@ -522,3 +522,124 @@ test('postseason recap excludes placement games and distinguishes bye advancemen
  }
  assert.equal(composePostseasonRecap(original,[],{week:13,classification:inquirerWeekClassification(13,2026)}),original);
 });
+
+// Explicit opt-in: this runs the actual publisher, including strict editorial
+// admission, against deterministic synthetic inputs in an OS temporary directory.
+// It never accesses or writes a real archive or a network endpoint.
+test('isolated full publisher simulation for Weeks 13 through 17',{skip:process.env.INQUIRER_SIMULATE_POSTSEASON!=='1'},async()=>{
+ const {runGithubInquirerPublisher,LEAGUE_ID,inquirerPublicationPlan}=await import('../scripts/publish-inquirer-github-native.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const root=await mkdtemp(path.join(tmpdir(),'inquirer-synthetic-postseason-'));
+ const season=2026,positions=['QB','RB','WR','RB'];
+ const ids=Array.from({length:32},(_,i)=>Array.from({length:4},(_,j)=>String(1000+i*4+j)));
+ const clubs=Array.from({length:32},(_,i)=>({roster_id:i+1,owner_id:'sim'+(i+1),players:ids[i],settings:{wins:13,losses:13,division:Math.floor(i/4)+1}}));
+ const cities=['Alder','Birch','Cedar','Dover','Elm','Fairview','Grove','Harbor','Ivy','Juniper','Kingsport','Lake','Maple','Northfield','Oak','Pine','Quartz','Ridge','Summit','Timber','Union','Vale','Willow','York','Zephyr','Ash','Brook','Cliff','Delta','Evergreen','Forest','Granite'];
+ const simUsers=clubs.map((r,i)=>({user_id:r.owner_id,display_name:'Manager '+cities[i],metadata:{team_name:cities[i]+' Club'}}));
+ const simPlayers=Object.fromEntries(ids.flatMap((group,i)=>group.map((id,j)=>[id,{full_name:['Alex','Blake','Casey','Drew'][j]+' '+cities[i],position:positions[j],team:'NYJ',age:23+(i+j)%8,years_exp:1+(i+j)%6}])));
+ const league={season:String(season),roster_positions:['QB','RB','WR','BN'],scoring_settings:{rush_yd:.1,rec:1,rec_yd:.1,pass_yd:.04,pass_td:4},metadata:Object.fromEntries(Array.from({length:8},(_,i)=>['division_'+(i+1),(i<4?'AFC':'NFC')+' '+['North','South','East','West'][i%4]]))};
+ const rounds=[[[1,17],[2,7],[3,6],[4,5],[18,23],[19,22],[20,21]],[[1,2],[3,4],[17,18],[19,20]],[[1,3],[17,19]],[[1,17]]];
+ const bracket=rounds.slice(1).flatMap((round,i)=>round.map(([a,b])=>({r:i+1,t1:a,t2:b,w:a,l:b,...(i===1?{t1_from:{w:1},t2_from:{w:2}}:i===2?{p:1}:{})})));
+ const stat=(week,i,j)=>{
+  const n=25+(i*17+j*13+week*11)%80;
+  return j===0?{pass_yd:180+n,pass_td:1+(i+week)%3,pass_att:35,pass_cmp:20+(i%8)}:j===2?{rec:3+(i+week)%7,rec_yd:n,rec_tgt:10}:{rush_yd:n,rush_att:9+(i+week)%15,rec:(i+j+week)%4,rec_yd:10+(i*3+week)%25};
+ };
+ const score=s=>Object.entries(league.scoring_settings).reduce((n,[k,v])=>n+(s[k]||0)*v,0);
+ const weekly=w=>Object.fromEntries(ids.flatMap((group,i)=>group.map((id,j)=>[id,stat(w,i,j)])));
+ const games=w=>{
+  const stats=weekly(w),pairs=w<=13?Array.from({length:16},(_,i)=>[i*2+1,i*2+2]):rounds[w-14]||[];
+  return clubs.map((r,i)=>{
+   const pairIndex=pairs.findIndex(pair=>pair.includes(r.roster_id)),pair=pairs[pairIndex],isBye=w===14&&pairIndex===0;
+   const playerPoints=Object.fromEntries(r.players.map(id=>[id,Number(score(stats[id]).toFixed(2))]));
+   const starterPoints=r.players.slice(0,3).reduce((n,id)=>n+playerPoints[id],0);
+   // Force the two conference leaders and simulated official bracket winners.
+   // The fixture results are synthetic; NFL production remains independently scored.
+   const points=isBye?0:w<=13?starterPoints+([1,17].includes(r.roster_id)?200:0):pair?Number((pair[0]===r.roster_id?150+pairIndex:95+pairIndex).toFixed(2)):starterPoints;
+   return{roster_id:r.roster_id,matchup_id:pairIndex>=0?pairIndex+1:null,points,players:r.players,starters:r.players.slice(0,3),players_points:playerPoints};
+  });
+ };
+ const stamp=w=>new Date(Date.UTC(2026,8,1+(w-1)*7)).toISOString();
+ const snapshots=Array.from({length:19},(_,i)=>{
+  const w=i+1,t=stamp(w),file='value-history/snapshots/2026/09/sim-'+w+'.json',fingerprint='sim-'+w;
+  return{entry:{t,path:file,fingerprint,valuation_model:'synthetic-test-only',valuation_contract:'synthetic-test-only'},
+   data:{league:LEAGUE_ID,t,fingerprint,valuation_model:'synthetic-test-only',valuation_contract:'synthetic-test-only',
+    rows:Object.keys(simPlayers).map((id,j)=>({id,value:1000+j*11+w*((j%9)-4),pos:simPlayers[id].position})),
+    teams:clubs.map((r,j)=>({id:String(r.roster_id),value:20000+j*307+w*((j%11)-5)*31,player_count:4}))}};
+ });
+ const index={schema_version:1,reports:[]},manifest={schema_version:1,season,entries:[]};
+ const hash=raw=>createHash('sha256').update(raw).digest('hex');
+ const fixture=w=>({available:true,published_locked:true,season,week:w,teams:clubs.map((r,i)=>({roster_id:String(r.roster_id),team_name:simUsers[i].metadata.team_name,manager_name:simUsers[i].display_name,inquirer_article:{headline:'Synthetic predecessor fixture '+w,sections:[],paragraphs:[]}})),league_overview:{headline:'Synthetic predecessor fixture '+w,sections:[]}});
+ const put=async(w,forward)=>{
+  const rel=(forward?'forward/':'')+'2026/week-'+String(w).padStart(2,'0')+'.json',raw=JSON.stringify(fixture(w));
+  await writeFile(path.join(root,rel),raw);
+  if(forward)index.reports.push({season,week:w,path:rel,sha256:hash(raw),team_count:32});
+  else manifest.entries.push({week:w,path:rel,sha256:hash(raw)});
+ };
+ try{
+  await mkdir(path.join(root,'2026'),{recursive:true});await mkdir(path.join(root,'forward/2026'),{recursive:true});
+  for(let w=3;w<=9;w++)await put(w,false);
+  await writeFile(path.join(root,'manifest.json'),JSON.stringify(manifest));
+  for(let w=10;w<=12;w++)await put(w,true);
+  const indexPath=path.join(root,'forward/index.json');
+  await writeFile(indexPath,JSON.stringify(index));
+  const results=[];
+  let contiguous=true;
+  for(let week=13;week<=17;week++){
+   const fetcher=async url=>{
+    const u=new URL(url),p=u.pathname;
+    let body;
+    if(p==='/v1/state/nfl')body={season:String(season),week:week+1};
+    else if(p==='/v1/league/'+LEAGUE_ID)body=league;
+    else if(p.endsWith('/rosters'))body=clubs;
+    else if(p.endsWith('/users'))body=simUsers;
+    else if(p==='/v1/players/nfl')body=simPlayers;
+    else if(p.includes('/matchups/'))body=games(Number(p.split('/').at(-1)));
+    else if(p.includes('/transactions/'))body=[];
+    else if(p.includes('/winners_bracket'))body=bracket;
+    else if(p.includes('/stats/nfl/regular/'))body=weekly(Number(p.split('/').at(-1)));
+    else if(p.includes('/projections/nfl/'))body=weekly(Number(p.split('/').at(-1)));
+    else if(p.endsWith('/scoreboard'))body={events:[{date:stamp(week)}]};
+    else if(p.endsWith('/value-history/index.json'))body={league_id:LEAGUE_ID,items:snapshots.map(s=>s.entry)};
+    else if(p.includes('/value-history/snapshots/'))body=snapshots.find(s=>p.endsWith(s.entry.path))?.data;
+    if(body===undefined)throw Error('Synthetic publisher received an unexpected URL '+url);
+    return new Response(JSON.stringify(body),{status:200});
+   };
+   const before=JSON.parse(await readFile(indexPath,'utf8'));
+   let result;
+   try{result=await runGithubInquirerPublisher({archiveRoot:root,fetcher,now:new Date(stamp(week+1))});}
+   catch(error){result={state:'exception',reason:String(error?.stack||error)}}
+   const after=JSON.parse(await readFile(indexPath,'utf8'));
+   if(result.state==='completed'){
+    assert.equal(result.week,week);
+    assert.equal(after.reports.length,before.reports.length+1);
+    assert.deepEqual(after.reports.slice(0,-1),before.reports);
+    await verifyForwardPublicationLedger(after,root);
+    const reader=async url=>{
+     const rel='forward/'+url.split('/forward/').at(-1).split('?')[0];
+     try{return new Response(await readFile(path.join(root,rel)),{status:200})}
+     catch(e){if(e.code==='ENOENT')return new Response('',{status:404});throw e}
+    };
+    const publicEdition=await githubPublishedInquirerEdition(season,week,reader);
+    assert.equal(publicEdition?.teams?.length,32);
+    assert.equal(publicEdition?.week,week);
+    const replay=await runGithubInquirerPublisher({archiveRoot:root,fetcher});
+    assert.equal(replay.state,'up-to-date');
+    assert.deepEqual(JSON.parse(await readFile(indexPath,'utf8')),after);
+    index.reports=after.reports;
+   }else{
+    assert.deepEqual(after,before,'A held or failed candidate must leave the archive unchanged');
+    contiguous=false;
+    // Explicit diagnostic predecessor only: let later rounds reach the full
+    // gate rather than hiding their defects behind the first held week.
+    // This never counts as a passing publication or sequential acceptance.
+    index.reports=before.reports;
+    await put(week,true);
+    await writeFile(indexPath,JSON.stringify(index));
+   }
+   results.push({week,state:result.state,stage:result.stage,reason:result.reason,issue_counts:result.issue_counts,contiguous});
+   console.log('SYNTHETIC_POSTSEASON_WEEK '+JSON.stringify(results.at(-1)));
+  }
+  console.log('SYNTHETIC_POSTSEASON_RESULT '+JSON.stringify(results));
+  assert.equal(inquirerPublicationPlan({season,current:18,index}).state,'up-to-date');
+  assert(contiguous,'Strict publication simulations did not all pass: '+JSON.stringify(results));
+ }finally{await rm(root,{recursive:true,force:true})}
+});

@@ -424,3 +424,14 @@ test('historical manual wildcard and official three-round bracket exclude placem
   if(week===17){assert.equal(result.champion,'1');assert.equal(result.runner,'17')}
  }
 });
+
+test('postseason projection totals retain independent roster coverage without consolation opponent data',()=>{
+ const rows=matchup().map((m,i)=>({...m,matchup_id:i<2?1:null}));
+ const championship={verifiedPairs:new Map([['1','2'],['2','1']]),contexts:Object.fromEntries(rosters.map(r=>[String(r.roster_id),{championship_matchup:r.roster_id<=2,bye_week_matchup:false,alive:false}]))};
+ const map=Object.fromEntries(rosters.map(r=>['player_'+r.roster_id,10+r.roster_id]));
+ const teams=buildSourceTeams({league:{roster_positions:['RB','BN']},week:17,matchups:rows,history:Array.from({length:13},(_,i)=>[i+1,matchup()]),rosters,users,players,championship,projectionEvidence:{map,noScoring:[]}});
+ assert.equal(teams.length,32);
+ assert.equal(teams[0].projected,11);assert.equal(teams[0].opponent_projected,12);
+ assert.equal(teams[2].projected,13);assert.equal(teams[2].opponent_projected,null);assert.equal(teams[2].opponent_name,null);assert.equal(teams[2].won,null);
+ assert.equal(teams[2].league_context.record.wins+teams[2].league_context.record.losses+teams[2].league_context.record.ties,13);
+});

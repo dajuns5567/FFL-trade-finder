@@ -270,6 +270,18 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
   throw Error('Unverified 32-team Sleeper matchup inputs');
  const verifiedProjectionView=projectionEvidence&&week<=13?completedLeagueWeekView({season:Number(league.season),week,matchups,rosters,users,playerProjections:projectionEvidence.map,noPublishedScoring:projectionEvidence.noScoring}):null;
  const projectionsByRoster=new Map((verifiedProjectionView?.teams||[]).map(t=>[String(t.roster_id),t]));
+ // Postseason projection totals come from the same verified weekly starter
+ // projection map, independently of whether a team has a title matchup.
+ if(week>=14&&projectionEvidence){
+  const noScoring=new Set((projectionEvidence.noScoring||[]).map(String));
+  const totals=new Map(matchups.map(m=>{
+   const ids=Array.isArray(m.starters)?m.starters.map(String).filter(x=>x&&x!=='0'):null;
+   const values=ids?.map(x=>projectionEvidence.map?.[x]);
+   const projected=values&&values.every(v=>v!=null&&Number.isFinite(Number(v)))?Number(values.reduce((a,v)=>a+Number(v),0).toFixed(2)):null;
+   return[String(m.roster_id),{projected,projection_coverage:projected==null?0:1,projection_source:projected==null?null:'sleeper-weekly-player-projections',projection_no_published_scoring_count:(ids||[]).filter(x=>noScoring.has(x)).length}];
+  }));
+  for(const [id,row] of totals)projectionsByRoster.set(id,{...row,opponent_projected:totals.get(championship.verifiedPairs.get(id))?.projected??null});
+ }
  if(projectionEvidence&&week<=13&&projectionsByRoster.size!==32)throw Error('Projection team identity mismatch');
  const rosterById=new Map(rosters.map(r=>[String(r.roster_id),r])),byUser=new Map(users.map(u=>[String(u.user_id),u]));
  if(rosterById.size!==32)throw Error('Duplicate Sleeper rosters');

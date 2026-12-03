@@ -45,7 +45,7 @@ import {assessMinorNineWordReuse} from './lib/inquirer-minor-repetition.mjs';
 import {verifiedTwoWeekForm} from './lib/inquirer-verified-two-week-form.mjs';
 import {inspectFantasyTeamAttribution} from './lib/inquirer-attribution-audit.mjs';
 import {inspectInquirerFormatContract} from './inquirer-format-contract.mjs';
-import {composePostseasonRosterColumn} from './lib/inquirer-postseason-roster-column.mjs';
+import {composePostseasonRosterColumn,composePostseasonRecap} from './lib/inquirer-postseason-roster-column.mjs';
 import {attributeForwardPlayerStatFragments,curateForwardTeamNarrative,inspectNarrativeArchitecture,restoreForwardPlayerFact,restoreForwardArticleDepth} from './inquirer-narrative-architecture.mjs';
 
 export const FORWARD_INQUIRER_VERSION=31;
@@ -6122,7 +6122,10 @@ function assertWeek2Originality(result,previousEdition){
   }
   if(week>=9)overview=attributeSourceBackedRecapOpenings(overview,teams,week);
   if(week>=10)retireRepeatedOutlookEndings(teams);
-  if(weekClassification?.playoffs)teams=teams.map(t=>composePostseasonRosterColumn(t,{week,salt:variationSalt}));
+  if(weekClassification?.playoffs){
+    teams=teams.map(t=>composePostseasonRosterColumn(t,{week,salt:variationSalt}));
+    overview=composePostseasonRecap(overview,teams,{week,classification:weekClassification});
+  }
   return{inquirer:{...rawInquirer,teams},leagueOverview:overview,variationSalt};
 }
 

@@ -751,7 +751,7 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
  console.info('github-inquirer-finalized-matchups',{season,week,teams:matchups.length,stat_weeks:Object.keys(statHistory).length});
  let championship=null;
  if(week>=14){
-  const bracket=await req(API+'/league/'+LEAGUE_ID+'/winners_bracket',fetcher);
+  const bracket=week===14?[]:await req(API+'/league/'+LEAGUE_ID+'/winners_bracket',fetcher);
   const wildcard=week===14?matchups:await req(API+'/league/'+LEAGUE_ID+'/matchups/14',fetcher);
   const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),String(league.metadata?.['division_'+r.settings?.division]||'').trim().toUpperCase().split(/\s+/)[0]]));
   const wildcardOpponents=opponentMap(wildcard);
@@ -761,7 +761,7 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   const conferenceLeader=conf=>rosters.filter(r=>conferenceById[String(r.roster_id)]===conf).sort((a,b)=>regular[String(a.roster_id)].standings_rank-regular[String(b.roster_id)].standings_rank)[0];
   const byePair=['AFC','NFC'].map(conf=>String(conferenceLeader(conf)?.roster_id||''));
   if(wildcardOpponents.get(byePair[0])!==byePair[1])return{state:'not-ready',season,week,reason:'Week 14 conference bye pairing is not verified',stage:'championship-bracket'};
-  championship=championshipContext({week,bracket,rosters,conferenceById,matchups,byePair});
+  championship=championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups:wildcard,byePair});
   console.info('github-inquirer-championship-evidence',JSON.stringify({week,byePair,championship_games:[...championship.verifiedPairs.entries()].length/2,champion:championship.champion,runner:championship.runner}));
  }
  const market=await archivedMarketForWeek(season,week,fetcher);

@@ -696,6 +696,53 @@ export function inquirerPublicationPlan({season,current,index}){
  if(week>finalWeek)return{state:'up-to-date',season,through_week:week-1,finalized_through:finalWeek};
  return{state:'due',season,week,finalized_through:finalWeek,missing_weeks:finalWeek-week+1};
 }
+// Exact owner-reviewed preview issue, accepted 2026-12-03. Never regenerate
+// this one-time backlog edition or bypass normal admission on promotion.
+export const APPROVED_WEEK12_DIGEST='6e3a01b348e2d2c3b43b705714e890cc5ec2618a193635a2b6df8a2a9e561b23';
+const APPROVED_WEEK12_ROOT='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/inquirer-preview-661/inquirer-archive/';
+export function validateApprovedWeek12Bytes(raw,previewIndex,productionIndex){
+ const rel='forward/2026/week-12.json';
+ if(productionIndex?.schema_version!==1||productionIndex.reports?.length!==2||
+    productionIndex.reports.some((r,i)=>Number(r.week)!==10+i||Number(r.season)!==2026))
+  throw Error('Approved Week 12 requires exact Week 10–11 predecessors');
+ if(previewIndex?.schema_version!==1||previewIndex.reports?.length!==3||
+    !productionIndex.reports.every((r,i)=>JSON.stringify(r)===JSON.stringify(previewIndex.reports[i])))
+  throw Error('Approved Week 12 preview predecessor ledger differs from production');
+ const row=previewIndex.reports[2];
+ if(row.season!==2026||row.week!==12||row.path!==rel||row.team_count!==32||
+    row.sha256!==APPROVED_WEEK12_DIGEST||digest(raw)!==APPROVED_WEEK12_DIGEST)
+  throw Error('Approved Week 12 digest or ledger mismatch; do not regenerate');
+ const edition=JSON.parse(Buffer.from(raw).toString('utf8'));
+ if(edition.generated_at!==row.generated_at||edition.editorial_revision!==row.editorial_revision||
+    edition.editorial_generation?.publication_mode!=='audited-deterministic-v31'||
+    !inspectCanonicalArchive(edition,2026,12).ok)
+  throw Error('Approved Week 12 does not satisfy the canonical archive contract');
+ return {edition,row};
+}
+async function stageApprovedWeek12({archiveRoot,index,previous,historical,fetcher}){
+ const previewIndex=await req(APPROVED_WEEK12_ROOT+'forward/index.json',fetcher);
+ const response=await fetcher(APPROVED_WEEK12_ROOT+'forward/2026/week-12.json',{cache:'no-store',signal:AbortSignal.timeout(25000)});
+ if(!response.ok)throw Error('Approved Week 12 preview archive unavailable: HTTP '+response.status);
+ const raw=Buffer.from(await response.arrayBuffer());
+ const {edition,row}=validateApprovedWeek12Bytes(raw,previewIndex,index);
+ const verdict=verifyEditorialEdition(edition,previous,historical);
+ const resultStatus=statusFor(edition,verdict);
+ if(!verdict.ok)return{...resultStatus,stage:'approved-week12-admission',reason:'Approved manuscript failed current admission; no published file or index changed'};
+ const next={...index,reports:[...index.reports,row]};
+ const file=path.join(archiveRoot,row.path);
+ const ledger=path.join(archiveRoot,'forward/index.json');
+ await fs.mkdir(path.dirname(file),{recursive:true});
+ await fs.writeFile(file,raw,{flag:'wx'});
+ try{
+  await verifyForwardPublicationLedger(next,archiveRoot);
+  await fs.writeFile(ledger,JSON.stringify(next,null,2)+'\n');
+ }catch(error){
+  await fs.unlink(file);
+  throw error;
+ }
+ return{...resultStatus,stage:'staged',sha256:row.sha256,path:row.path,generated_at:row.generated_at,approved_preview_preserved:true};
+}
+
 export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=new Date(),retryBank=0}={}){
  if(!archiveRoot)throw Error('Required GitHub archive worktree path missing');
  const read=async(file)=>JSON.parse(await fs.readFile(path.join(archiveRoot,file),'utf8'));
@@ -735,6 +782,11 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
  if(previous.available!==true||previous.published_locked!==true||Number(previous.week)!==week-1)
   throw Error('Previous immutable GitHub edition not verified for Week '+week);
  const previousEditorial=Number(previous.week)===9?correctWeekNineReaderEdition(previous):previous;
+ if(season===2026&&week===12){
+  const historical=[];
+  for(let w=8;w<=10;w++)historical.push(await read(w<=9?'2026/week-'+pad(w)+'.json':'forward/2026/week-'+pad(w)+'.json'));
+  return stageApprovedWeek12({archiveRoot,index,previous:previousEditorial,historical,fetcher});
+ }
  console.info('github-inquirer-source',{season,week,completed_state_week:current,archive:'SHA-256 protected'});
  const [matchups,rosters,users,players,nextMatchups,transactions]=await Promise.all([
   req(API+'/league/'+LEAGUE_ID+'/matchups/'+week,fetcher),req(API+'/league/'+LEAGUE_ID+'/rosters',fetcher),

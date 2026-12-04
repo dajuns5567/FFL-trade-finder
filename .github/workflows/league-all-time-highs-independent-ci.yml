@@ -34,6 +34,25 @@ jobs:
         run: |
           node --check scripts/archive-league-all-time-highs.mjs
           node --check scripts/verify-durable-all-time-highs-readback.mjs
+      - name: Diagnose actual historical draft metadata without any archive writes
+        run: |
+          node --input-type=module <<'NODE'
+          const api='https://api.sleeper.app/v1';
+          const get=async path=>{const r=await fetch(api+path,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('Sleeper read '+r.status+' '+path);return r.json()};
+          let league=await get('/league/1316867686394769408');
+          const seen=new Set(),report=[];
+          for(let i=0;i<4&&league?.league_id&&!seen.has(league.league_id);i++){
+            seen.add(league.league_id);
+            for(const d of await get('/league/'+league.league_id+'/drafts')){
+              const [draft,picks]=await Promise.all([get('/draft/'+d.draft_id),get('/draft/'+d.draft_id+'/picks')]);
+              const bad=picks.filter(p=>!/^\d+$/.test(String(p.player_id||''))||!Number.isInteger(Number(p.roster_id))||Number(p.roster_id)<1||Number(p.roster_id)>32||!Number.isInteger(Number(p.pick_no))||Number(p.pick_no)<1||Number(p.pick_no)>512);
+              report.push({draft_id:d.draft_id,season:draft.season,status:draft.status,rounds:draft.settings?.rounds,teams:draft.settings?.teams,picks:picks.length,max_pick:Math.max(0,...picks.map(p=>Number(p.pick_no)||0)),rejected_count:bad.length,examples:bad.slice(0,6).map(p=>({pick_no:p.pick_no,round:p.round,roster_id:p.roster_id,player_id:p.player_id}))});
+            }
+            if(!league.previous_league_id||league.previous_league_id==='0')break;
+            league=await get('/league/'+league.previous_league_id);
+          }
+          console.log('AWARD_DRAFT_SOURCE_DIAGNOSTIC '+JSON.stringify(report));
+          NODE
       - name: Verify source-valid persistent highs, archive timestamps and safe branch gating
         run: |
           node --test tests/league-all-time-highs-independent-capture.test.mjs

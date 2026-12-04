@@ -15933,6 +15933,28 @@
     "gs": 1,
     "idp_tkl_loss": 2
   },
+  "7816": {
+    "gp": 6,
+    "_ppr_native_weeks": 0,
+    "_ppr_reconstructed_weeks": 0,
+    "def_snp": 214,
+    "idp_tkl": 9,
+    "idp_tkl_loss": 1,
+    "idp_tkl_solo": 7,
+    "pos_rank_half_ppr": 5994,
+    "pos_rank_ppr": 5994,
+    "pos_rank_std": 5994,
+    "pts_idp": 27,
+    "st_snp": 20,
+    "tm_def_snp": 398,
+    "tm_off_snp": 406,
+    "tm_st_snp": 171,
+    "gs": 2,
+    "idp_ff": 1,
+    "idp_pass_def": 2,
+    "idp_tkl_ast": 2,
+    "st_tkl_solo": 1
+  },
   "7818": {
     "gp": 11,
     "_ppr_native_weeks": 0,

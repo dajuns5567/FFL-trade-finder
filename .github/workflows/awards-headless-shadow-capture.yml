@@ -8,6 +8,9 @@ on:
       - 'scripts/archive-league-all-time-highs.mjs'
       - 'netlify/functions/lib/league-all-time-highs.mjs'
       - 'league-hub-v451.js'
+      - 'netlify/functions/lib/award-records-durable.mjs'
+      - 'tests/public-release-award-records.test.mjs'
+      - '.github/workflows/league-all-time-highs-independent-capture.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,6 +43,18 @@ jobs:
         run: node scripts/value-history-headless-refresh.mjs
       - name: Validate shadow capture model, source, recency and all 20 categories
         run: node scripts/verify-scheduled-all-time-highs.mjs
+      - name: Validate the complete period and draft archive without writes
+        run: |
+          node --test tests/public-release-award-records.test.mjs
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {nextAwardRecords} from './netlify/functions/lib/award-records-durable.mjs';
+          const o=JSON.parse(fs.readFileSync(process.env.ALL_TIME_HIGHS_SCHEDULED_FILE,'utf8'));
+          const a=nextAwardRecords(null,o);
+          const b=nextAwardRecords(a,o);
+          if(JSON.stringify(a)!==JSON.stringify(b))throw Error('Award archive replay is not idempotent');
+          console.log('AWARD_PERIOD_DRAFT_SHADOW_ACCEPTED '+JSON.stringify({drafts:a.records.length,periods:a.history.length}));
+          NODE
       - name: Show only safe capture diagnostics (no player values or credentials)
         run: |
           node --input-type=module <<'NODE'

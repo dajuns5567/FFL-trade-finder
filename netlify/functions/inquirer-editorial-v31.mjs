@@ -6180,13 +6180,34 @@ function assertWeek2Originality(result,previousEdition){
         (n,p,o)=>n+' contributed '+p+' fantasy points in the '+o+' game.'
       ];
       const shape=(id+week+variationSalt)%scoreLeads.length;
+      // Keep each verified stat line in one desk, with individual
+      // observations expressed as short attributed football sentences.
+      // No facts are discarded merely because two teams have similar stats.
+      const seenStatRows=new Set();
+      const statSentences=(player,raw)=>{
+        const stat=readStats(raw);
+        const key=player+'|'+stat.toLowerCase().replace(/\W/g,'');
+        if(seenStatRows.has(key))return '';
+        seenStatRows.add(key);
+        return stat.split(/;\s*/).filter(Boolean).map((bit,i)=>{
+          const forms=[
+            player+': '+bit+'.',
+            bit+' for '+player+'.',
+            player+' recorded '+bit+'.'
+          ];
+          return forms[(shape+i)%forms.length];
+        }).join(' ');
+      };
       for(const section of article.sections){
         section.paragraphs=(section.paragraphs||[]).map(paragraph=>{
           let p=String(paragraph);
           if(!rosterOnly){
             p=p.replace(/Against ([^,;.!?]+), ([^,;.!?]+) led the club with (\d+(?:\.\d+)?) fantasy points;\s*([^.!?]+)\./gi,
               (all,opponent,player,pts,stat)=>slots.some(x=>x.name===player)
-                ?scoreLeads[shape](player,pts,opponent)+' '+player+': '+readStats(stat)+'.':all);
+                ?scoreLeads[shape](player,pts,opponent)+' '+statSentences(player,stat):all);
+            p=p.replace(/Against ([^,;.!?]+), ([^,;.!?]+) added (\d+(?:\.\d+)?) for the club;\s*([^.!?]+)\./gi,
+              (all,opponent,player,pts,stat)=>slots.some(x=>x.name===player)
+                ?scoreLeads[shape](player,pts,opponent)+' '+statSentences(player,stat):all);
             // The old depth filler repeated one anonymous raw-feed label
             // across many columns. Reattach the observation to its actual
             // player; leave ambiguous evidence for the guard to reject.
@@ -6195,13 +6216,13 @@ function assertWeek2Originality(result,previousEdition){
               const exact=slots.filter(x=>canonical(x.real_stat_line)===canonical(stat));
               const mentioned=exact.filter(x=>p.includes(x.name));
               const player=mentioned.length===1?mentioned[0]:exact.length===1?exact[0]:null;
-              return player?player.name+': '+readStats(stat)+'.':all;
+              return player?statSentences(player.name,stat):all;
             });
             p=p.replace(/([^.!?;]+) scored (\d+(?:\.\d+)?), accounting for (\d+)% of ([^.!?;]+)'s (\d+(?:\.\d+)?)-point total\./gi,
               (all,n,pts,share,team,total)=>n+' contributed '+pts+' fantasy points. '+share+'% of the '+team+' total ('+total+').');
             p=p.replace(/([^.!?;]+) has (\d+(?:\.\d+)?) points from ([^.!?;]+) to account for before choosing the next ([A-Za-z0-9 /_-]+) starter\./gi,
-              (all,team,points,reserve,slot)=>'Review the '+slot+' decision: '+reserve+' supplied '+points+' unused points for '+team+'.');
-            p=p.replace(/\bnobody gets sole blame, but nobody gets to call that useful either\./gi,'The return merits a lineup review.');
+              (all,team,points,reserve,slot)=>reserve+': '+points+' unused '+slot+' points for '+team+'.');
+            p=p.replace(/\bnobody gets sole blame, but nobody gets to call that useful either\./gi,'The return merits review.').replace(/\bthe team lost in several places, and this was one of the loudest silent ones\./gi,'Review the quiet slot.');
           }
           // Names ending in a plural mascot take plural verbs, including
           // the newly written roster columns. Do not change any team name.
@@ -6211,6 +6232,22 @@ function assertWeek2Originality(result,previousEdition){
           }
           return p.trim();
         });
+      }
+      // Remove only exact repetitions inside the same article, preserving
+      // the first occurrence and all distinct factual observations. A desk
+      // left without adequate content still fails the existing depth gate.
+      if(!rosterOnly){
+        const seen=new Set();
+        for(const section of article.sections){
+          section.paragraphs=(section.paragraphs||[]).map(p=>forwardSentenceParts(p).filter(line=>{
+            const key=line.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+            if(key.split(' ').length<13)return true;
+            if(seen.has(key))return false;
+            seen.add(key);return true;
+          }).join(' ').trim()).filter(Boolean);
+        }
+        if(/Week \d+ Look Less Accidental/i.test(String(article.headline||''))&&Number(t.points)>Number(t.opponent_points))
+          article.headline=club+': '+forwardOne(t.points)+' Points in the Week '+week+' Win';
       }
       article.paragraphs=article.sections.flatMap(s=>s.paragraphs||[]);
     }

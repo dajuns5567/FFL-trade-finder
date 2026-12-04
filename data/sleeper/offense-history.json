@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-04T07:53:35.667Z",
+  "generatedAt": "2026-12-04T16:58:25.163Z",
   "source": "Sleeper importer snapshot",
   "currentSeason": 2026,
   "completedWeek": 12,
@@ -2106,8 +2106,8 @@
     },
     "diagnostics": {
       "finalGames": 180,
-      "qualifiedPlayerGames": 11777,
-      "rejectedPlayerGames": 13836,
+      "qualifiedPlayerGames": 11820,
+      "rejectedPlayerGames": 13793,
       "ignoredGames": 0
     }
   },

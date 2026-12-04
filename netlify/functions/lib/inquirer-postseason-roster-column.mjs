@@ -10,7 +10,7 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
  if(week<14||week>17||!p||p.championship_matchup!==false||!a)return t;
  const name=String(t.team_name),id=Number(t.roster_id)||0,seed=id+week+Number(salt||0),record=t.league_context?.record||{};
  const rec=[record.wins,record.losses,...(record.ties?[record.ties]:[])].join('-');
- const status=p.bye_week_matchup?'Divisional Round bye secured.':p.eliminated?'Eliminated in Week '+p.eliminated_week+'.':'No championship berth.';
+ const status=p.bye_week_matchup?'No. 1 seed advances to the Divisional Round.':p.eliminated?'Eliminated in Week '+p.eliminated_week+'.':'No championship berth.';
  const roster=(t.postseason_roster_facts||t.starter_details||[]).filter(x=>x?.name);
  const rows=roster.map(x=>({...x,actual:(x.recent_form?.series||[]).find(g=>Number(g.week)===week)?.points})).filter(x=>finite(x.actual)).sort((a,b)=>b.actual-a.actual||String(a.id).localeCompare(String(b.id)));
  const top=rows[0],low=rows.length>1?rows.at(-1):null;
@@ -197,6 +197,7 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
  const row=bank[variant],render=template=>template.replace(/\{(\w+)\}/g,(_,key)=>String(context[key]??'')).trim();
  const headline=name+': '+row[0];
  const [lead,playerFact,management,hot,cool,value,fan1,fan2,outlook]=row.slice(1).map(render);
+ const second=rows[1],playerDesk=playerFact+(second?' '+second.name+' contributed '+one(second.actual)+' NFL fantasy points.':'');
  // Rotate the second independent ending across the other half of the
  // roster identities. It makes a different concrete recommendation.
  const alternate=[
@@ -218,8 +219,9 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
   'Investigate the most expensive uncertainty before adding minor pieces.'
  ];
  const finalOutlook=id>16?outlook+' '+alternate[variant]:outlook;
- const market=hasMarket?value:'No verified market movement is available for '+name+'.';
- const content={lede:[lead],players:[playerFact],management:[management],'hot-seat':[hot],'cool-throne':[cool],value:[market],sentiment:[fan1,fan2],outlook:[finalOutlook]};
+ const mover=movers[0];
+ const market=hasMarket?value+(mover?' '+mover.player_name+': '+integer(mover.delta)+' dynasty points.':''):'No verified market movement is available for '+name+'.';
+ const content={lede:[lead],players:[playerDesk],management:[management],'hot-seat':[hot],'cool-throne':[cool],value:[market],sentiment:[fan1,fan2],outlook:[finalOutlook]};
  const sections=(a.sections||[]).map(s=>({...s,paragraphs:content[s.kind]||[]}));
  // The legacy editorial layer normalizes absent names to display strings.
  // Preserve reciprocal bye evidence, but restore the actual null opponent

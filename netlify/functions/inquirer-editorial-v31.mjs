@@ -6122,6 +6122,25 @@ function assertWeek2Originality(result,previousEdition){
   }
   if(week>=9)overview=attributeSourceBackedRecapOpenings(overview,teams,week);
   if(week>=10)retireRepeatedOutlookEndings(teams);
+  // Week 14 is manually scheduled in FLEECED!; do not make the final
+  // regular-season newspaper depend on an as-yet unpublished matchup.
+  if(week===13){
+    const feature=overview?.sections?.[0],outlook=feature?.blocks?.find(b=>b.kind==='outlook');
+    if(outlook&&((outlook.paragraphs||[]).length<2||forwardWordCount((outlook.paragraphs||[]).join(' '))<40)){
+      const ranked=teams.filter(t=>t.team_name&&t.league_context?.record&&
+        Number.isFinite(Number(t.league_context?.standings_rank))).sort((a,b)=>Number(a.league_context.standings_rank)-Number(b.league_context.standings_rank));
+      const high=ranked[0],other=ranked.find(t=>t!==high&&!t.next_opponent_name)||ranked.at(-1);
+      if(high&&other&&other!==high){
+        const record=t=>[t.league_context.record.wins,t.league_context.record.losses,...(t.league_context.record.ties?[t.league_context.record.ties]:[])].join('-');
+        outlook.paragraphs=[
+          w2DisplayTeam(high.team_name)+' enters the postseason transition with a completed '+record(high)+' record. The final table settles the regular-season argument; managers preparing for the bracket should review the actual starter availability before assigning another victory to anyone.',
+          w2DisplayTeam(other.team_name)+' finished the regular-season ledger at '+record(other)+'. A verified Week 14 matchup belongs in the preview only once the manual schedule is confirmed. Until then, the individual NFL roles and dynasty prices offer more useful reporting than a guessed opponent or an imaginary elimination result.'
+        ];
+        feature.paragraphs=feature.blocks.flatMap(b=>b.paragraphs||[]);
+        overview.paragraphs=overview.sections.flatMap(s=>s.paragraphs||[]);
+      }
+    }
+  }
   if(weekClassification?.playoffs){
     teams=teams.map(t=>composePostseasonRosterColumn(t,{week,salt:variationSalt}));
     overview=composePostseasonRecap(overview,teams,{week,classification:weekClassification});

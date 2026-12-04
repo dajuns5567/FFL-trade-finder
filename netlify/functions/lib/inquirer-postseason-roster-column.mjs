@@ -49,7 +49,7 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
   'Review {L} against the cost of an alternative. A temporary dip can create a discount; repeated inability to earn useful work is a different problem. The roster must distinguish between those two situations before negotiating.',
   'For the longer investment case, consider {S}. Useful output over multiple NFL weeks can support a sensible retention decision. It does not require the front office to surrender every future pick for a matching name.',
   'The dynasty ledger for {name}: {B} to {V}, a net {D}. Price is part of the argument, not the entire argument. If the return offered is smaller than the likely production sacrificed, the phone can stay unanswered.',
-  'The fan forum will inevitably nominate an untouchable player. Before putting a velvet rope around {subject}, supporters should consider the offers they would actually refuse and the holes they still need filled.',
+  'The fan forum will inevitably nominate an untouchable player. Before granting permanent immunity to {subject}, supporters should consider the offers they would actually refuse and the holes they still need filled.',
   'At {rec}, the club has a completed record rather than a command to rebuild. Treating every familiar jersey as sacred is how a sentimental owner winds up holding an expensive garage sale.',
   'Set the investment limit for the {P}. Protect recurring production without ruling out a useful return.'],
  ['The workload inquiry',
@@ -122,14 +122,14 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
   'The supporters of {name} can bring a calculator to the tailgate if they want. Ask what a proposed acquisition costs in other opportunities, rather than arguing that the biggest name available must be the best bargain.',
   'A {rec} finish is not a license to empty the cupboard. The crowd may cheer a deal in December and complain when the roster needs those assets in September.',
   'For the {P}, compare each purchase with its strongest alternative. Make the trade only when the difference is worthwhile.'],
- ['The evidence docket',
-  '{name} has a final record of {rec}. {status} The evidence docket is open. The prosecution has plenty of opinions, but management should be judged by the production it can identify and the personnel decisions it can explain.',
+ ['The evidence review',
+  '{name} has a final record of {rec}. {status} The evidence review is open. The critics have plenty of opinions, but management should be judged by the production it can identify and the personnel decisions it can explain.',
   'Enter {W} into the {name} file. The broader observation is {S}. Those are useful exhibits, not a complete verdict on a career. The relevant question is whether current NFL work supports the manager’s valuation of each role.',
   'The transaction record names {manager} in {N} entries. Begin the inquiry with {F}. If there is a plausible role and a reasonable price, the defense has an argument. If not, a dramatic press release will not save it.',
   '{L} belongs in the investigation without being convicted on a single observation. Examine opportunity, availability and the quality of the alternative. The jury should not be asked to deliver a permanent verdict on incomplete evidence.',
   '{S} is evidence worth retaining when the manager evaluates the club. It does not establish what the next NFL season must look like, but it gives the discussion a more credible basis than a rumour from the hallway.',
   'The exhibit for dynasty movement at {name} is {D}; the current figure is {V}, against {B}. Examine whether that price reflects a changing role. A market quote cannot testify about future production without supporting football evidence.',
-  'Fans in the message thread can play prosecutor after a {rec} season. Ask them to identify the deal they would have made, its actual price and the roster problem it would have solved.',
+  'Fans in the message thread can play critic after a {rec} season. Ask them to identify the deal they would have made, its actual price and the roster problem it would have solved.',
   'The spectators have every right to question {manager}. They should also distinguish a bad decision from an unfavorable outcome. Otherwise the loudest witness simply wins the argument.',
   'Prepare the file for the {P}. Let actual personnel evidence determine the next expenditure.'],
  ['The acquisition shortlist',
@@ -193,6 +193,201 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
   'The {rec} finish will remain on the wall regardless of the next trade. The more interesting question for the crowd is what management can improve without selling the useful parts of the club.',
   'Use the {P} to rank the personnel questions. Resolve the most consequential one before shopping for extras.']
  ];
+ // Each of the 32 roster identities receives a separate full argument.
+ bank.push(...[
+ [
+  "The injury contingency",
+  "{name} finished {rec}. {status} Planning for an unavailable starter is overdue business. Nobody can predict the next injury report, but management can determine what a reasonable replacement would cost before the news arrives.",
+  "Week {week}: {W} for {name}. Season reference: {S}. The scoring observations are useful for estimating the production that might need replacing. Test the roster against a missing contributor instead of assuming everyone will remain available.",
+  "{manager}: {N} transactions. Check {F} for a believable route into useful work if a regular starter misses time. An emergency purchase becomes expensive when other owners know exactly how desperate the buyer has become.",
+  "Review {L} for coverage rather than declaring a particular player permanently inadequate. Consider the available alternatives at that position. A contingency is valuable only if the substitute could realistically supply the missing opportunity.",
+  "Remember {S} when deciding how much production a fallback option needs to cover. The objective is not to duplicate a star perfectly. A serviceable replacement at a modest acquisition price can limit the damage.",
+  "{name}: {B} before, {V} now; {D} in dynasty movement. Calculate the potential emergency premium before committing resources. A useful backup should offer enough coverage without costing the manager an essential starter somewhere else.",
+  "The fans at the stadium know the panic that follows a late inactive announcement. They should demand a sensible contingency rather than blaming the owner for failing to foresee the precise injury.",
+  "After {rec}, the supporters of {name} have every reason to scrutinize available depth. Buying a substitute merely for the comfort of seeing another player on the bench misses the point.",
+  "Prepare an emergency replacement list for the {P}. Set the budget while nobody is holding the manager hostage."
+ ],
+ [
+  "The quiet production desk",
+  "{status} At {rec}, {name} can afford to inspect production that does not dominate the conversation. A modest contributor with regular work may be overlooked while the league spends its time discussing dramatic performances.",
+  "The latest reading: {W}. For {name}, the wider reference is {S}. Compare routine contributions with the production required in the lineup. A player need not lead the entire roster to justify his place.",
+  "{manager} recorded {N} moves. Consider {F} alongside overlooked alternatives. There is value in identifying useful work before the next highlight changes an asking price; the manager can investigate without pretending a future promotion is certain.",
+  "The concern represented by {L} requires a sensible comparison. A quiet week may be understandable, but the supporting role should offer enough opportunity to deserve patience. Establish a realistic standard for the position.",
+  "{S} provides evidence of actual contribution rather than publicity. Management can acknowledge that work and still question the acquisition cost. The reserve who supplies usable production is not necessarily the cheapest player on the market.",
+  "{name} moved {D} in the measured interval, closing at {V} from {B}. Inspect whether the market recognizes the dependable contributors. A relatively modest valuation may be justified by a limited role, not necessarily an inefficiency.",
+  "Fans in the group chat should try naming the players they would miss if unavailable. It is easy to overlook a useful contributor when the highlight reel features more spectacular performances.",
+  "At {rec}, a supporter of {name} might prefer a headline signing. The manager should also be able to point toward inexpensive contributors who would make a difficult lineup decision less difficult.",
+  "For the {P}, investigate the understated producers. Buy useful work instead of buying publicity."
+ ],
+ [
+  "The roster-space economics",
+  "{name} closed {rec}. {status} The number of available roster slots is finite. An inexpensive acquisition can become a poor investment when it occupies space that could hold a player with a more convincing future.",
+  "For {name}, examine {W}; the season evidence includes {S}. Those figures describe work already recorded. The manager can use them to judge the minimum contribution worth retaining at each position, while accounting for developmental prospects.",
+  "The {N} transactions attributed to {manager} put {F} on the review list. Before allocating another slot, identify the weakest competing case for retention. The decision should improve the roster rather than simply increase its turnover.",
+  "{L} deserves a look when comparing alternative uses of space. An unavailable statistic cannot settle the question. If the owner has no stronger candidate ready, removing somebody merely to demonstrate resolve offers little benefit.",
+  "Give {S} a place in the analysis. The existing producer has already provided a measurable contribution; a newcomer must justify displacing it through price, opportunity or development prospects. That is an actual choice.",
+  "From {B} to {V}, the market recorded {D} for {name}. Consider how many roster spots support the total appraisal. A modestly valued player with a useful role can make a more efficient investment than an expensive reserve.",
+  "Supporters staring at the roster screen should ask which slots are earning their keep. A fan does not need to demand a wholesale clearout to question an uncertain position on the list.",
+  "After a {rec} season, the crowd might want more activity. But opening a slot without a worthwhile candidate is the dynasty equivalent of clearing a cupboard and forgetting to buy food.",
+  "Evaluate each contested slot during the {P}. A cut needs a credible purpose."
+ ],
+ [
+  "The negotiation leverage",
+  "{status} The regular season ended {rec} for {name}. Negotiating leverage merits attention because the next trade need not happen today. A manager with acceptable alternatives can refuse the kind of offer that punishes urgency.",
+  "Recorded Week {week} production for {name}: {W}. The longer evidence is {S}. Use the observations to assess what the roster would sacrifice in a trade. A seller should understand his own alternative before discussing a return.",
+  "{manager} has {N} transaction entries. Evaluate {F} with an eye to the owner’s ability to wait. A transaction made on reasonable terms can preserve leverage; a public declaration of desperation usually does the opposite.",
+  "Start with {L} when identifying potential pressure points. Verify whether the club has another usable option. If a position can be covered internally, there may be no reason to accept the inflated offer of another owner.",
+  "{S} represents work that has already occurred. That contribution can help support a firm negotiating position without guaranteeing that the next NFL season will follow the same pattern. Reconsider when new evidence changes the balance.",
+  "{name}: current {V}, baseline {B}, net {D}. The appraisal describes the portfolio, not the terms any particular buyer must offer. A manager can keep an asset when the available return is less attractive.",
+  "The fans in the message thread will urge {manager} to make a splash. Remind them that a trade requires another party, and the opposing owner is unlikely to volunteer a charitable price.",
+  "The {rec} season may have increased the pressure to act. Supporters should judge the eventual terms, not treat the mere ability to announce an agreement as an accomplishment.",
+  "Enter the {P} with a credible alternative. Negotiating improves when walking away is possible."
+ ],
+ [
+  "The development calendar",
+  "{name} has a fixed {rec} record. {status} Development is not instantaneous. A useful winter plan identifies which prospective roles deserve observation and which personnel decisions cannot sensibly be postponed until every uncertainty disappears.",
+  "Week {week} supplies {W} on the {name} roster. Compare that with {S}. Changes in a developing player’s opportunity can warrant closer inspection, but the calendar alone will not turn a reserve into a reliable contributor.",
+  "The ledger lists {N} moves for {manager}. Take a fresh look at {F} and define the next observable development milestone. Assigning a timeline to a prospect is more practical than waiting indefinitely for a vague breakout.",
+  "{L} is a reminder to distinguish developmental uncertainty from a missing contribution needed immediately. Check the opportunities available to each player. A manager should not force a long-term project to fill a job it cannot yet perform.",
+  "Use {S} to benchmark the output already present on the roster. An established role can provide room for a speculative investment. The manager still needs to ensure those developmental bets do not consume too much capital.",
+  "{name} has a measured appraisal of {V}, from {B}, changing {D}. Ask how much development the price assumes. Paying the fully successful price for an unproven player removes much of the upside from the investment.",
+  "At the tailgate, fans will debate the future of {subject}. Give the conversation a specific milestone to watch instead of announcing a permanent judgment based on one performance or a calendar date.",
+  "The {rec} finish need not force management into an immediate youth-versus-veteran argument. Supporters should want reasonable progress checks for speculative players and useful alternatives if the expected progress fails to arrive.",
+  "Set the development milestones for the {P}. Review them when NFL opportunities actually change."
+ ],
+ [
+  "The score-distribution inquiry",
+  "{status} The completed campaign for {name} reads {rec}. Individual scoring distribution deserves a closer look. A roster can produce an attractive top performance while leaving the manager reliant on several much less certain roles.",
+  "The leading weekly evidence for {name} is {W}; compare the season reference {S}. Review the distribution among the available observations instead of treating the best total as a complete account of the roster.",
+  "{manager} registered {N} transactions. Investigate {F} for the kind of production it could contribute to the supporting group. Another high-priced star might be less useful than several affordable ways to cover uncertain jobs.",
+  "{L} illustrates the need for a careful reading of the available sample. If the scoring evidence is incomplete, withhold a sweeping conclusion. When the gap is real, check whether the opportunity behind it can improve.",
+  "{S} is one reference for sustained output. Management should examine whether other contributors could support that level of work in a balanced lineup. The biggest individual total does not automatically resolve the rest of the depth chart.",
+  "The recorded change for {name} is {D}; the appraisal went from {B} to {V}. Compare how the investment is allocated with the distribution of actual work. Expensive concentration is a roster choice that deserves examination.",
+  "Fans in the stadium will celebrate the leading scorer. They ought to give the other lineup spots attention as well, because several modest contributions can decide a difficult week without producing a viral clip.",
+  "The supporters of {name} have {rec} to debate. A worthwhile review considers where the useful contributions came from, not merely the player whose total made the best graphic.",
+  "For the {P}, assess the scoring distribution. Seek coverage in the places where credible production is scarce."
+ ],
+ [
+  "The waiver budget",
+  "{name}: {rec}. {status} The waiver budget needs a purpose. Free agents can provide useful depth, yet a succession of small purchases can quietly consume the resources required for a genuinely valuable opportunity later.",
+  "The current production evidence for {name} includes {W}. In the broader sample, consider {S}. Those observations can help define what a useful waiver addition needs to provide rather than relying on somebody else’s recommended pickup list.",
+  "{manager} appears in {N} transaction entries. Examine {F} with the remaining opportunities in mind. A claim should have a specific role hypothesis; the manager should know why this player warrants spending the limited budget.",
+  "Review {L} before searching the wire for an upgrade. If the role cannot be replaced cheaply, a speculative claim may simply add another uncertain option. Compare the alternatives rather than assuming movement means improvement.",
+  "{S} can inform the level of production the roster already possesses. A reserve addition need not match the best player; it should improve the manager’s realistic options at a price suited to that limited assignment.",
+  "The market assessment of {name} moved {D}, ending at {V} after {B}. Treat inexpensive acquisitions as investments with an opportunity cost. A small price is not a good reason to keep filling slots indiscriminately.",
+  "On the group chat, fans enjoy a bargain pickup more than a patient budget. The manager should explain the opportunity behind the claim before the club declares victory over every other bidder.",
+  "With {rec} in the books, supporters of {name} can ask whether previous claims made the roster easier to manage. That is more useful than counting how often the owner clicked submit.",
+  "Plan the waiver spending for the {P}. Hold resources for a credible change in NFL opportunity."
+ ],
+ [
+  "The positional scarcity review",
+  "{status} The season record for {name} is {rec}. Look at scarcity before placing another offer. A player may be expensive because useful alternatives at his position are rare, not because the market is irrational.",
+  "Start with {W} for the latest evidence on {name}. The season reference is {S}. Compare each role against plausible alternatives within the lineup requirements. Different positions may demand different expectations for useful production.",
+  "The ledger records {N} moves by {manager}. Examine {F} against the scarcity of substitutes. A target is worth more to a roster when it addresses an actual shortage rather than adding depth to an already comfortable position.",
+  "Inspect {L} to determine whether the apparent weakness is expensive to repair. Availability of credible alternatives changes the decision. Before paying a premium, check that the position cannot be addressed with a less costly option.",
+  "{S} offers a production benchmark for the roster. A dependable contributor at a scarce position may warrant retention even when other names draw more attention. Any proposed exchange must account for the difficulty of replacing the role.",
+  "At {V} after {B}, {name} has a measured dynasty change of {D}. Consider which portion of that appraisal reflects scarce roles. A trade should improve the owner’s options across the required positions, not just the aggregate.",
+  "Fans at the stadium can demand another star, but the manager must find somebody who fits an actual vacancy. Ask whether the suggested acquisition is available without paying a prohibitive premium.",
+  "The {rec} season should lead to a discussion of where supply is limited. A supporter can admire an expensive player without insisting that the club acquire him at any cost.",
+  "Map scarce roles before the {P}. Protect positions that are difficult to replace."
+ ],
+ [
+  "The age-risk balance",
+  "{name} finished the regular season {rec}. {status} Age deserves attention without becoming a substitute for scouting. Players at different career stages may offer different combinations of current opportunity, future uncertainty and acquisition cost.",
+  "On the {name} roster, note {W} and the wider record {S}. Examine how the current NFL role supports that contribution. A birthday cannot explain the scoring evidence on its own; opportunity and health matter as well.",
+  "{manager} logged {N} transactions. Consider {F} in the context of the club’s desired investment horizon. A younger prospect without a role and an established contributor with a shorter horizon are both legitimate subjects for price scrutiny.",
+  "Review {L} against the actual opportunity. Avoid attributing an ordinary dip in production to a career decline without evidence. If the manager anticipates reduced work, assess the available replacement before making an irreversible sale.",
+  "{S} gives the owner useful information about output already delivered. It may justify retaining a veteran while searching for future support. The roster can benefit from production now without treating its future replacement as an afterthought.",
+  "{name} sits at {V} after a change of {D} from {B}. Assess whether current prices reflect realistic career uncertainty. Neither youth nor experience automatically justifies an asking price that prevents improvements elsewhere.",
+  "Fans in the message board will find someone too old and somebody else too inexperienced. The manager should ask for an actual football reason before assigning a permanent label to either player.",
+  "After {rec}, the supporters of {name} may argue for a different age profile. Make the discussion about the cost and likelihood of useful roles rather than turning the birth certificate into a scouting report.",
+  "Review the investment horizons during the {P}. Pay for opportunity, not a preferred date of birth."
+ ],
+ [
+  "The lineup flexibility",
+  "{status} A final {rec} record belongs to {name}. Lineup flexibility is worth investigating because the most useful reserve may cover a position that regularly creates difficult decisions, rather than duplicate the manager’s best option.",
+  "For {name}, the weekly reference is {W}; the season evidence is {S}. Study which actual roles those players cover within the league lineup. Flexibility should come from eligible contributors, not an imagined change to the league rules.",
+  "{manager}: {N} recorded transactions. Inspect {F} for the lineup options it adds. A versatile acquisition can be useful if the relevant slots are genuinely eligible; buying it requires the same price discipline as any other player.",
+  "{L} deserves scrutiny when identifying the least flexible part of the roster. The manager should check available substitutes and their actual eligibility. A single score cannot establish that an otherwise flexible depth chart is broken.",
+  "Consider {S} when deciding which dependable roles support the lineup. An established contributor may free another roster spot for a different job. The benefit depends on the positions the owner can actually start.",
+  "{name} moved {D} from {B} to {V}. Assess whether the investment buys flexibility or merely creates several competing options in one position. Useful choice is valuable, but the roster should not pay twice for identical coverage.",
+  "The supporters at the stadium have seen the difficulty of a last-minute lineup decision. Ask whether the next acquisition creates a usable alternative instead of simply adding another name to the bench.",
+  "With {rec} recorded, the fans can debate which positions need more room to maneuver. The manager should answer with the real lineup requirements and an achievable acquisition plan.",
+  "Review actual eligibility for the {P}. Build alternatives that can legally fill the slots."
+ ],
+ [
+  "The production-versus-price debate",
+  "{name} closed the table at {rec}. {status} Separate football output from the price attached to it. The highest market valuation may reflect future expectations rather than the greatest contribution to a lineup today.",
+  "The Week {week} figure for {name} is {W}, and the historical sample includes {S}. Compare production and acquisition price as separate measures. A player with modest current output could still have a reasonable dynasty investment case.",
+  "{manager} recorded {N} transactions. Study {F} for the relationship between its football role and the cost of acquiring it. A manager cannot establish a bargain simply by pointing to a recent upward market move.",
+  "Review {L} to understand whether a lower production observation affects the role or only this week’s total. The appropriate price depends on that distinction. A cheap asset with little opportunity may not be inexpensive in practice.",
+  "Give {S} appropriate consideration when reviewing the roster. Useful work is one element of a dynasty price, but the manager must also assess whether it is likely to continue and how much alternatives would cost.",
+  "The verified price of {name} went from {B} to {V}, a {D} change. Do not interpret that aggregate movement as a fantasy scoring total. Evaluate the individual assets before accepting an offer based on their combined appraisal.",
+  "Fans on the group chat will probably argue that the rankings prove who won the negotiation. Ask them to account for useful football work and future risk before awarding a virtual medal.",
+  "The {rec} season will not be revised by a favorable valuation. Supporters of {name} should demand that the next investment makes sense in football terms as well as on a market chart.",
+  "Separate price and output during the {P}. Pay an amount the expected role can justify."
+ ],
+ [
+  "The replacement-level experiment",
+  "{status} At {rec}, {name} needs a realistic benchmark for personnel decisions. Compare each contested role with a player the manager could actually obtain, rather than an imaginary perfect substitute who is unavailable at any acceptable price.",
+  "The measured NFL sample includes {W} for {name}. Set {S} alongside it. Identify what a realistic substitute would need to deliver in the same eligible position; there is no benefit in comparing unrelated roles.",
+  "{manager} has {N} recorded moves. Evaluate {F} against the next credible replacement option. Before abandoning an incumbent, determine whether the proposed addition is meaningfully better and whether its acquisition cost erases the advantage.",
+  "Inspect {L} with the replacement benchmark in mind. The observed output may be disappointing, but an alternative must still be obtainable. A criticism without a practical remedy is not sufficient grounds for a costly transaction.",
+  "{S} gives management a production reference for comparison. Keeping a useful incumbent can be sensible when the market offers little improvement. That does not preclude a trade if a substantially stronger option becomes affordable.",
+  "{name} changed by {D} between {B} and {V}. Compare the current price of an incumbent with the cost of obtaining an alternative. Saving assets by accepting a slightly weaker role could improve the overall roster.",
+  "The fans in the forum can propose replacements for {subject}. The next question is whether the owner would actually make that trade at the required price, rather than assuming the league provides complimentary upgrades.",
+  "After a {rec} campaign, the supporters have every right to criticize the roster. They should also identify how their proposed remedy would improve the lineup without creating a more expensive vacancy.",
+  "Use achievable alternatives in the {P}. Grade the choices that are actually available."
+ ],
+ [
+  "The transaction review",
+  "{name} ended the season {rec}. {status} It is worth reviewing the decisions already recorded before declaring the next shopping spree a solution. Management can examine its own assumptions without manufacturing a transaction that never happened.",
+  "The latest performance evidence is {W} for {name}; compare {S}. When a player was involved in a recorded transaction, assess what his actual role contributes now. The current output alone cannot establish whether the original decision was reasonable.",
+  "The week contains {N} entries for {manager}. Start with {F}. The review should distinguish the information available when a move was made from the information discovered later, especially when a player’s NFL opportunity changed.",
+  "Put {L} under the same review. A disappointing observation does not prove that an acquisition was unjustified at its original cost. Identify what the manager can learn about the role rather than merely assigning blame.",
+  "Take {S} into account when evaluating the useful production the club retained. A decision to keep a contributor may deserve examination just as much as an acquisition. Holding a player also carries an opportunity cost.",
+  "The market ledger for {name} shows {D}, with {V} after {B}. Use that change as context for reviewing the portfolio. The aggregate does not establish the value of a particular transaction at the moment it happened.",
+  "Fans in the group chat will probably remember the moves that went spectacularly wrong. Review the actual ledger before letting the most memorable mistake become the explanation for the entire regular season.",
+  "The {rec} finish gives the supporters a result to debate. Management should be prepared to discuss its reasoning and the evidence it would use differently, rather than inventing excuses about an unavailable outcome.",
+  "Review the decision process before the {P}. Keep the lessons supported by the recorded transaction history."
+ ],
+ [
+  "The variance inspection",
+  "{status} The completed {rec} season belongs to {name}. Examine variability before deciding the roster needs an overhaul. A player may have uneven scoring because of opportunity, health, matchup or ordinary football uncertainty.",
+  "Week {week} evidence for {name}: {W}. The season reference is {S}. Compare these observations without assuming they reveal the entire distribution. A useful role can have volatile weekly scoring, while a stable score may conceal declining opportunity.",
+  "{manager} recorded {N} moves. Review {F} in terms of the type of uncertainty it adds. The manager can carry a volatile player if the surrounding lineup has a reasonable way to absorb a disappointing performance.",
+  "{L} requires context before making a judgment. Examine the available role evidence and determine whether variability is expected. A poor observation alone should not prompt the owner to replace one uncertainty with an equally uncertain alternative.",
+  "{S} provides a historical production reference for the roster. Check whether that contribution arose from a role the manager can reasonably plan around. Averages are useful, but they cannot guarantee the output of the next Sunday.",
+  "The measured dynasty movement of {name} is {D}; the valuation changed from {B} to {V}. Consider whether the price compensates for uncertainty in the underlying role. A risky asset can be attractive at an appropriate discount.",
+  "Fans at the stadium naturally react to a spectacular high or embarrassing low. The manager should ask whether the role has materially changed before turning a weekly fluctuation into an expensive personnel decision.",
+  "The supporters of {name} have a {rec} record to evaluate. Separate problems that recur from isolated disappointments; an owner who responds to every fluctuation will spend a remarkable amount of time negotiating.",
+  "For the {P}, identify recurring risks. Leave room in the roster for ordinary scoring uncertainty."
+ ],
+ [
+  "The roster construction timetable",
+  "{name}: {rec}. {status} The next investment sequence deserves scrutiny. Some changes can wait for better evidence, while an urgent need may justify earlier negotiation. The manager should distinguish a necessary deadline from artificial pressure.",
+  "On the {name} roster, consider {W} alongside {S}. The remaining NFL evidence can help establish which choices need more investigation. Avoid committing capital before deciding what information is still relevant to each prospective acquisition.",
+  "The transaction record for {manager} contains {N} entries. Review {F} and put the unresolved choices in a sensible order. A decision that improves several future options may deserve attention before an isolated reserve addition.",
+  "{L} is a potential starting point for investigating urgency. Check whether its underlying role can be addressed internally. An owner need not negotiate immediately merely because a position has become a subject of fan conversation.",
+  "The contribution indicated by {S} may allow management time to examine alternatives. That flexibility should be valued when considering an offer. A worthwhile roster plan does not require every uncertainty to be settled on the same afternoon.",
+  "The recorded figure for {name} moved {D}, from {B} to {V}. A changing market can alter the order of decisions. Evaluate which acquisitions have genuine deadlines and which can wait for more favorable terms.",
+  "Fans in the message thread tend to want the offseason finished in one sitting. Ask the manager which decision opens the most useful future options rather than expecting an instant answer to every roster question.",
+  "After {rec}, the supporters of {name} can expect a serious plan without demanding that it all happen before the next NFL game. Avoid sacrificing flexibility simply to satisfy a calendar invented in the group chat.",
+  "Order the decisions for the {P}. Address genuine deadlines before optional improvements."
+ ],
+ [
+  "The role-verification column",
+  "{status} The final record reads {rec} for {name}. Before making a personnel decision, establish exactly what football role the player has. A valuation supported by real opportunities is easier to defend than one built entirely around a rumor.",
+  "The weekly contribution for {name} is {W}; the longer reference is {S}. Those observations support further inquiry into opportunity. Check the available evidence before describing an expanded or reduced role as an established fact.",
+  "{manager} has {N} transactions on record. Examine {F} for the role that would justify the next investment. If the relevant evidence is unavailable, the manager should acknowledge the uncertainty rather than treating a speculative opportunity as guaranteed.",
+  "{L} should prompt a specific question about opportunity and availability. Do not infer a permanent role change from an incomplete score sample. Review the information that would be needed to make a credible personnel decision.",
+  "{S} supplies a recorded production reference. It can help distinguish an existing contribution from a purely hypothetical future one. The manager must still decide whether the role remains worth its current acquisition cost.",
+  "{name} is valued at {V}, previously {B}; movement {D}. Review the assumptions behind the price before surrendering another asset. An attractive number on a ranking page cannot verify a player’s future NFL opportunities.",
+  "Fans at the stadium will have plenty of theories about {subject}. The useful discussion identifies what the player actually did and what evidence might support a different role, rather than simply repeating a speculative headline.",
+  "The supporters of {name} have the {rec} season on the books. They should expect the owner to distinguish recorded production from future possibilities, particularly when an expensive acquisition is under consideration.",
+  "Finish role verification for the {P}. Keep uncertain projections separate from observed work."
+ ]
+]);
  const variant=((id-1+5*(week-14)+Number(salt||0))%bank.length+bank.length)%bank.length;
  const row=bank[variant],render=template=>template.replace(/\{(\w+)\}/g,(_,key)=>String(context[key]??'')).trim();
  const headline=name+': '+row[0];
@@ -218,7 +413,7 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
   'Keep the retention decision open to a substantially better offer.',
   'Investigate the most expensive uncertainty before adding minor pieces.'
  ];
- const finalOutlook=id>16?outlook+' '+alternate[variant]:outlook;
+ const finalOutlook=outlook;
  const mover=movers[0];
  const market=hasMarket?value+(mover?' '+mover.player_name+': '+integer(mover.delta)+' dynasty points.':''):'No verified market movement is available for '+name+'.';
  const content={lede:[lead],players:[playerDesk],management:[management],'hot-seat':[hot],'cool-throne':[cool],value:[market],sentiment:[fan1,fan2],outlook:[finalOutlook]};

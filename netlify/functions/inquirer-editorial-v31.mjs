@@ -6272,13 +6272,26 @@ function assertWeek2Originality(result,previousEdition){
             'Break down the scorecard: '+name+' '+points+', remaining counted production '+remaining+'.',
             'Subtract the '+points+' from '+name+' and the recorded total for '+club+' falls to '+remaining+'.'
           ];
-          const addition=section.kind==='management'&&reserve?.name&&starter?.name&&Number.isFinite(gap)&&gap>0
+          const addition=section.kind==='management'&&reserve?.name&&starter?.name&&Number.isFinite(gap)&&gap>0&&!(section.paragraphs||[]).some(p=>p.includes(reserve.name)&&p.includes(starter.name))
             ?reserve.name+' outscored '+starter.name+' by '+forwardOne(gap)+' points in the eligible slot. That is hindsight, not a forecast.'
             :variants[(id+week+variationSalt+(section.kind==='hot-seat'?4:section.kind==='management'?8:0))%variants.length];
           if(!(section.paragraphs||[]).join(' ').includes(addition))section.paragraphs.push(addition);
+          // Keep only one paragraph containing the same selection case.
+          if(section.kind==='management'&&reserve?.name&&starter?.name){let reported=false;section.paragraphs=section.paragraphs.filter(p=>{if(!p.includes(reserve.name)||!p.includes(starter.name))return true;if(reported)return false;reported=true;return true;});}
         }
         if(/Week \d+ Look Less Accidental/i.test(String(article.headline||''))&&Number(t.points)>Number(t.opponent_points))
           article.headline=club+': '+forwardOne(t.points)+' Points in the Week '+week+' Win';
+      }
+      if(week===13&&!rosterOnly){
+        for(const section of article.sections){
+          section.paragraphs=(section.paragraphs||[]).map(p=>String(p)
+            .replace(/nobody gets sole blame[\s,;:]+but nobody gets to call that useful either[.!?]?/gi,'review the return.')
+            .replace(/the quiet end of ([^.!?;]+?) belonged to ([^.!?;]+?) at (\d+(?:\.\d+)?)/gi,(_,team,player,pts)=>player+' returned '+pts+' for '+team)
+            .replace(/while the team ended at (\d+(?:\.\d+)?) versus ([^.!?;]+)/gi,(_,pts,opponent)=>'; team score '+pts+' against '+opponent)
+            .replace(/is still fighting for position\./gi,'remains in the standings race.')
+            .replace(/will notice\./gi,'can review the completed table.')
+            .trim());
+        }
       }
       article.paragraphs=article.sections.flatMap(s=>s.paragraphs||[]);
     }

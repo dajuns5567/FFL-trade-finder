@@ -17,3 +17,22 @@ test('incomplete or malformed scheduled observations fail closed',()=>{
  for(const patch of [{award_winners:[]},{draft_records:[]},{draft_records:[{...fixture.draft_records[0],roster_id:'99'}]},{captured_at:'invalid'}])assert.throws(()=>nextAwardRecords(null,{...fixture,...patch}));
  assert.equal(verifiedAwardRecords({schema_version:1,records:[],history:[]}),null);
 });
+
+test('completed source picks with missing roster ownership remain audit-only and never enter team draft records',()=>{
+ const missing=[{season:2025,pick_no:9,player_id:'12504',roster_id:'',captured_value:2000,delta:100},
+ {season:2025,pick_no:41,player_id:'6911',roster_id:null,captured_value:3000,delta:200},
+ {season:2025,pick_no:73,player_id:'12641',roster_id:'',captured_value:4000,delta:300}];
+ const observation={...fixture,draft_records:[...fixture.draft_records,...missing]};
+ const a=nextAwardRecords(null,observation);
+ assert.equal(a.records.length,1);
+ assert.equal(a.history.length,1);
+ assert.equal(a.unattributed_draft_records.length,3);
+ assert.deepEqual(a.unattributed_draft_records.map(x=>x.pick_no),[9,41,73]);
+ assert(a.unattributed_draft_records.every(x=>x.reason==='source-roster-unassigned'&&!('roster_id' in x)&&!('captured_value' in x)));
+ assert.deepEqual(nextAwardRecords(a,observation),a);
+ assert.deepEqual(nextAwardRecords(a,fixture).unattributed_draft_records,a.unattributed_draft_records);
+ assert.throws(()=>nextAwardRecords(null,{...fixture,draft_records:missing}),/no attributable draft selections/);
+ for(const patch of [{roster_id:0},{roster_id:'99'},{roster_id:'',player_id:'invalid'},{roster_id:'',pick_no:513}]){
+  assert.throws(()=>nextAwardRecords(null,{...fixture,draft_records:[...fixture.draft_records,{...missing[0],...patch}]}),/Invalid scheduled draft record/);
+ }
+});

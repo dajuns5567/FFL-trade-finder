@@ -20,12 +20,38 @@ export function nextAwardRecords(previous,observation){
   !Array.isArray(o.award_winners)||o.award_winners.length!==20||new Set(o.award_winners.map(x=>x.key)).size!==20||
   !Array.isArray(o.draft_records)||!o.draft_records.length||o.draft_records.length>10000||
   !Number.isFinite(Date.parse(o.captured_at)))throw Error('Incomplete scheduled award records');
- const drafts=o.draft_records.map(x=>({season:Number(x.season),roster_id:String(x.roster_id||''),player_id:String(x.player_id||''),
+ const drafts=o.draft_records.map(x=>({season:Number(x.season),roster_id:x.roster_id==null?'':String(x.roster_id),player_id:String(x.player_id||''),
   pick_no:Number(x.pick_no),captured_value:Math.round(Number(x.captured_value)),delta:Math.round(Number(x.delta)),captured_at:o.captured_at}));
- if(drafts.some(x=>!Number.isInteger(x.season)||x.season<2020||x.season>2100||!/^\d+$/.test(x.roster_id)||Number(x.roster_id)<1||Number(x.roster_id)>32||!/^\d+$/.test(x.player_id)||!Number.isInteger(x.pick_no)||x.pick_no<1||x.pick_no>512||!Number.isFinite(x.captured_value)||x.captured_value<0||!Number.isFinite(x.delta)))throw Error('Invalid scheduled draft record');
+ const invalid=[],attributed=[],unattributed=[];
+ for(const [index,x] of drafts.entries()){
+  const fields=[];
+  if(!Number.isInteger(x.season)||x.season<2020||x.season>2100)fields.push('season');
+  if(!/^\d+$/.test(x.roster_id)||Number(x.roster_id)<1||Number(x.roster_id)>32)fields.push('roster_id');
+  if(!/^\d+$/.test(x.player_id))fields.push('player_id');
+  if(!Number.isInteger(x.pick_no)||x.pick_no<1||x.pick_no>512)fields.push('pick_no');
+  if(!Number.isFinite(x.captured_value)||x.captured_value<0)fields.push('captured_value');
+  if(!Number.isFinite(x.delta))fields.push('delta');
+  // Sleeper can retain completed selections without an assigned roster.
+  // The live award standings already exclude these picks. Preserve their
+  // source identities separately; never infer ownership or credit a team.
+  if(x.roster_id===''&&fields.length===1&&fields[0]==='roster_id'){
+   unattributed.push({season:x.season,player_id:x.player_id,pick_no:x.pick_no,reason:'source-roster-unassigned'});
+   continue;
+  }
+  if(fields.length)invalid.push({index,fields,season:x.season,roster_id:x.roster_id,player_id:x.player_id,pick_no:x.pick_no});
+  else attributed.push(x);
+ }
+ if(invalid.length)throw Error('Invalid scheduled draft record: '+JSON.stringify({count:invalid.length,examples:invalid.slice(0,12)}));
+ if(!attributed.length)throw Error('Incomplete scheduled award records: no attributable draft selections');
+ const audit=new Map();
+ for(const x of [...(previous?.unattributed_draft_records||[]),...unattributed]){
+  const key=[x.season,x.player_id,x.pick_no].join('|');
+  if(!audit.has(key))audit.set(key,x);
+ }
  const awards=o.award_winners.map(x=>({key:String(x.key||''),title:String(x.title||''),roster_id:String(x.roster_id||''),detail:String(x.detail||'')}));
  return{schema_version:1,league_id:'1316867686394769408',source:'github-canonical-scheduled-award-records',latest_observation_at:o.captured_at,canonical_fingerprint:o.canonical_fingerprint,source_commit:o.source_commit,
-  records:mergeDraftRecords(previous?.records||[],drafts),
+  records:mergeDraftRecords(previous?.records||[],attributed),
+  unattributed_draft_records:[...audit.values()],
   history:mergeAwardPeriods(previous?.history||[],[{period:o.award_period,captured_at:o.captured_at,awards}])};
 }
 export function verifiedAwardRecords(value){

@@ -22,7 +22,18 @@ export function nextAwardRecords(previous,observation){
   !Number.isFinite(Date.parse(o.captured_at)))throw Error('Incomplete scheduled award records');
  const drafts=o.draft_records.map(x=>({season:Number(x.season),roster_id:String(x.roster_id||''),player_id:String(x.player_id||''),
   pick_no:Number(x.pick_no),captured_value:Math.round(Number(x.captured_value)),delta:Math.round(Number(x.delta)),captured_at:o.captured_at}));
- if(drafts.some(x=>!Number.isInteger(x.season)||x.season<2020||x.season>2100||!/^\d+$/.test(x.roster_id)||Number(x.roster_id)<1||Number(x.roster_id)>32||!/^\d+$/.test(x.player_id)||!Number.isInteger(x.pick_no)||x.pick_no<1||x.pick_no>512||!Number.isFinite(x.captured_value)||x.captured_value<0||!Number.isFinite(x.delta)))throw Error('Invalid scheduled draft record');
+ const invalid=[];
+ for(const [index,x] of drafts.entries()){
+  const fields=[];
+  if(!Number.isInteger(x.season)||x.season<2020||x.season>2100)fields.push('season');
+  if(!/^\d+$/.test(x.roster_id)||Number(x.roster_id)<1||Number(x.roster_id)>32)fields.push('roster_id');
+  if(!/^\d+$/.test(x.player_id))fields.push('player_id');
+  if(!Number.isInteger(x.pick_no)||x.pick_no<1||x.pick_no>512)fields.push('pick_no');
+  if(!Number.isFinite(x.captured_value)||x.captured_value<0)fields.push('captured_value');
+  if(!Number.isFinite(x.delta))fields.push('delta');
+  if(fields.length)invalid.push({index,fields,season:x.season,roster_id:x.roster_id,player_id:x.player_id,pick_no:x.pick_no});
+ }
+ if(invalid.length)throw Error('Invalid scheduled draft record: '+JSON.stringify({count:invalid.length,examples:invalid.slice(0,12)}));
  const awards=o.award_winners.map(x=>({key:String(x.key||''),title:String(x.title||''),roster_id:String(x.roster_id||''),detail:String(x.detail||'')}));
  return{schema_version:1,league_id:'1316867686394769408',source:'github-canonical-scheduled-award-records',latest_observation_at:o.captured_at,canonical_fingerprint:o.canonical_fingerprint,source_commit:o.source_commit,
   records:mergeDraftRecords(previous?.records||[],drafts),

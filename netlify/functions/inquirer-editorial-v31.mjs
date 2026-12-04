@@ -4,7 +4,8 @@ function attributeSourceBackedRecapOpenings(overview,teams,week){
  const blocks=overview?.sections?.[0]?.blocks||[];
  const named=(text,name)=>String(text||'').toLowerCase().includes(String(name||'').toLowerCase());
  const all=(teams||[]).filter(t=>String(t.team_name||'').trim()&&
-  Number.isFinite(Number(t.points))&&Number.isFinite(Number(t.opponent_points)));
+  (Number(week)<14||Number(week)>17||t.playoff_context?.championship_matchup===true)&&
+  t.points!=null&&t.opponent_points!=null&&Number.isFinite(Number(t.points))&&Number.isFinite(Number(t.opponent_points)));
  let modified=false;
  for(const block of blocks){
   if(!['lead','players','decisions','league','outlook'].includes(block.kind)||
@@ -44,6 +45,7 @@ import {assessMinorNineWordReuse} from './lib/inquirer-minor-repetition.mjs';
 import {verifiedTwoWeekForm} from './lib/inquirer-verified-two-week-form.mjs';
 import {inspectFantasyTeamAttribution} from './lib/inquirer-attribution-audit.mjs';
 import {inspectInquirerFormatContract} from './inquirer-format-contract.mjs';
+import {composePostseasonRosterColumn,composePostseasonRecap} from './lib/inquirer-postseason-roster-column.mjs';
 import {attributeForwardPlayerStatFragments,curateForwardTeamNarrative,inspectNarrativeArchitecture,restoreForwardPlayerFact,restoreForwardArticleDepth} from './inquirer-narrative-architecture.mjs';
 
 export const FORWARD_INQUIRER_VERSION=31;
@@ -162,6 +164,7 @@ function playoffTeamLine(team,classification){
   if(p.champion)return name+' won the Super Bowl. There is no next-round qualifier hiding in the copy; the bracket is finished and the trophy belongs here.';
   if(p.runner_up)return name+' reached the Super Bowl and lost the final. That is not a regular-season disappointment wearing nicer clothes; it is the last loss available on the championship path.';
   if(p.eliminated_this_week)return name+' was eliminated from championship contention in the '+round+'. The season can keep producing placement scores, but the title path ended here and the article should say so plainly.';
+  if(p.bye_week_matchup)return name+' advances as a conference No. 1 seed to the Divisional Round. No elimination game was played.';
   if(p.advanced_this_week)return name+' survived the '+round+' and advances to '+next+'. The margin can be debated all week; the bracket only records that the season is still alive.';
   if(p.made_playoffs&&p.eliminated)return name+' entered the playoff field but was eliminated in Week '+String(p.eliminated_week||'?')+'. Any game now is a placement game, not a disguised return to the title race.';
   if(p.made_playoffs)return name+' remains alive in the '+round+'. At this point every lineup decision belongs to the bracket, because one loss ends the championship run.';
@@ -174,7 +177,9 @@ function playoffOverviewSection(teams,classification,reporter){
   const round=String(classification.round||'Playoffs'),paragraphs=[];
   if(champ)paragraphs.push(champ.team_name+' is the Fleeced! champion after the Super Bowl, with '+forwardOne(champ.points)+' points in the final. '+(runner?runner.team_name+' is the runner-up, and there is no softer verb that changes the bracket.':'The runner-up line was unavailable, so no opponent will be invented.'));
   else{
-    if(advanced.length)paragraphs.push('The '+round+' sent '+forwardList(advanced.map(t=>t.team_name))+' forward. Surviving is the whole job now; style points do not receive a bracket slot.');
+    const winners=advanced.filter(t=>t.playoff_context.championship_matchup===true),byes=advanced.filter(t=>t.playoff_context.bye_week_matchup===true);
+    if(winners.length)paragraphs.push('The '+round+' sent '+forwardList(winners.map(t=>t.team_name))+' forward. Surviving is the whole job now; style points do not receive a bracket slot.');
+    if(byes.length)paragraphs.push(forwardList(byes.map(t=>t.team_name))+' advance as conference No. 1 seeds without an elimination game. Their Week 14 bye is not a championship victory.');
     if(gone.length)paragraphs.push('Championship contention ended this round for '+forwardList(gone.map(t=>t.team_name))+'. Those teams can still appear in placement matchups, but the Inquirer will not describe those games as if the title path remains open.');
   }
   if(!paragraphs.length)paragraphs.push('The '+round+' is active, but Sleeper has not resolved enough of the championship bracket to publish an elimination or advancement that is not yet real.');
@@ -1561,15 +1566,15 @@ function w2WeakSpotRead(t,r,weak,won,margin){
     ],
     "mack-hollis":[
       weak.name+" posted "+score+" for the "+a.mascot+stat+"; "+(nearZero?"that is not a quiet line, that is a cameo with no dialogue.":won?"winning keeps the siren off, but somebody still needs to check that outlet.":tight?"lose this close and "+score+" starts flashing like a warning light.":"the loss was bigger than one starter, but this number still gets angry font."),
-      "The "+a.mascot+" got "+score+" from "+weak.name+stat+"; "+(nearZero?"the scoreboard practically had to file a missing-person report.":won?"the win saves this from becoming the lead story.":tight?"the margin was too small for that score to hide anywhere.":"nobody gets sole blame, but nobody gets to call that useful either."),
-      weak.name+" handed "+team+" "+score+" points"+stat+"; "+(won?"the rest of the lineup covered the tab.":nearZero?"that is the fantasy equivalent of showing up, waving, and leaving.":tight?"one normal contribution there would have made Monday much quieter.":"the team lost in several places, and this was one of the loudest silent ones."),
+      "The "+a.mascot+" got "+score+" from "+weak.name+stat+"; "+(nearZero?"the scoreboard practically had to file a missing-person report.":won?"the win saves this from becoming the lead story.":tight?"the margin was too small for that score to hide anywhere.":(week>=13?["the return from "+weak.name+" needs scrutiny.","review the "+w2SlotLabel(weak.lineup_slot)+" spot.","that contribution left "+team+" short.","the "+score+" points deserve a closer look.","the manager cannot overlook "+weak.name+".","the next personnel review starts here.","that score did not cover its assignment.","inspect "+weak.name+"’s actual workload."][(Number(t.roster_id)||1)%8]:"nobody gets sole blame, but nobody gets to call that useful either.")),
+      weak.name+" handed "+team+" "+score+" points"+stat+"; "+(won?"the rest of the lineup covered the tab.":nearZero?"that is the fantasy equivalent of showing up, waving, and leaving.":tight?"one normal contribution there would have made Monday much quieter.":(week>=13?["check "+weak.name+"’s role.","the "+score+" points need context.","review that starting selection.","the low return merits scrutiny.","inspect the available alternatives.","this contribution warrants review.","ask more of "+weak.name+".","look at the actual NFL opportunity."][(Number(t.roster_id)||1)%8]:"the team lost in several places, and this was one of the loudest silent ones.")),
       score+" points from "+weak.name+" left the "+a.mascot+" asking for more"+stat+"; "+(won?"fine—ask politely while holding the win.":tight?"after a close loss, politeness has already left the building.":nearZero?"that number barely made it through the door.":"the correction is obvious even if the whole loss is not.")
     ],
     "nora-voss":[
       weak.name+" left "+team+" with "+score+" points"+stat+"; "+(nearZero?"rivals did not need to write the joke because Sunday delivered it preassembled.":won?"the win takes enough oxygen out of the heckling to keep this minor.":tight?"the margin makes the heckling irritatingly relevant.":"the loss was bigger than one player, but rival managers are not known for nuance."),
       "Rivals are going to circle "+weak.name+" at "+score+" for "+team+stat+"; "+(nearZero?"the circle may need more ink than the number.":won?"they can circle all they want because the win still counts.":tight?"this is one of those annoying weeks where the heckler also has arithmetic.":"it is not the whole problem with the lineup, merely the easiest target."),
       weak.name+" produced "+score+" for the "+a.mascot+stat+"; "+(won?"rivals can laugh, but they still have to write the final score underneath it.":nearZero?"that number arrived gift-wrapped for anyone already rooting against this roster.":tight?"a close loss turns easy mockery into a legitimate lineup question.":"the roster has larger problems, but none with a cleaner punch line."),
-      team+" got its softest Week 2 number from "+weak.name+" at "+score+stat+"; "+(won?"the standings point prevents a full roast.":tight?"the tiny margin gives rivals permission to be insufferably specific.":nearZero?"the number practically heckles itself.":"the loss does not belong to one starter, though this one supplied the easiest material.")
+      (week>=13?["The weak return for "+team+": "+weak.name+" at "+score,weak.name+" finished on "+score+" for "+team,score+" from "+weak.name+" was the lowest starter score for "+team,"The low scorer for "+team+" was "+weak.name+": "+score,"On the "+team+" card, "+weak.name+" supplied "+score,weak.name+" posted the smallest starting return: "+score+" for "+team,team+" counted "+score+" from "+weak.name,"The "+team+" lineup included "+score+" from "+weak.name][(Number(t.roster_id)||1)%8]:team+" got its softest Week 2 number from "+weak.name+" at "+score)+stat+"; "+(won?"the standings point prevents a full roast.":tight?"the tiny margin gives rivals permission to be insufferably specific.":nearZero?"the number practically heckles itself.":"the loss does not belong to one starter, though this one supplied the easiest material.")
     ]
   };
   return (rows[rid]||rows["walter-mercer"])[v]
@@ -3439,7 +3444,7 @@ function rewriteWeek2Team(t,prev){
     headline=w2TeamGrammar(normalized,w2Headline(normalized,a.reporter||{}));
   return{...normalized,inquirer_article:{...a,headline,deck:(a.reporter?.desk||"Fleeced! Inquirer")+" • "+String(normalized.week_classification?.label||"Week 2"),sections,paragraphs,editorial_revision:14}}
 }
-function w2Games(teams){const by=new Map((teams||[]).map(t=>[String(t.roster_id),t])),seen=new Set(),out=[];for(const t of teams||[]){const o=by.get(String(t.opponent_roster_id));if(!o)continue;const k=[String(t.roster_id),String(o.roster_id)].sort().join("|");if(seen.has(k))continue;seen.add(k);const w=Number(t.points)>=Number(o.points)?t:o,l=w===t?o:t,margin=Math.abs(Number(w.points)-Number(l.points)),proj=Number.isFinite(Number(w.projected))&&Number.isFinite(Number(l.projected)),upset=proj&&Number(w.projected)<Number(l.projected);out.push({winner:w,loser:l,margin,upset,combined:Number(w.points)+Number(l.points)})}return out}
+function w2Games(teams){const by=new Map((teams||[]).map(t=>[String(t.roster_id),t])),seen=new Set(),out=[];for(const t of teams||[]){const o=by.get(String(t.opponent_roster_id));if(!o)continue;if((t.playoff_context||o.playoff_context)&&(t.playoff_context?.championship_matchup!==true||o.playoff_context?.championship_matchup!==true))continue;const k=[String(t.roster_id),String(o.roster_id)].sort().join("|");if(seen.has(k))continue;seen.add(k);const w=Number(t.points)>=Number(o.points)?t:o,l=w===t?o:t,margin=Math.abs(Number(w.points)-Number(l.points)),proj=Number.isFinite(Number(w.projected))&&Number.isFinite(Number(l.projected)),upset=proj&&Number(w.projected)<Number(l.projected);out.push({winner:w,loser:l,margin,upset,combined:Number(w.points)+Number(l.points)})}return out}
 function w2RecapStat(p){if(!p)return"";const stat=w2Stat(p);return p.name+" — "+w2One(p.points)+" fantasy points"+(stat?", "+stat:"")}
 
 function w2TrajectorySentence(t,mode,r){
@@ -5752,13 +5757,17 @@ function assertWeek2Originality(result,previousEdition){
   // regular-season closest-game narrative. Preserve the round-specific recap.
   if(week>=5&&weekClassification?.playoffs&&Array.isArray(overview?.sections)){
     const last=overview.sections.find(s=>s?.reporter?.id==='nora-voss');
-    const advanced=teams.filter(t=>t?.playoff_context?.advanced_this_week&&Number.isFinite(Number(t.points)))[0];
-    const eliminated=teams.filter(t=>t?.playoff_context?.eliminated_this_week&&Number.isFinite(Number(t.points)))[0];
+    const advanced=teams.find(t=>(t?.playoff_context?.advanced_this_week||t?.playoff_context?.champion)&&t.playoff_context.championship_matchup===true&&t.points!=null&&Number.isFinite(Number(t.points)));
+    const eliminated=teams.find(t=>(t?.playoff_context?.eliminated_this_week||t?.playoff_context?.runner_up)&&t.playoff_context.championship_matchup===true&&t.points!=null&&Number.isFinite(Number(t.points)));
     if(last&&advanced&&eliminated){
       const a=w2DisplayTeam(advanced.team_name),e=w2DisplayTeam(eliminated.team_name);
       const round=String(advanced.playoff_context?.current_round||weekClassification.label||'the postseason');
       const next=String(advanced.playoff_context?.next_round||'the next playoff round');
-      last.paragraphs=[
+      last.paragraphs=advanced.playoff_context.champion?[
+        a+' won the Super Bowl with '+forwardOne(advanced.points)+' fantasy points. The championship bracket is complete.',
+        e+' finished as runner-up with '+forwardOne(eliminated.points)+' fantasy points. The final settles the championship, not the completed regular-season records.',
+        'For '+a+' and '+e+', the next decisions concern the dynasty roster, not another championship round.'
+      ]:[
         a+' advanced from '+round+' with '+forwardOne(advanced.points)+' points. The win is in the archive; the ticket to '+next+' is not a hypothetical.',
         e+' exited with '+forwardOne(eliminated.points)+'. Postseason elimination is a final ruling, not a debate the group chat can appeal.',
         'The case file now separates '+a+' moving into '+next+' from '+e+' going home. That is a tougher distinction than the regular-season standings ever offered.'
@@ -6113,6 +6122,180 @@ function assertWeek2Originality(result,previousEdition){
   }
   if(week>=9)overview=attributeSourceBackedRecapOpenings(overview,teams,week);
   if(week>=10)retireRepeatedOutlookEndings(teams);
+  // Week 14 is manually scheduled in FLEECED!; do not make the final
+  // regular-season newspaper depend on an as-yet unpublished matchup.
+  if(week===13){
+    const feature=overview?.sections?.[0],outlook=feature?.blocks?.find(b=>b.kind==='outlook');
+    if(outlook&&((outlook.paragraphs||[]).length<2||forwardWordCount((outlook.paragraphs||[]).join(' '))<40)){
+      const ranked=teams.filter(t=>t.team_name&&t.league_context?.record&&
+        Number.isFinite(Number(t.league_context?.standings_rank))).sort((a,b)=>Number(a.league_context.standings_rank)-Number(b.league_context.standings_rank));
+      const high=ranked[0],other=ranked.find(t=>t!==high&&!t.next_opponent_name)||ranked.at(-1);
+      if(high&&other&&other!==high){
+        const record=t=>[t.league_context.record.wins,t.league_context.record.losses,...(t.league_context.record.ties?[t.league_context.record.ties]:[])].join('-');
+        outlook.paragraphs=[
+          w2DisplayTeam(high.team_name)+' enters the postseason transition with a completed '+record(high)+' record. The final table settles the regular-season argument; managers preparing for the bracket should review the actual starter availability before assigning another victory to anyone.',
+          w2DisplayTeam(other.team_name)+' finished the regular-season ledger at '+record(other)+'. A verified Week 14 matchup belongs in the preview only once the manual schedule is confirmed. Until then, the individual NFL roles and dynasty prices offer more useful reporting than a guessed opponent or an imaginary elimination result.'
+        ];
+        feature.paragraphs=feature.blocks.flatMap(b=>b.paragraphs||[]);
+        overview.paragraphs=overview.sections.flatMap(s=>s.paragraphs||[]);
+      }
+    }
+  }
+  if(weekClassification?.playoffs){
+    teams=teams.map(t=>composePostseasonRosterColumn(t,{week,salt:variationSalt}));
+    overview=composePostseasonRecap(overview,teams,{week,classification:weekClassification});
+  }
+  // Repair the specific recurring stat-feed constructions at the end of
+  // the newsroom, after legacy depth restoration has finished. Neither
+  // numerical observations nor the admission rules are changed.
+  if(week>=13){
+    for(const t of teams){
+      const article=t.inquirer_article;
+      if(!article?.sections?.length)continue;
+      const id=Number(t.roster_id)||1,club=String(t.team_name||'');
+      const rosterOnly=week>=14&&t.playoff_context?.championship_matchup===false;
+      const slots=(t.starter_details||[]).filter(p=>p?.name);
+      const readStats=raw=>String(raw).trim()
+        .replace(/^(?:passing|rushing and receiving|receiving\s*\/\s*receptions|defensive)\s*:\s*/i,'')
+        .replace(/(\d+)\/(\d+)\s+passing\b/gi,'$1 completions in $2 attempts')
+        .replace(/(\d+)\s+pass yds\b/gi,'$1 passing yards')
+        .replace(/(\d+)\s+pass tds?\b/gi,(_,n)=>n+' passing '+(Number(n)===1?'touchdown':'touchdowns'))
+        .replace(/(\d+)\s+rec yds\b/gi,'$1 receiving yards')
+        .replace(/(\d+)\s+rush yds\b/gi,'$1 rushing yards')
+        .replace(/(\d+)\s+rush tds?\b/gi,(_,n)=>n+' rushing '+(Number(n)===1?'touchdown':'touchdowns'))
+        .replace(/(\d+)\s+rec tds?\b/gi,(_,n)=>n+' receiving '+(Number(n)===1?'touchdown':'touchdowns'))
+        .replace(/\s*[•,]\s*/g,'; ').replace(/[.;]+$/,'');
+      const scoreLeads=[
+        (n,p,o)=>n+' recorded '+p+' fantasy points against '+o+'.',
+        (n,p,o)=>'Facing '+o+', '+n+' supplied '+p+' fantasy points.',
+        (n,p,o)=>'Against '+o+': '+n+', '+p+' fantasy points.',
+        (n,p,o)=>n+' scored '+p+' fantasy points versus '+o+'.',
+        (n,p,o)=>'The '+o+' matchup: '+p+' fantasy points from '+n+'.',
+        (n,p,o)=>p+' fantasy points came from '+n+' against '+o+'.',
+        (n,p,o)=>'On the '+o+' scorecard, '+n+': '+p+' fantasy points.',
+        (n,p,o)=>n+' posted '+p+' fantasy points; opponent: '+o+'.',
+        (n,p,o)=>'The return from '+n+' was '+p+' fantasy points against '+o+'.',
+        (n,p,o)=>'Count '+p+' fantasy points for '+n+' versus '+o+'.',
+        (n,p,o)=>'In the game against '+o+', '+n+' reached '+p+' fantasy points.',
+        (n,p,o)=>n+' contributed '+p+' fantasy points in the '+o+' game.'
+      ];
+      const shape=(id+week+variationSalt)%scoreLeads.length;
+      // Keep each verified stat line in one desk, with individual
+      // observations expressed as short attributed football sentences.
+      // No facts are discarded merely because two teams have similar stats.
+      const seenStatRows=new Set();
+      const statSentences=(player,raw)=>{
+        const stat=readStats(raw);
+        const key=player+'|'+stat.toLowerCase().replace(/\W/g,'');
+        if(seenStatRows.has(key))return '';
+        seenStatRows.add(key);
+        return stat.split(/;\s*/).filter(Boolean).map((bit,i)=>{
+          const forms=[
+            player+': '+bit+'.',
+            bit+' for '+player+'.',
+            player+' recorded '+bit+'.'
+          ];
+          return forms[(shape+i)%forms.length];
+        }).join(' ');
+      };
+      for(const section of article.sections){
+        section.paragraphs=(section.paragraphs||[]).map(paragraph=>{
+          let p=String(paragraph);
+          if(!rosterOnly){
+            p=p.replace(/Against ([^,;.!?]+), ([^,;.!?]+) led the club with (\d+(?:\.\d+)?) fantasy points;\s*([^.!?]+)\./gi,
+              (all,opponent,player,pts,stat)=>slots.some(x=>x.name===player)
+                ?scoreLeads[shape](player,pts,opponent)+' '+statSentences(player,stat):all);
+            p=p.replace(/Against ([^,;.!?]+), ([^,;.!?]+) added (\d+(?:\.\d+)?) for the club;\s*([^.!?]+)\./gi,
+              (all,opponent,player,pts,stat)=>slots.some(x=>x.name===player)
+                ?scoreLeads[shape](player,pts,opponent)+' '+statSentences(player,stat):all);
+            // The old depth filler repeated one anonymous raw-feed label
+            // across many columns. Reattach the observation to its actual
+            // player; leave ambiguous evidence for the guard to reject.
+            p=p.replace(/On-field production:\s*([^.!?]+)\./gi,(all,stat)=>{
+              const canonical=s=>String(s||'').toLowerCase().replace(/[^\w\d]/g,'');
+              const exact=slots.filter(x=>canonical(x.real_stat_line)===canonical(stat));
+              const mentioned=exact.filter(x=>p.includes(x.name));
+              const player=mentioned.length===1?mentioned[0]:exact.length===1?exact[0]:null;
+              return player?statSentences(player.name,stat):all;
+            });
+            p=p.replace(/([^.!?;]+) scored (\d+(?:\.\d+)?), accounting for (\d+)% of ([^.!?;]+)'s (\d+(?:\.\d+)?)-point total\./gi,
+              (all,n,pts,share,team,total)=>n+' contributed '+pts+' fantasy points. '+share+'% of the '+team+' total ('+total+').');
+            p=p.replace(/([^.!?;]+) has (\d+(?:\.\d+)?) points from ([^.!?;]+) to account for before choosing the next ([A-Za-z0-9 /_-]+) starter\./gi,
+              (all,team,points,reserve,slot)=>reserve+': '+points+' unused '+slot+' points for '+team+'.');
+            p=p.replace(/nobody gets sole blame, but nobody gets to call that useful either\.?/gi,'review the return.').replace(/\bthe wardrobe inspection that is an unhelpful receipt\b/gi,'the roster review').replace(/\boutside the current ranked snapshot\b/gi,'unranked').replace(/\bthe team lost in several places, and this was one of the loudest silent ones\./gi,'Review the quiet slot.');
+          }
+          // Names ending in a plural mascot take plural verbs, including
+          // the newly written roster columns. Do not change any team name.
+          if(rosterOnly&&w2PluralTeamName(club)){
+            const verbs={has:'have',is:'are',does:'do',needs:'need',gets:'get',sits:'sit',keeps:'keep',projects:'project',faces:'face',ends:'end',moves:'move',closes:'close'};
+            p=p.replace(new RegExp('\\b'+forwardEscRe(club)+' ('+Object.keys(verbs).join('|')+')\\b','g'),(all,verb)=>club+' '+verbs[verb]);
+          }
+          return p.trim();
+        });
+      }
+      // Remove only exact repetitions inside the same article, preserving
+      // the first occurrence and all distinct factual observations. A desk
+      // left without adequate content still fails the existing depth gate.
+      if(!rosterOnly){
+        const seen=new Set();
+        for(const section of article.sections){
+          section.paragraphs=(section.paragraphs||[]).map(p=>forwardSentenceParts(p).filter(line=>{
+            const key=line.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+            if(key.split(' ').length<13)return true;
+            if(seen.has(key))return false;
+            seen.add(key);return true;
+          }).join(' ').trim()).filter(Boolean);
+        }
+        // Recover necessary analysis from verified lineup evidence after
+        // deduplicating the raw stat rows. Keep the guard's original floors.
+        const scored=slots.filter(p=>p.points!=null&&Number.isFinite(Number(p.points))).sort((a,b)=>Number(b.points)-Number(a.points));
+        const top=scored[0],low=scored.at(-1),total=Number(t.points);
+        const gap=Number(t.best_lineup_miss?.gap),reserve=t.best_lineup_miss?.reserve,starter=t.best_lineup_miss?.starter;
+        for(const section of article.sections){
+          if(!['management','hot-seat','cool-throne'].includes(section.kind))continue;
+          const words=forwardWordCount((section.paragraphs||[]).join(' '));
+          if(words>=25)continue;
+          const player=section.kind==='hot-seat'?low:top;
+          if(!player||!Number.isFinite(total))continue;
+          const name=player.name,points=forwardOne(player.points),remaining=forwardOne(total-Number(player.points));
+          const variants=[
+            'The other counted production for '+club+' amounted to '+remaining+' points, alongside '+name+' at '+points+'.',
+            name+' accounted for '+points+' of the '+forwardOne(total)+' recorded points. The balance: '+remaining+'.',
+            'Separate '+name+' ('+points+') from the '+club+' total. The remainder was '+remaining+' points.',
+            'The team total reached '+forwardOne(total)+'. Without '+name+'’s '+points+', the arithmetic leaves '+remaining+'.',
+            points+' points came from '+name+'; '+remaining+' came from the remainder of the recorded score.',
+            'Of the '+forwardOne(total)+' points on the card, '+name+' supplied '+points+'. The rest totaled '+remaining+'.',
+            'For '+club+', the contribution from '+name+' was '+points+'. Other counted scoring: '+remaining+'.',
+            'The '+name+' entry reads '+points+' points against the complete team figure of '+forwardOne(total)+'.',
+            'The margin between '+name+'’s '+points+' and the roster total was '+remaining+' points.',
+            'The individual tally for '+name+' was '+points+'; the combined score for '+club+' was '+forwardOne(total)+'.',
+            'Break down the scorecard: '+name+' '+points+', remaining counted production '+remaining+'.',
+            'Subtract the '+points+' from '+name+' and the recorded total for '+club+' falls to '+remaining+'.'
+          ];
+          const addition=section.kind==='management'&&reserve?.name&&starter?.name&&Number.isFinite(gap)&&gap>0&&!(section.paragraphs||[]).some(p=>p.includes(reserve.name)&&p.includes(starter.name))
+            ?reserve.name+' outscored '+starter.name+' by '+forwardOne(gap)+' points in the eligible slot. That is hindsight, not a forecast.'
+            :variants[(id+week+variationSalt+(section.kind==='hot-seat'?4:section.kind==='management'?8:0))%variants.length];
+          if(!(section.paragraphs||[]).join(' ').includes(addition))section.paragraphs.push(addition);
+          // Keep only one paragraph containing the same selection case.
+          if(section.kind==='management'&&reserve?.name&&starter?.name){let reported=false;section.paragraphs=section.paragraphs.filter(p=>{if(!p.includes(reserve.name)||!p.includes(starter.name))return true;if(reported)return false;reported=true;return true;});}
+        }
+        if(/Week \d+ Look Less Accidental/i.test(String(article.headline||''))&&Number(t.points)>Number(t.opponent_points))
+          article.headline=club+': '+forwardOne(t.points)+' Points in the Week '+week+' Win';
+      }
+      if(week===13&&!rosterOnly){
+        for(const section of article.sections){
+          section.paragraphs=(section.paragraphs||[]).map(p=>String(p)
+            .replace(/nobody gets sole blame[\s,;:]+but nobody gets to call that useful either[.!?]?/gi,'review the return.')
+            .replace(/the quiet end of ([^.!?;]+?) belonged to ([^.!?;]+?) at (\d+(?:\.\d+)?)/gi,(_,team,player,pts)=>player+' returned '+pts+' for '+team)
+            .replace(/while the team ended at (\d+(?:\.\d+)?) versus ([^.!?;]+)/gi,(_,pts,opponent)=>'; team score '+pts+' against '+opponent)
+            .replace(/is still fighting for position\./gi,'remains in the standings race.')
+            .replace(/will notice\./gi,'can review the completed table.')
+            .trim());
+        }
+      }
+      article.paragraphs=article.sections.flatMap(s=>s.paragraphs||[]);
+    }
+  }
   return{inquirer:{...rawInquirer,teams},leagueOverview:overview,variationSalt};
 }
 

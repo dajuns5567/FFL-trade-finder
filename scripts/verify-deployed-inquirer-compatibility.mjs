@@ -29,15 +29,20 @@ export async function verifyDeployedInquirerCompatibility({deployedRoot,localFet
  if(!inspectCanonicalArchive(direct,expectedSeason,expectedWeek).ok||direct.teams.length!==32)throw Error('Deployed backend rejects new publication');
  // Execute exactly the selection/fetch functions deployed in the real site.
  // Seed the old cached edition to prove the browser advances automatically.
+ // The deployed functions are adjacent top-level declarations. Extract the
+ // complete declaration through the next top-level declaration, not one line.
  const names=['latestPublishedInquirerRow','fetchPublishedInquirerArchive','weekly'];
  const ui=names.map(name=>{
-  const line=browser.split('\n').find(x=>new RegExp('^(?:async )?function '+name+'\\(').test(x));
-  if(!line)throw Error('Deployed browser function missing: '+name);
-  return line;
+  const lines=browser.split('\n');
+  const at=lines.findIndex(x=>new RegExp('^(?:async )?function '+name+'\\(').test(x));
+  if(at<0)throw Error('Deployed browser function missing: '+name);
+  let end=at+1;
+  while(end<lines.length&&!/^(?:(?:async )?function |(?:let|const|var) |\/\/)/.test(lines[end]))end++;
+  return lines.slice(at,end).join('\n');
  }).join('\n');
  const requested=[];
  let invalidations=0;
- const uiCtx={URL,Response,console,inquirerPreviewMode:false,
+ const uiCtx={URL,Response,console,inquirerPreviewMode:false,publishedArchivePendingV656:null,
   weeklyCache:{available:true,season:expectedSeason,week:expectedWeek-1},
   invalidatePublishedInquirerCaches:()=>{invalidations++},
   fetch:async input=>{

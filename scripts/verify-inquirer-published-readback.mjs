@@ -98,7 +98,11 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1
   if(process.env.INQUIRER_VERIFY_LIVE_SITE==='1'){
    const live=await verifyLiveInquirerSite({archiveRoot:root});
    console.info('github-inquirer-live-site-readback',JSON.stringify(live));
-   if(!live.verified)console.warn('::warning title=Website readback unverified::'+live.reason+' (HTTP '+live.http_status+')');
+   if(!live.verified){
+    const message=live.reason+' (HTTP '+live.http_status+')';
+    if(process.env.INQUIRER_REQUIRE_SITE_READBACK==='1')throw Error('Publication visibility not certified: '+message);
+    console.warn('::warning title=Website readback unverified::'+message);
+   }
   }
  }).catch(error=>{console.error(error);process.exitCode=1});
 }

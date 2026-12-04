@@ -1,0 +1,60 @@
+name: Week 12 isolated preview archive
+on:
+  push:
+    branches: [diagnostic/week12-inquirer-20261201]
+    paths:
+      - '.github/workflows/week12-preview-archive.yml'
+      - 'scripts/publish-inquirer-github-native.mjs'
+      - 'netlify/functions/lib/inquirer-github-published.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: week12-isolated-preview-661
+  cancel-in-progress: false
+jobs:
+  stage-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/diagnostic/week12-inquirer-20261201'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: inquirer-preview-661
+          path: history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: source
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Generate and validate complete candidate on disposable preview checkout
+        working-directory: source
+        env:
+          INQUIRER_GITHUB_ARCHIVE_ROOT: ../history/inquirer-archive
+        run: node scripts/inquirer-completed-week-shadow.mjs
+      - name: Validate exact week and isolate archive writes
+        working-directory: history
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const result=JSON.parse(fs.readFileSync('../source/.tmp/inquirer-shadow-result.json','utf8'));
+          assert.equal(result.visible_week,12);
+          assert.equal(result.teams,32);
+          assert.equal(result.reader_verified,true);
+          assert.equal(result.previous_issues_preserved,true);
+          NODE
+          test "$(git branch --show-current)" = inquirer-preview-661
+          git add -- inquirer-archive/forward/index.json inquirer-archive/forward/2026/week-12.json
+          if git diff --cached --quiet; then exit 0; fi
+          test "$(git diff --cached --name-only | sort)" = "$(printf '%s\n' inquirer-archive/forward/2026/week-12.json inquirer-archive/forward/index.json)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Preview 661 only: verified Week 12 newspaper'
+          git push origin HEAD:refs/heads/inquirer-preview-661

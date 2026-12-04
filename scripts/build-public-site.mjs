@@ -3,6 +3,11 @@ import {mkdirSync,readFileSync,copyFileSync,rmSync,writeFileSync,statSync} from 
 import {dirname,extname,posix,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import site from '../netlify/functions/site-v29.mjs';
+// Build context is trusted here, unlike optional Lambda runtime variables.
+ // Always reset the checked-in production default, including cached builds.
+ const inquirerPreviewBuild=process.env.SITE_ID==='a516be3b-6c65-4f54-a9fb-23c5361bf3d2'&&process.env.CONTEXT==='deploy-preview'&&String(process.env.REVIEW_ID)==='661';
+ writeFileSync(new URL('../netlify/functions/lib/inquirer-preview-build-context.mjs',import.meta.url),'// Generated for this build only.\nexport const inquirerPreviewBuild='+inquirerPreviewBuild+';\n');
+ console.log('INQUIRER_BUILD_ARCHIVE '+(inquirerPreviewBuild?'inquirer-preview-661':'inquirer-archive'));
 const target=resolve('.public-site');
 const tracked=new Set(execFileSync('git',['ls-files','-z'],{maxBuffer:32*1024*1024}).toString('utf8').split('\0').filter(Boolean));
 const publicExt=new Set(['.js','.css','.json','.png','.jpg','.jpeg','.webp','.gif','.svg','.ico','.woff','.woff2','.ttf','.webmanifest']);

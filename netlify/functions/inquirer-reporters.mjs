@@ -330,7 +330,7 @@ export function buildInquirerWeek({season,week,teams,players,weeklyStats,weeklyS
   const opponentTeam=(teams||[]).find(x=>String(x.roster_id)===String(t.opponent_roster_id)),nextTeam=(teams||[]).find(x=>String(x.roster_id)===String(t.next_opponent_roster_id));
   const opponent_roster=rosterPacket(opponentTeam),next_opponent_roster=rosterPacket(nextTeam);
   const transactionIds=[...new Set((t.transactions||[]).flatMap(m=>[...(m.adds||[]),...(m.drops||[])]).map(String))],transaction_player_facts=Object.fromEntries(transactionIds.map(id=>[id,facts[id]]).filter(([,x])=>x));
-  const tt={...t,opponent_roster,next_opponent_roster,division_results,next_divisional:division_results.some(x=>String(x.roster_id)===String(t.next_opponent_roster_id)),week_classification:teamClassification,starter_details:starters,best_bench:benchFact||t.best_bench,worst_starter:worstFact||t.worst_starter,best_lineup_miss:miss,transaction_player_facts};
+  const tt={...t,...(classification.playoffs?{postseason_roster_facts:rosterPacket(t)?.players||[]}:{}),opponent_roster,next_opponent_roster,division_results,next_divisional:division_results.some(x=>String(x.roster_id)===String(t.next_opponent_roster_id)),week_classification:teamClassification,starter_details:starters,best_bench:benchFact||t.best_bench,worst_starter:worstFact||t.worst_starter,best_lineup_miss:miss,transaction_player_facts};
   const sentiment=fanSentimentForTeam(tt),article=buildNarrativeArticle({team:tt,week,reporter,facts,sentiment,teamClassification,aside:aside(tt,week,reporter)});
   return{...tt,inquirer_article:article,reporter_id:reporter.id};
  });

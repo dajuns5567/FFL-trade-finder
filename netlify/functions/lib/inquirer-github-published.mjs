@@ -1,12 +1,15 @@
 // Read-only GitHub Actions-published editions. No Netlify Blob restore or
 // internal HTTP job is needed for future issue visibility.
 import {createHash} from 'node:crypto';
+import {inquirerPreviewBuild} from './inquirer-preview-build-context.mjs';
 const ROOT='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/';
 // PR 574 has an isolated, fully published preview edition. Production and
 // every other preview continue to read ONLY the approved inquirer-archive.
-export function githubInquirerArchiveBranch(env=process.env){
+export function githubInquirerArchiveBranch(env=process.env,previewBuild=inquirerPreviewBuild){
+ if(previewBuild===true)return 'inquirer-preview-661';
  const context=String(env.CONTEXT||globalThis.Netlify?.env?.get?.('CONTEXT')||'');
  const review=String(env.REVIEW_ID||globalThis.Netlify?.env?.get?.('REVIEW_ID')||'');
+ if(context==='deploy-preview'&&review==='661')return 'inquirer-preview-661';
  return context==='deploy-preview'&&review==='574'?'inquirer-preview-574-r3':'inquirer-archive';
 }
 const publishedRoot=()=>ROOT+githubInquirerArchiveBranch()+'/inquirer-archive/';

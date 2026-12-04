@@ -234,7 +234,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .tmp
+          # Re-run the approved first bank before exploring a rotating bank.
+          # A real data/source error must not be mistaken for editorial exhaustion.
+          set +e
           node scripts/publish-inquirer-github-native.mjs 2>&1 | tee .tmp/inquirer-publisher.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" = 2 ]; then
+            export INQUIRER_EDITORIAL_RETRY_BANK=$(( ( $(date +%s) / 1800 ) % 63 + 1 ))
+            node scripts/publish-inquirer-github-native.mjs 2>&1 | tee -a .tmp/inquirer-publisher.log
+          elif [ "$status" != 0 ]; then
+            exit "$status"
+          fi
       - name: Retain publication attempt diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -290,4 +301,5 @@ jobs:
         env:
           INQUIRER_GITHUB_ARCHIVE_ROOT: ../history/inquirer-archive
           INQUIRER_VERIFY_LIVE_SITE: '1'
+          INQUIRER_REQUIRE_SITE_READBACK: '1'
         run: node scripts/verify-inquirer-published-readback.mjs

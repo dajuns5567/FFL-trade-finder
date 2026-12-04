@@ -12,6 +12,11 @@ import {correctWeekNineReaderEdition} from '../netlify/functions/lib/inquirer-we
 import {inquirerMarketCutoff} from '../netlify/functions/lib/inquirer-market-window.mjs';
 import {inspectCanonicalArchive} from '../netlify/functions/lib/inquirer-legacy-history.mjs';
 
+import {completedWeekProjections} from '../netlify/functions/lib/league-week-projections.mjs';
+import {completedLeagueWeekView} from '../netlify/functions/lib/league-completed-week.mjs';
+
+import {championshipContext} from '../netlify/functions/lib/inquirer-championship-context.mjs';
+
 export const LEAGUE_ID='1316867686394769408';
 const API='https://api.sleeper.app/v1';
 const digest=raw=>createHash('sha256').update(raw).digest('hex');
@@ -260,14 +265,29 @@ function leagueContext(histories,teams){
  for(let i=0;i<ranked.length;i++)ranked[i][1].standings_rank=i+1;
  return result;
 }
-export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[],rosters,users,players,previousEdition,transactions=[],market=null}){
- if(!completeMatchups(matchups)||!Array.isArray(rosters)||rosters.length!==32||!Array.isArray(users)||users.length<1)
+export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[],rosters,users,players,previousEdition,transactions=[],market=null,projectionEvidence=null,championship=null}){
+ if((week<=13?!completeMatchups(matchups):!championship||!Array.isArray(matchups)||matchups.length!==32)||!Array.isArray(rosters)||rosters.length!==32||!Array.isArray(users)||users.length<1)
   throw Error('Unverified 32-team Sleeper matchup inputs');
+ const verifiedProjectionView=projectionEvidence&&week<=13?completedLeagueWeekView({season:Number(league.season),week,matchups,rosters,users,playerProjections:projectionEvidence.map,noPublishedScoring:projectionEvidence.noScoring}):null;
+ const projectionsByRoster=new Map((verifiedProjectionView?.teams||[]).map(t=>[String(t.roster_id),t]));
+ // Postseason projection totals come from the same verified weekly starter
+ // projection map, independently of whether a team has a title matchup.
+ if(week>=14&&projectionEvidence){
+  const noScoring=new Set((projectionEvidence.noScoring||[]).map(String));
+  const totals=new Map(matchups.map(m=>{
+   const ids=Array.isArray(m.starters)?m.starters.map(String).filter(x=>x&&x!=='0'):null;
+   const values=ids?.map(x=>projectionEvidence.map?.[x]);
+   const projected=values&&values.every(v=>v!=null&&Number.isFinite(Number(v)))?Number(values.reduce((a,v)=>a+Number(v),0).toFixed(2)):null;
+   return[String(m.roster_id),{projected,projection_coverage:projected==null?0:1,projection_source:projected==null?null:'sleeper-weekly-player-projections',projection_no_published_scoring_count:(ids||[]).filter(x=>noScoring.has(x)).length}];
+  }));
+  for(const [id,row] of totals)projectionsByRoster.set(id,{...row,opponent_projected:totals.get(championship.verifiedPairs.get(id))?.projected??null});
+ }
+ if(projectionEvidence&&week<=13&&projectionsByRoster.size!==32)throw Error('Projection team identity mismatch');
  const rosterById=new Map(rosters.map(r=>[String(r.roster_id),r])),byUser=new Map(users.map(u=>[String(u.user_id),u]));
  if(rosterById.size!==32)throw Error('Duplicate Sleeper rosters');
- const byId=new Map(matchups.map(m=>[String(m.roster_id),m])),opp=opponentMap(matchups),next=opponentMap(nextMatchups);
+ const byId=new Map(matchups.map(m=>[String(m.roster_id),m])),opp=week>=14?championship.verifiedPairs:opponentMap(matchups),next=week>=13?new Map():opponentMap(nextMatchups);
  const prevTeams=new Map((previousEdition?.teams||[]).map(t=>[String(t.roster_id),t]));
- const context=leagueContext(history.length?history:[[week,matchups]],matchups);
+ const context=leagueContext((history.length?history:[[week,matchups]]).filter(([w])=>Number(w)<=13),matchups);
  const marketByTeam=new Map((market?.teams||[]).map(x=>[String(x.team_id),x]));
  const slots=(league?.roster_positions||[]).filter(x=>x!=='BN'&&x!=='IR'&&x!=='TAXI');
  const pname=id=>String(players[id]?.full_name||[players[id]?.first_name,players[id]?.last_name].filter(Boolean).join(' ')||id);
@@ -300,16 +320,16 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    leaders:rows.filter(x=>x.wins===best.wins&&x.losses===best.losses&&x.ties===best.ties).map(short),
    same_record_teams:rows.filter(x=>x.roster_id!==me.roster_id&&x.wins===me.wins&&x.losses===me.losses&&x.ties===me.ties).map(short),
    ahead_teams:rows.slice(0,pos).map(short),behind_teams:rows.slice(pos+1).map(short),
-   snapshot_through_week:week};
+   snapshot_through_week:Math.min(13,week)};
  };
  return matchups.map(m=>{
   const id=String(m.roster_id),r=rosterById.get(id),owner=byUser.get(String(r.owner_id)),
    opponentId=opp.get(id),opponent=byId.get(opponentId),nextId=next.get(id),
    starters=(m.starters||[]).filter(x=>x&&x!=='0').map(String),
    rosterPlayers=(m.players?.length?m.players:r.players||[]).filter(x=>x&&x!=='0').map(String);
-  if(!opponent||!nextId&&week<13)throw Error('Missing verified opponent for roster '+id);
+  if(week<=13&&(!opponent||!nextId&&week<13))throw Error('Missing verified opponent for roster '+id);
   const details=starters.map((pid,i)=>({id:pid,name:pname(pid),position:ppos(pid),nfl_team:String(players[pid]?.team||'FA'),
-   lineup_slot:slots[i]||ppos(pid),points:Number(m.players_points[pid]??0),projected:null}));
+   lineup_slot:slots[i]||ppos(pid),points:Number(m.players_points[pid]??0),projected:projectionEvidence?.noScoring?.includes(pid)?null:projectionEvidence?.map?.[pid]??null}));
   const bench=rosterPlayers.filter(pid=>!starters.includes(pid)).map(pid=>({id:pid,name:pname(pid),position:ppos(pid),nfl_team:String(players[pid]?.team||'FA'),points:Number(m.players_points[pid]??0),projected:null}));
   const byPoints=(a,b)=>b.points-a.points;
   const original=prevTeams.get(id),identity=identities.get(id),other=identities.get(opponentId),nextTeam=identities.get(nextId);
@@ -318,10 +338,14 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    division:r.settings?.division??null,division_name:divisionFor(id)?.division_name||null,
    conference:String(divisionFor(id)?.division_name||'').toUpperCase().startsWith('AFC')?'AFC':
     String(divisionFor(id)?.division_name||'').toUpperCase().startsWith('NFC')?'NFC':'',
-   opponent_roster_id:opponentId,opponent_name:other.team_name,
+   opponent_roster_id:opponentId||null,opponent_name:other?.team_name||null,
    next_opponent_roster_id:nextId||null,next_opponent_name:nextTeam?.team_name||null,
-   points:Number(m.points),opponent_points:Number(opponent.points),won:Number(m.points)>Number(opponent.points),
-   projected:0,projection_coverage:0,opponent_projected:null,
+   points:Number(m.points),opponent_points:opponent?Number(opponent.points):null,won:opponent?Number(m.points)>Number(opponent.points):null,
+   projected:projectionsByRoster.get(id)?.projected??null,
+   projection_coverage:projectionsByRoster.get(id)?.projection_coverage??0,
+   opponent_projected:projectionsByRoster.get(id)?.opponent_projected??null,
+   projection_source:projectionsByRoster.get(id)?.projection_source??null,
+   projection_no_published_scoring_count:projectionsByRoster.get(id)?.projection_no_published_scoring_count??0,
    starter_count:starters.length,starter_details:details.sort(byPoints),roster_player_ids:rosterPlayers,
    best_bench:bench.sort(byPoints)[0]||null,worst_starter:details.slice().sort((a,b)=>a.points-b.points)[0]||null,
    best_lineup_miss:eligibleBenchMiss(details,bench),
@@ -347,7 +371,7 @@ export function buildSourceTeams({league,week,matchups,history=[],nextMatchups=[
    next_divisional:nextId&&String(rosterById.get(nextId)?.settings?.division)===String(r.settings?.division),
    division_results:[...rosterById.values()].filter(x=>String(x.settings?.division)===String(r.settings?.division)&&String(x.roster_id)!==id)
     .map(x=>({roster_id:String(x.roster_id),team_name:identities.get(String(x.roster_id))?.team_name,
-     record:context[String(x.roster_id)]?.record||null})),playoff_context:null,
+     record:context[String(x.roster_id)]?.record||null})),playoff_context:championship?.contexts?.[id]||null,
    manager_career:null
   };
  });
@@ -364,7 +388,7 @@ export function inspectCompletedStandingsContract(edition){
   const row=sorted[i];
   if(!Number.isInteger(row.rank)||row.rank!==i+1||
      ![row.wins,row.losses,row.ties,row.points].every(Number.isFinite)||
-     row.wins+row.losses+row.ties!==Number(edition.week))
+     row.wins+row.losses+row.ties!==Math.min(13,Number(edition.week)))
    issues.push({id:'missing-or-incomplete-standings-rank',team:row.team});
   if(i>0){
    const prev=sorted[i-1];
@@ -434,11 +458,17 @@ export function completeVerifiedMarketDesk(edition){
    name+' had '+leader.player_name+' move '+(leader.delta>0?'up':'down')+
     ' '+fmt(leader.delta)+' points in the same recorded player-value window.':
    name+' has no separately verified individual player mover to attribute to this recorded team-value comparison.';
+  const rosterOnly=Number(edition.week)>=14&&Number(edition.week)<=17&&
+   t.playoff_context?.championship_matchup===false;
+  const comparison=rosterOnly
+   ? (t.playoff_context.bye_week_matchup
+     ? ' The conference bye does not change the recorded dynasty appraisal.'
+     : ' This valuation window measures roster assets independently of championship games.')
+   : ' Those recorded value figures are separate from the '+Number(t.points).toFixed(1)+
+     '-point fantasy result against '+opponent+'.';
   section.paragraphs.push(name+' entered the measured window at '+fmt(base)+
    ' dynasty points and finished at '+fmt(current)+', '+direction+
-   (change?' by '+fmt(change):'')+'. '+supporting+
-   ' Those recorded value figures are separate from the '+Number(t.points).toFixed(1)+
-   '-point fantasy result against '+opponent+'.');
+   (change?' by '+fmt(change):'')+'. '+supporting+comparison);
   amended++;
   t.inquirer_article.paragraphs=t.inquirer_article.sections.flatMap(x=>x.paragraphs||[]);
  }
@@ -450,7 +480,7 @@ export function completeVerifiedMarketDesk(edition){
 // league-race reporting; do not invent odds or steal an old paragraph.
 export function restoreWeeklyPlayoffDesk(edition){
  const overview=edition?.league_overview,sections=overview?.sections||[];
- if(Number(edition?.week)<10)return false;
+ if(Number(edition?.week)<10||Number(edition?.week)>=14)return false;
  if(sections.length!==4)return false;
  const teams=(edition.teams||[]).slice().sort((a,b)=>
   Number(a.league_context?.standings_rank||999)-Number(b.league_context?.standings_rank||999));
@@ -489,16 +519,72 @@ export function inspectMajorRecapArchitecture(edition){
  const sections=edition?.league_overview?.sections||[];
  const issues=[];
  if(sections.length!==5)issues.push({id:'missing-weekly-recap-five-desk-architecture'});
+ if(Number(edition.week)>=14){
+  if(!/Who Advanced and Who Went Home|Super Bowl: The Bracket Is Finished/i.test(sections[1]?.heading||'')||!(sections[1]?.paragraphs||[]).length)
+   issues.push({id:'missing-championship-round-reporting'});
+  return issues;
+ }
  if(sections[1]?.heading!=='The Playoff Race Is No Longer Background Noise'||
     (sections[1]?.paragraphs||[]).length<2)
   issues.push({id:'missing-playoff-race-reporting'});
  return issues;
 }
-export function selectEditorialEdition({rawInquirer,rawOverview,season,week,previous,historical=[]}){
+// Last-mile repair is deliberately narrower than the quality gate: remove
+// only a single repeated, nonfactual sentence from an otherwise passing
+// candidate. Preserve all named/numeric evidence, desk structure and prior
+// editions. The original complete admission checks still decide publication.
+export function repairIsolatedCopyForward(edition,verdict,{skip=0}={}){
+ const issues=verdict?.quality?.issues||[];
+ if(issues.length!==1||issues[0].id!=='same-team-copy-forward'||
+    !verdict.audit?.ok||!verdict.independent?.ok||!verdict.canonical?.ok||
+    verdict.voiceIssues?.length||verdict.standingsIssues?.length||verdict.recapArchitectureIssues?.length)return false;
+ const issue=issues[0],team=(edition.teams||[]).find(t=>t.team_name===issue.team);
+ const article=team?.inquirer_article;
+ if(!article?.sections?.length||!Array.isArray(issue.examples))return false;
+ const words=x=>String(x).trim().split(/\s+/).filter(Boolean).length;
+ const parts=x=>String(x).replace(/\b(?:[A-Z]\.){2,}/g,m=>m.replaceAll('.','§')).replace(/\b(?:St|Jr|Sr|Dr|Mr|Mrs|Ms|No)\.(?=\s+[A-Za-z0-9])/g,m=>m.replace('.','§')).split(/(?<=[.!?])\s+/).map(x=>x.replaceAll('§','.').trim()).filter(Boolean);
+ const names=[team.team_name,team.manager_name,team.opponent_name,team.next_opponent_name,...(team.starter_details||[]).map(p=>p.name)].filter(Boolean);
+ const total=words(article.sections.flatMap(x=>x.paragraphs||[]).join(' '));
+ let eligible=0;
+ for(const section of article.sections){
+  if(!['lead','management','standings','outlook','sentiment'].includes(section.kind))continue;
+  const floor={lead:25,management:25,standings:25,outlook:25,sentiment:45}[section.kind];
+  const sectionWords=words((section.paragraphs||[]).join(' '));
+  for(let i=0;i<(section.paragraphs||[]).length;i++){
+   const paragraph=section.paragraphs[i],lines=parts(paragraph);
+   for(let j=0;j<lines.length;j++){
+    const line=lines[j],count=words(line);
+    if(!issue.examples.includes(line)||count<10||count>28||/\d/.test(line)||names.some(name=>line.toLowerCase().includes(String(name).toLowerCase())))continue;
+    // Do not remove a substantive claim or a whole paragraph. Only the
+    // generic rhetorical sentence caught by the original comparison.
+    // Reject direct claims of events, injuries, transactions, results or advice.
+    if(/\b(?:injur\w*|traded|claimed|waived|signed|released|scored|won|lost|beat|project\w*|rank\w*|start(?:ed|ing)?\s+[A-Z]|bench(?:ed|ing)?\s+[A-Z])\b/.test(line))continue;
+    if(lines.length<2||total-count<300||sectionWords-count<floor)continue;
+    const replacement=lines.filter((_,k)=>k!==j).join(' ');
+    if(section.kind==='sentiment'&&replacement.length<50)continue;
+    if(eligible++<skip)continue;
+    section.paragraphs[i]=replacement;
+    article.paragraphs=article.sections.flatMap(x=>x.paragraphs||[]);
+    return true;
+   }
+  }
+ }
+ return false;
+}
+
+// A scheduled retry explores a fresh bounded variation bank every half hour.
+// Preserve the established bank as the first pass; vary only after exhaustion.
+export function inquirerCandidateSalts(attempt=0){
+ const first=[5,0,1,2,3,4,6,7,8,9,10,11,12,13,14,15];
+ const bank=Number(attempt);
+ if(!Number.isSafeInteger(bank)||bank<0||bank>63)throw Error('Invalid editorial retry bank');
+ return bank===0?first:first.map(x=>x+16*bank);
+}
+export function selectEditorialEdition({rawInquirer,rawOverview,season,week,previous,historical=[],retryBank=0}){
  const classification=inquirerWeekClassification(week,season);
  let best=null,passing=null;
  const selectedSalts=process.env.FLEECED_INQUIRER_DIAGNOSE_SALT?
-  [Number(process.env.FLEECED_INQUIRER_DIAGNOSE_SALT)]:[5,0,1,2,3,4,6,7,8,9,10,11,12,13,14,15];
+  [Number(process.env.FLEECED_INQUIRER_DIAGNOSE_SALT)]:inquirerCandidateSalts(retryBank);
  for(const salt of selectedSalts){
   const drafted=applyInquirerEditorialV31({season,week,rawInquirer,rawOverview,
    previousEdition:previous,previousEditions:historical,weekClassification:classification,variationSalt:salt});
@@ -511,7 +597,17 @@ export function selectEditorialEdition({rawInquirer,rawOverview,season,week,prev
    league_overview:drafted.leagueOverview};
   restoreWeeklyPlayoffDesk(edition);
   const completedMarketDesks=completeVerifiedMarketDesk(edition);
-  const verdict=verifyEditorialEdition(edition,previous,historical);
+  let verdict=verifyEditorialEdition(edition,previous,historical);
+  if(!verdict.ok){
+   // Try repairs on a detached copy; retain original when any check fails.
+   for(let skip=0;skip<6;skip++){
+    const repaired=structuredClone(edition);
+    if(!repairIsolatedCopyForward(repaired,verdict,{skip}))break;
+    const checked=verifyEditorialEdition(repaired,previous,historical);
+    console.info('github-inquirer-local-copy-repair',JSON.stringify({season,week,salt,skip,admitted:checked.ok}));
+    if(checked.ok){edition.teams=repaired.teams;verdict=checked;break}
+   }
+  }
   edition.editorial_generation.quality_metrics=verdict.quality.metrics||{};
   const score=(verdict.quality.issues?.length||0)*4+(verdict.audit.issues?.length||0)+(verdict.independent.issues?.length||0)*8;
   console.info('github-inquirer-editorial-candidate',JSON.stringify({
@@ -600,7 +696,54 @@ export function inquirerPublicationPlan({season,current,index}){
  if(week>finalWeek)return{state:'up-to-date',season,through_week:week-1,finalized_through:finalWeek};
  return{state:'due',season,week,finalized_through:finalWeek,missing_weeks:finalWeek-week+1};
 }
-export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=new Date()}={}){
+// Exact owner-reviewed preview issue, accepted 2026-12-03. Never regenerate
+// this one-time backlog edition or bypass normal admission on promotion.
+export const APPROVED_WEEK12_DIGEST='6e3a01b348e2d2c3b43b705714e890cc5ec2618a193635a2b6df8a2a9e561b23';
+const APPROVED_WEEK12_ROOT='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/inquirer-preview-661/inquirer-archive/';
+export function validateApprovedWeek12Bytes(raw,previewIndex,productionIndex){
+ const rel='forward/2026/week-12.json';
+ if(productionIndex?.schema_version!==1||productionIndex.reports?.length!==2||
+    productionIndex.reports.some((r,i)=>Number(r.week)!==10+i||Number(r.season)!==2026))
+  throw Error('Approved Week 12 requires exact Week 10–11 predecessors');
+ if(previewIndex?.schema_version!==1||previewIndex.reports?.length!==3||
+    !productionIndex.reports.every((r,i)=>JSON.stringify(r)===JSON.stringify(previewIndex.reports[i])))
+  throw Error('Approved Week 12 preview predecessor ledger differs from production');
+ const row=previewIndex.reports[2];
+ if(row.season!==2026||row.week!==12||row.path!==rel||row.team_count!==32||
+    row.sha256!==APPROVED_WEEK12_DIGEST||digest(raw)!==APPROVED_WEEK12_DIGEST)
+  throw Error('Approved Week 12 digest or ledger mismatch; do not regenerate');
+ const edition=JSON.parse(Buffer.from(raw).toString('utf8'));
+ if(edition.generated_at!==row.generated_at||edition.editorial_revision!==row.editorial_revision||
+    edition.editorial_generation?.publication_mode!=='audited-deterministic-v31'||
+    !inspectCanonicalArchive(edition,2026,12).ok)
+  throw Error('Approved Week 12 does not satisfy the canonical archive contract');
+ return {edition,row};
+}
+async function stageApprovedWeek12({archiveRoot,index,previous,historical,fetcher}){
+ const previewIndex=await req(APPROVED_WEEK12_ROOT+'forward/index.json',fetcher);
+ const response=await fetcher(APPROVED_WEEK12_ROOT+'forward/2026/week-12.json',{cache:'no-store',signal:AbortSignal.timeout(25000)});
+ if(!response.ok)throw Error('Approved Week 12 preview archive unavailable: HTTP '+response.status);
+ const raw=Buffer.from(await response.arrayBuffer());
+ const {edition,row}=validateApprovedWeek12Bytes(raw,previewIndex,index);
+ const verdict=verifyEditorialEdition(edition,previous,historical);
+ const resultStatus=statusFor(edition,verdict);
+ if(!verdict.ok)return{...resultStatus,stage:'approved-week12-admission',reason:'Approved manuscript failed current admission; no published file or index changed'};
+ const next={...index,reports:[...index.reports,row]};
+ const file=path.join(archiveRoot,row.path);
+ const ledger=path.join(archiveRoot,'forward/index.json');
+ await fs.mkdir(path.dirname(file),{recursive:true});
+ await fs.writeFile(file,raw,{flag:'wx'});
+ try{
+  await verifyForwardPublicationLedger(next,archiveRoot);
+  await fs.writeFile(ledger,JSON.stringify(next,null,2)+'\n');
+ }catch(error){
+  await fs.unlink(file);
+  throw error;
+ }
+ return{...resultStatus,stage:'staged',sha256:row.sha256,path:row.path,generated_at:row.generated_at,approved_preview_preserved:true};
+}
+
+export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=new Date(),retryBank=0}={}){
  if(!archiveRoot)throw Error('Required GitHub archive worktree path missing');
  const read=async(file)=>JSON.parse(await fs.readFile(path.join(archiveRoot,file),'utf8'));
  const state=await req(API+'/state/nfl',fetcher),league=await req(API+'/league/'+LEAGUE_ID,fetcher);
@@ -639,16 +782,22 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
  if(previous.available!==true||previous.published_locked!==true||Number(previous.week)!==week-1)
   throw Error('Previous immutable GitHub edition not verified for Week '+week);
  const previousEditorial=Number(previous.week)===9?correctWeekNineReaderEdition(previous):previous;
+ if(season===2026&&week===12){
+  const historical=[];
+  for(let w=8;w<=10;w++)historical.push(await read(w<=9?'2026/week-'+pad(w)+'.json':'forward/2026/week-'+pad(w)+'.json'));
+  return stageApprovedWeek12({archiveRoot,index,previous:previousEditorial,historical,fetcher});
+ }
  console.info('github-inquirer-source',{season,week,completed_state_week:current,archive:'SHA-256 protected'});
  const [matchups,rosters,users,players,nextMatchups,transactions]=await Promise.all([
   req(API+'/league/'+LEAGUE_ID+'/matchups/'+week,fetcher),req(API+'/league/'+LEAGUE_ID+'/rosters',fetcher),
   req(API+'/league/'+LEAGUE_ID+'/users',fetcher),req(API+'/players/nfl',fetcher),
   req(API+'/league/'+LEAGUE_ID+'/matchups/'+(week+1),fetcher).catch(()=>[]),
-  req(API+'/league/'+LEAGUE_ID+'/transactions/'+week,fetcher).catch(()=>[])
+  req(API+'/league/'+LEAGUE_ID+'/transactions/'+week,fetcher)
  ]);
- if(!completeMatchups(matchups))return{state:'not-ready',season,week,reason:'Sleeper scoring incomplete',stage:'completed-matchups'};
+ if(week<=13&&!completeMatchups(matchups))return{state:'not-ready',season,week,reason:'Sleeper scoring incomplete',stage:'completed-matchups'};
+ if(week>=14&&(!Array.isArray(matchups)||matchups.length!==32||new Set(matchups.map(m=>String(m.roster_id))).size!==32))return{state:'not-ready',season,week,reason:'Postseason roster coverage incomplete',stage:'completed-matchups'};
  if(week<13&&opponentMap(nextMatchups).size!==32)return{state:'not-ready',season,week,reason:'Next-week Sleeper matchup schedule incomplete',stage:'next-matchups'};
- const history=await Promise.all(Array.from({length:week},(_,i)=>i+1).map(async w=>
+ const history=await Promise.all(Array.from({length:Math.min(13,week)},(_,i)=>i+1).map(async w=>
   [w,w===week?matchups:await req(API+'/league/'+LEAGUE_ID+'/matchups/'+w,fetcher)]));
  if(history.some(([,rows])=>!completeMatchups(rows)))return{state:'not-ready',season,week,reason:'Prior completed matchup history incomplete',stage:'historical-matchups'};
  const seen={};for(const [w,rows] of history)if(completeMatchups(rows))for(const m of rows){
@@ -660,13 +809,35 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   Number(r.settings?.wins||0)<rec.wins||Number(r.settings?.losses||0)<rec.losses;}))
   return{state:'not-ready',season,week,reason:'Sleeper roster standings not finalized',stage:'standings'};
  const statHistory=Object.fromEntries(await Promise.all(Array.from({length:week},(_,i)=>i+1).map(async w=>
-  [w,await req(API+'/stats/nfl/regular/'+season+'/'+w,fetcher).catch(()=>({}))])));
+  [w,await req(API+'/stats/nfl/regular/'+season+'/'+w,fetcher)])));
+ if(!Array.isArray(transactions))throw Error('Invalid completed-week transactions payload');
+ if(Object.values(statHistory).some(rows=>!rows||typeof rows!=='object'||!Object.keys(rows).length))
+  return{state:'not-ready',season,week,reason:'Historical weekly statistics incomplete',stage:'weekly-statistics'};
+ const projectionEvidence=await completedWeekProjections({season,week,scoring:league.scoring_settings||{},matchups,fetchJson:url=>req(url,fetcher)});
+ console.info('github-inquirer-projection-evidence',JSON.stringify({season,week,...projectionEvidence.diagnostics}));
+ if(!projectionEvidence.diagnostics.required||projectionEvidence.diagnostics.missing.length)
+  return{state:'not-ready',season,week,reason:'Unverified starter projection coverage',stage:'weekly-projections'};
  const historical=[];
  for(let w=Math.max(3,week-4);w<=week-2;w++)historical.push(await read(w<=9?'2026/week-'+pad(w)+'.json':'forward/2026/week-'+pad(w)+'.json'));
  console.info('github-inquirer-finalized-matchups',{season,week,teams:matchups.length,stat_weeks:Object.keys(statHistory).length});
+ let championship=null;
+ if(week>=14){
+  const bracket=week===14?[]:await req(API+'/league/'+LEAGUE_ID+'/winners_bracket',fetcher);
+  const wildcard=week===14?matchups:await req(API+'/league/'+LEAGUE_ID+'/matchups/14',fetcher);
+  const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),String(league.metadata?.['division_'+r.settings?.division]||'').trim().toUpperCase().split(/\s+/)[0]]));
+  const wildcardOpponents=opponentMap(wildcard);
+  // Exclude all wildcard elimination participants before identifying the bye
+  // pair; the two survivors must also be conference leaders by regular record.
+  const regular=leagueContext(history,rosters);
+  const conferenceLeader=conf=>rosters.filter(r=>conferenceById[String(r.roster_id)]===conf).sort((a,b)=>regular[String(a.roster_id)].standings_rank-regular[String(b.roster_id)].standings_rank)[0];
+  const byePair=['AFC','NFC'].map(conf=>String(conferenceLeader(conf)?.roster_id||''));
+  if(wildcardOpponents.get(byePair[0])!==byePair[1])return{state:'not-ready',season,week,reason:'Week 14 conference bye pairing is not verified',stage:'championship-bracket'};
+  championship=championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups:wildcard,byePair});
+  console.info('github-inquirer-championship-evidence',JSON.stringify({week,byePair,championship_games:[...championship.verifiedPairs.entries()].length/2,champion:championship.champion,runner:championship.runner}));
+ }
  const market=await archivedMarketForWeek(season,week,fetcher);
  const teams=buildSourceTeams({league,week,matchups,rosters,users,players,previousEdition:previousEditorial,
-  history,nextMatchups,transactions,market});
+  history,nextMatchups,transactions,market,projectionEvidence,championship});
  const rawInquirer=buildInquirerWeek({season,week,teams,players,weeklyStats:statHistory[week],
   weeklyStatHistory:statHistory,historicalSeasonStats:{},historicalSeasonYear:season-1,
   scoringSettings:league.scoring_settings||{},scoreFn:score,weekClassification:inquirerWeekClassification(week,season),playerValues:market.playerValues});
@@ -674,7 +845,7 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   transactions,canonicalTrades:canonicalCompletedTrades(transactions,teams,season,week),
   weekClassification:inquirerWeekClassification(week,season),
   valueHistoryMeta:{source:market.source,baseline:market.baseline,latest:market.latest,period:market.period}});
- const chosen=selectEditorialEdition({rawInquirer,rawOverview,season,week,previous:previousEditorial,historical});
+ const chosen=selectEditorialEdition({rawInquirer,rawOverview,season,week,previous:previousEditorial,historical,retryBank});
  const {edition,verdict}=chosen;const resultStatus=statusFor(edition,verdict);
  if(!verdict.ok)return{...resultStatus,stage:'editorial-admission',reason:'Editorial admission held; no published file or index changed'};
  edition.generated_at=now.toISOString();
@@ -694,7 +865,7 @@ const isCli=process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(proce
 if(isCli){
  const root=process.env.INQUIRER_GITHUB_ARCHIVE_ROOT||process.argv[2];
  try{
-  const result=await runGithubInquirerPublisher({archiveRoot:root});
+  const result=await runGithubInquirerPublisher({archiveRoot:root,retryBank:Number(process.env.INQUIRER_EDITORIAL_RETRY_BANK||0)});
   console.log('github-inquirer-publication '+JSON.stringify(result));
   if(result.state==='editorial-hold')process.exitCode=2;
   // A due week must not be reported as successfully published when a source

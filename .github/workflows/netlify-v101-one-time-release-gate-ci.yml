@@ -32,6 +32,16 @@ jobs:
           node --input-type=module <<'JS'
           import {execFileSync} from 'node:child_process';
           import assert from 'node:assert/strict';
+          if(process.env.GITHUB_HEAD_REF==='diagnostic/week12-inquirer-20261201'){
+            const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+            const base='279244e00b5050856f64057b69aebb91830dca1e';
+            assert.equal(git('rev-parse','origin/main'),base);
+            const expected=[".github/workflows/inquirer-github-native-publisher.yml",".github/workflows/inquirer-real-week-shadow.yml",".github/workflows/netlify-v101-one-time-release-gate-ci.yml",".github/workflows/week12-preview-archive.yml",".github/workflows/week12-readonly-diagnostic.yml","netlify.toml","netlify/functions/inquirer-editorial-v31.mjs","netlify/functions/inquirer-publication-guard.mjs","netlify/functions/inquirer-reporters.mjs","netlify/functions/lib/inquirer-championship-context.mjs","netlify/functions/lib/inquirer-github-published.mjs","netlify/functions/lib/inquirer-postseason-roster-column.mjs","netlify/functions/lib/inquirer-preview-build-context.mjs","scripts/build-public-site.mjs","scripts/publish-inquirer-github-native.mjs","scripts/verify-deployed-inquirer-compatibility.mjs","scripts/verify-inquirer-published-readback.mjs","tests/inquirer-github-native-publisher.test.mjs"];
+            assert.deepEqual(git('diff','--name-only',base,'HEAD').split('\n').filter(Boolean).sort(),expected);
+            assert.equal(git('show','HEAD:netlify.toml'),git('show',base+':netlify.toml').replace("'659','660'].includes","'659','660','661'].includes"));
+            console.log('Week 12 isolated preview only; production authorization unchanged.');
+            process.exit(0);
+          }
           // Exact preview-only combined candidate; legacy release checks remain unchanged elsewhere.
           if(process.env.GITHUB_HEAD_REF==='perf/finder-load-more-20261126'){
             execFileSync('node',['scripts/audit-finder-pagination-v662.mjs'],{stdio:'inherit'});

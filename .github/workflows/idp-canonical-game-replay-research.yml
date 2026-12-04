@@ -1,0 +1,46 @@
+name: IDP canonical single-game replay (research)
+on:
+  push:
+    branches: [audit/idp-v101-maintained-role-20261204]
+    paths:
+      - 'scripts/build-idp-canonical-game-replay.mjs'
+      - '.github/workflows/idp-canonical-game-replay-research.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VALUE_HISTORY_CANDIDATE_MODEL: idp-v101-verified-role-growth-v100-source-free-lineage
+      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+      V100_SLEEPER_SOURCE_SHA: 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+      IDP_PREFIXES_FILE: /tmp/ffl-replay/prefixes.json
+      IDP_GAME_REPLAY_REPORT: /tmp/ffl-replay/report.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare pinned finalized inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+          mkdir -p /tmp/ffl-replay/2026
+          for f in manifest.json 2026/qualified-weekly-stats.json; do
+            git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/ffl-replay/$f"
+          done
+          node scripts/build-idp-canonical-game-replay.mjs /tmp/ffl-replay
+          node --check scripts/.idp-canonical-game-replay.generated.mjs
+      - name: Install isolated browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Freeze one verified consensus refresh and replay actual canonical prices
+        run: node scripts/.idp-canonical-game-replay.generated.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idp-canonical-game-replay
+          path: /tmp/ffl-replay/report.json

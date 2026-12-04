@@ -517,8 +517,8 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
    extra:[
     ['The bye is over','Advancing clubs: '+names(games.map(g=>g.winner))+'.','Divisional elimination: '+names(eliminated)+'.'],
     ['Prices after the divisional round',upFact+'. A portfolio can appreciate even when its owner has no championship game remaining.',downFact+'. Compare the cost of acquiring equivalent roles before accepting the next offer.'],
-    ['Lineup review',lineup+'. The recorded selection deserves scrutiny in its own right.',ledger+' roster-side transaction entries were recorded; the acquisition ledger is separate from the knockout scoreboard.'],
-    ['On to the conference championships',w+' survived this round against '+l+'.',finalists+' retain a route to the title; no placement finish can change that field.']
+    ['Lineup review',name(wide.winner)+' scored '+one(wide.winner.points)+' against '+name(wide.loser)+' at '+one(wide.loser.points)+'. The recorded lineup deserves scrutiny in its own right.',ledger+' roster-side transaction entries were recorded; the acquisition ledger is separate from the knockout scoreboard.'],
+    ['On to the conference championships',w+' advanced against '+l+' with a score of '+one(champ.winner.points)+' to '+one(champ.loser.points)+'.',finalists+' retain a route to the title; no placement finish can change that field.']
    ],
    takes:[['The cost of a tight game',score(close)+'. A narrow loss makes a recorded reserve advantage particularly interesting, without proving any hypothetical result.'],['The divisional survivor',name(wide.winner)+' earned advancement by '+one(wide.gap)+' points. Inspect its depth before the conference lineup is submitted.'],['Value outside the bracket',upFact+'. Evaluate the role behind the movement rather than the club’s postseason status.'],['The acquisition alternative',downFact+'. Compare the available replacement price before selling.'],['Transactions without trophies',name(active)+' recorded '+(active.transactions||[]).length+' moves. A useful acquisition need not produce a championship this season.']]
   },
@@ -535,8 +535,8 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
    extra:[
     ['Conference titles decided','Finalists: '+finalists+'.','Conference-final departures: '+names(eliminated)+'.'],
     ['The price of a finalist',upFact+'. Market movement is not a vote for the championship winner.',downFact+'. Examine how the proposed trade would affect the rest of the portfolio.'],
-    ['Management before the final',lineup+'. Review the source evidence from the actual starting selection.',name(active)+' accounted for '+(active.transactions||[]).length+' of the recorded roster-side entries. Every club still has personnel decisions.'],
-    ['One game remains',finalists+' will contest the league title.','There is no championship rematch for '+names(eliminated)+'.']
+    ['Management before the final',name(close.loser)+' registered '+one(close.loser.points)+' in its conference game; the selection review starts with that actual score.',name(active)+' accounted for '+(active.transactions||[]).length+' of the recorded roster-side entries. Every club still has personnel decisions.'],
+    ['One game remains',score(close)+'. '+finalists+' will contest the league title.','There is no championship rematch for '+names(eliminated)+'.']
    ],
    takes:[['A conference title',score(close)+'. The winner has earned a final appearance, not an advance copy of the trophy engraving.'],['The defeated lineup',name(wide.loser)+' finished '+one(wide.gap)+' points behind '+name(wide.winner)+'. Its review belongs in the completed scorebook.'],['A market separate from seeding',upFact+'. The manager still needs to establish whether the valuation can be realized in a useful trade.'],['The price of waiting',downFact+'. Waiting can be reasonable when available offers do not replace the role.'],['The remaining personnel work',ledger+' roster-side moves are on record. Front offices outside the final can investigate opportunities without buying a consolation result.']]
   },
@@ -553,8 +553,8 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
    extra:[
     ['The champion is official','Champion: '+w+'. Runner-up: '+l+'.','The final is complete; no subsequent championship matchup is scheduled.'],
     ['After the trophy',upFact+'. Dynasty negotiations are now the league’s shared agenda.',downFact+'. Consider the players whose expected opportunities support the appraisal.'],
-    ['The season-end review',lineup+'. The completed result stands regardless of any retrospective discussion.',ledger+' roster-side transaction entries were recorded. The next personnel decision belongs to the next chapter, not the finished bracket.'],
-    ['The last word',w+' claimed the title with '+one(champ.winner.points)+' points.','The dynasty roster remains a continuing investment long after the championship celebration ends.']
+    ['The season-end review',l+' recorded '+one(champ.loser.points)+' in the championship. The completed result stands regardless of any retrospective discussion.',ledger+' roster-side transaction entries were recorded. The next personnel decision belongs to the next chapter, not the finished bracket.'],
+    ['The last word',w+' claimed the title at '+one(champ.winner.points)+' points; '+l+' finished at '+one(champ.loser.points)+'.','The dynasty roster remains a continuing investment long after the championship celebration ends.']
    ],
    takes:[['The trophy has an owner',w+' defeated '+l+' by '+one(champ.gap)+' points. That is the championship result, not a prediction about next season.'],['The runner-up’s review',l+' completed the final with '+one(champ.loser.points)+' points. The manager can review the actual lineup without pretending the result is still negotiable.'],['The winter market',upFact+'. The league can now evaluate prices without a pending fantasy title game.'],['The next return',downFact+'. An offseason sale should bring something that improves the roster’s future options.'],['The next personnel agenda',ledger+' roster-side entries close this issue’s transaction sample. Examine the football roles that each additional investment would buy.']]
   }
@@ -580,7 +580,7 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
   final?name(champ.winner)+' claimed the title with '+one(champ.winner.points)+' points. '+name(champ.loser)+' has the runner-up finish.':name(wide.winner)+' advances at the expense of '+name(wide.loser)+', separated by '+one(wide.gap)+' points.',
   final?'Now the league gets to argue about the price of keeping that championship roster intact.': 'There are '+survivors.length+' championship contenders left. Nobody outside that field can trade a consolation result for a ticket back in.'
  ]};
- const resultSections=[feature,bracket,market,wire,closing].map((s,i)=>{const copy={...s};if(s!==feature){delete copy.blocks;if(specific){const [heading,...paragraphs]=specific.extra[i-1];copy.heading=heading;copy.paragraphs=paragraphs;}}return copy});
+ const resultSections=[feature,bracket,market,wire,closing].map((s,i)=>{const copy={...s};if(s!==feature){delete copy.blocks;if(specific){const [heading,...paragraphs]=specific.extra[i-1];copy.heading=i===1?(final?'Super Bowl: The Bracket Is Finished':round+': Who Advanced and Who Went Home'):heading;copy.paragraphs=paragraphs;}}return copy});
  // A separate editorial argument for each existing back-page slot.
  const takes=[
   ()=>({title:'The closest championship call',take:score(close)+'. A '+one(close.gap)+'-point margin leaves very little room for a manager to congratulate the entire lineup.'}),

@@ -18,6 +18,15 @@
       "generated_at": "2026-11-24T15:45:35.590Z",
       "editorial_revision": 113,
       "team_count": 32
+    },
+    {
+      "season": 2026,
+      "week": 12,
+      "path": "forward/2026/week-12.json",
+      "sha256": "6e3a01b348e2d2c3b43b705714e890cc5ec2618a193635a2b6df8a2a9e561b23",
+      "generated_at": "2026-12-01T17:14:32.357Z",
+      "editorial_revision": 113,
+      "team_count": 32
     }
   ]
 }

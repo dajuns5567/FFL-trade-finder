@@ -1,0 +1,37 @@
+name: IDP maintained-role H2 research
+on:
+  push:
+    branches: [audit/idp-v101-maintained-role-20261204]
+    paths:
+      - 'scripts/replay-idp-maintained-role-h2.mjs'
+      - '.github/workflows/idp-maintained-role-h2-research.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Reproduce baseline and run existing valuation regression
+        run: |
+          node scripts/audit-idp-v101-maintained-role.mjs
+          node --test tests/idp-v101-role-growth-scoring.test.mjs
+          node --check scripts/replay-idp-maintained-role-h2.mjs
+      - name: Replay immutable finalized Sleeper archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+          mkdir -p /tmp/ffl-h2/2026
+          for f in manifest.json players.json offense-history.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/ffl-h2/$f"
+          done
+          node scripts/replay-idp-maintained-role-h2.mjs /tmp/ffl-h2 | tee /tmp/h2-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idp-h2-weighted-production-research
+          path: /tmp/h2-report.json

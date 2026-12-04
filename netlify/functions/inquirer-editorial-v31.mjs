@@ -6145,6 +6145,76 @@ function assertWeek2Originality(result,previousEdition){
     teams=teams.map(t=>composePostseasonRosterColumn(t,{week,salt:variationSalt}));
     overview=composePostseasonRecap(overview,teams,{week,classification:weekClassification});
   }
+  // Repair the specific recurring stat-feed constructions at the end of
+  // the newsroom, after legacy depth restoration has finished. Neither
+  // numerical observations nor the admission rules are changed.
+  if(week>=13){
+    for(const t of teams){
+      const article=t.inquirer_article;
+      if(!article?.sections?.length)continue;
+      const id=Number(t.roster_id)||1,club=String(t.team_name||'');
+      const rosterOnly=week>=14&&t.playoff_context?.championship_matchup===false;
+      const slots=(t.starter_details||[]).filter(p=>p?.name);
+      const readStats=raw=>String(raw).trim()
+        .replace(/^(?:passing|rushing and receiving|receiving\s*\/\s*receptions|defensive)\s*:\s*/i,'')
+        .replace(/(\d+)\/(\d+)\s+passing\b/gi,'$1 completions in $2 attempts')
+        .replace(/(\d+)\s+pass yds\b/gi,'$1 passing yards')
+        .replace(/(\d+)\s+pass tds?\b/gi,(_,n)=>n+' passing '+(Number(n)===1?'touchdown':'touchdowns'))
+        .replace(/(\d+)\s+rec yds\b/gi,'$1 receiving yards')
+        .replace(/(\d+)\s+rush yds\b/gi,'$1 rushing yards')
+        .replace(/(\d+)\s+rush tds?\b/gi,(_,n)=>n+' rushing '+(Number(n)===1?'touchdown':'touchdowns'))
+        .replace(/(\d+)\s+rec tds?\b/gi,(_,n)=>n+' receiving '+(Number(n)===1?'touchdown':'touchdowns'))
+        .replace(/\s*[•,]\s*/g,'; ').replace(/[.;]+$/,'');
+      const scoreLeads=[
+        (n,p,o)=>n+' recorded '+p+' fantasy points against '+o+'.',
+        (n,p,o)=>'Facing '+o+', '+n+' supplied '+p+' fantasy points.',
+        (n,p,o)=>'Against '+o+': '+n+', '+p+' fantasy points.',
+        (n,p,o)=>n+' scored '+p+' fantasy points versus '+o+'.',
+        (n,p,o)=>'The '+o+' matchup: '+p+' fantasy points from '+n+'.',
+        (n,p,o)=>p+' fantasy points came from '+n+' against '+o+'.',
+        (n,p,o)=>'On the '+o+' scorecard, '+n+': '+p+' fantasy points.',
+        (n,p,o)=>n+' posted '+p+' fantasy points; opponent: '+o+'.',
+        (n,p,o)=>'The return from '+n+' was '+p+' fantasy points against '+o+'.',
+        (n,p,o)=>'Count '+p+' fantasy points for '+n+' versus '+o+'.',
+        (n,p,o)=>'In the game against '+o+', '+n+' reached '+p+' fantasy points.',
+        (n,p,o)=>n+' contributed '+p+' fantasy points in the '+o+' game.'
+      ];
+      const shape=(id+week+variationSalt)%scoreLeads.length;
+      for(const section of article.sections){
+        section.paragraphs=(section.paragraphs||[]).map(paragraph=>{
+          let p=String(paragraph);
+          if(!rosterOnly){
+            p=p.replace(/Against ([^,;.!?]+), ([^,;.!?]+) led the club with (\d+(?:\.\d+)?) fantasy points;\s*([^.!?]+)\./gi,
+              (all,opponent,player,pts,stat)=>slots.some(x=>x.name===player)
+                ?scoreLeads[shape](player,pts,opponent)+' '+player+': '+readStats(stat)+'.':all);
+            // The old depth filler repeated one anonymous raw-feed label
+            // across many columns. Reattach the observation to its actual
+            // player; leave ambiguous evidence for the guard to reject.
+            p=p.replace(/On-field production:\s*([^.!?]+)\./gi,(all,stat)=>{
+              const canonical=s=>String(s||'').toLowerCase().replace(/[^\w\d]/g,'');
+              const exact=slots.filter(x=>canonical(x.real_stat_line)===canonical(stat));
+              const mentioned=exact.filter(x=>p.includes(x.name));
+              const player=mentioned.length===1?mentioned[0]:exact.length===1?exact[0]:null;
+              return player?player.name+': '+readStats(stat)+'.':all;
+            });
+            p=p.replace(/([^.!?;]+) scored (\d+(?:\.\d+)?), accounting for (\d+)% of ([^.!?;]+)'s (\d+(?:\.\d+)?)-point total\./gi,
+              (all,n,pts,share,team,total)=>n+' contributed '+pts+' fantasy points. '+share+'% of the '+team+' total ('+total+').');
+            p=p.replace(/([^.!?;]+) has (\d+(?:\.\d+)?) points from ([^.!?;]+) to account for before choosing the next ([A-Za-z0-9 /_-]+) starter\./gi,
+              (all,team,points,reserve,slot)=>'Review the '+slot+' decision: '+reserve+' supplied '+points+' unused points for '+team+'.');
+            p=p.replace(/\bnobody gets sole blame, but nobody gets to call that useful either\./gi,'The return merits a lineup review.');
+          }
+          // Names ending in a plural mascot take plural verbs, including
+          // the newly written roster columns. Do not change any team name.
+          if(rosterOnly&&w2PluralTeamName(club)){
+            const verbs={has:'have',is:'are',does:'do',needs:'need',gets:'get',sits:'sit',keeps:'keep',projects:'project',faces:'face',ends:'end',moves:'move',closes:'close'};
+            p=p.replace(new RegExp('\\b'+forwardEscRe(club)+' ('+Object.keys(verbs).join('|')+')\\b','g'),(all,verb)=>club+' '+verbs[verb]);
+          }
+          return p.trim();
+        });
+      }
+      article.paragraphs=article.sections.flatMap(s=>s.paragraphs||[]);
+    }
+  }
   return{inquirer:{...rawInquirer,teams},leagueOverview:overview,variationSalt};
 }
 

@@ -643,3 +643,18 @@ test('isolated full publisher simulation for Weeks 13 through 17',{skip:process.
   assert(contiguous,'Strict publication simulations did not all pass: '+JSON.stringify(results));
  }finally{await rm(root,{recursive:true,force:true})}
 });
+
+test('owner-approved Week 12 cannot be regenerated or staged from altered bytes or a different predecessor ledger',async()=>{
+ const {APPROVED_WEEK12_DIGEST,validateApprovedWeek12Bytes}=await import('../scripts/publish-inquirer-github-native.mjs');
+ assert.equal(APPROVED_WEEK12_DIGEST,'6e3a01b348e2d2c3b43b705714e890cc5ec2618a193635a2b6df8a2a9e561b23');
+ const previous=[10,11].map(week=>({season:2026,week,path:'forward/2026/week-'+week+'.json',sha256:'a'.repeat(64),team_count:32}));
+ const approved={season:2026,week:12,path:'forward/2026/week-12.json',sha256:APPROVED_WEEK12_DIGEST,team_count:32};
+ const production={schema_version:1,reports:previous};
+ const preview={schema_version:1,reports:[...previous,approved]};
+ assert.throws(()=>validateApprovedWeek12Bytes(Buffer.from('regenerated content'),preview,production),/digest or ledger mismatch/);
+ const divergent=structuredClone(preview);divergent.reports[0].sha256='b'.repeat(64);
+ assert.throws(()=>validateApprovedWeek12Bytes(Buffer.from('{}'),divergent,production),/predecessor ledger differs/);
+ assert.throws(()=>validateApprovedWeek12Bytes(Buffer.from('{}'),preview,{schema_version:1,reports:[]}),/exact Week 10–11 predecessors/);
+ const altered=structuredClone(preview);altered.reports[2].sha256=createHash('sha256').update('{}').digest('hex');
+ assert.throws(()=>validateApprovedWeek12Bytes(Buffer.from('{}'),altered,production),/digest or ledger mismatch/);
+});

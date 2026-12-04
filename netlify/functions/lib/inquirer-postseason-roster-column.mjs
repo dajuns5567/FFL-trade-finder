@@ -492,6 +492,75 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
    out.length?name(out[0])+' and '+name(out.at(-1))+' have a different assignment: evaluate the remaining NFL production, preserve worthwhile dynasty assets and decide what depth is worth buying before another season.':name(champ.winner)+' and '+name(champ.loser)+' can use the verified roster history to plan their next personnel decisions.'
   ]
  };
+ // Each round has its own reporting assignment. Repeating the same
+ // normalized analysis with different names and totals fails admission.
+ const first=name(leaders[0]),last=name(leaders.at(-1));
+ const w=name(champ.winner),l=name(champ.loser);
+ const finalists=names(survivors),outs=out.length?name(out[0]):l;
+ const best=starter?starter.p.name+' scored '+one(starter.p.points)+' fantasy points for '+name(starter.t):w+' scored '+one(champ.winner.points)+' fantasy points';
+ const nfl=performers[0]?performers[0].p.name+' on '+name(performers[0].t)+' recorded '+one(performers[0].n)+' NFL fantasy points':l+' completed its game at '+one(champ.loser.points)+' points';
+ const ledger=teams.reduce((n,t)=>n+(t.transactions||[]).length,0);
+ const upFact=up?name(up)+' changed '+integer(up.value_history_week.delta)+' dynasty points':first+' finished first in the regular season';
+ const downFact=down?name(down)+' closed at '+integer(down.value_history_week.value)+' dynasty points':last+' finished at '+record(leaders.at(-1));
+ const lineup=bench?bench.best_lineup_miss.reserve.name+' outscored starter '+bench.best_lineup_miss.starter.name+' by '+one(bench.best_lineup_miss.gap)+' points for '+name(bench):w+' advanced with a recorded score of '+one(champ.winner.points);
+ const roundCopy={
+  15:{
+   deck:'Divisional Sunday settles '+games.length+' elimination games; '+w+' moves forward, while the defeated clubs return to personnel planning.',
+   blocks:{
+    lead:[score(close)+'. The divisional round puts an end to the protection earned through a first-round bye. Every club on this scoreboard had to earn its advancement on the field.', 'The widest recorded gap was '+one(wide.gap)+' points between '+name(wide.winner)+' and '+name(wide.loser)+'. Those numbers establish a winner, not a verdict on every individual personnel decision.'],
+    standings:[first+' entered the bracket with a '+record(leaders[0])+' record, while '+name(leaders[1])+' completed the regular season '+record(leaders[1])+'. Seeding rewarded the previous thirteen games; it does not add points to a divisional lineup.', 'Compare the completed records of '+recs(leaders.slice(4,8))+'. Clubs eliminated from the championship race can still improve their dynasty position without altering the final regular-season standings.'],
+    players:[best+'. Inspect the actual starting role behind that contribution before declaring that its acquisition price should rise. The next opponent may force management to make a different choice.', nfl+'. The NFL schedule continues beyond fantasy elimination, giving the clubs more evidence about individual roles before another offseason purchase becomes necessary.'],
+    decisions:[lineup+'. A divisional lineup has fewer chances to recover from an expensive selection mistake. Review the available evidence rather than assigning hypothetical points to an unplayed substitution.', name(active)+' recorded '+(active.transactions||[]).length+' roster-side moves; '+outs+' now has personnel business beyond the title race. The manager should establish what any proposed acquisition would actually improve.'],
+    league:[upFact+'. That measured movement is independent of championship advancement. A club can win a divisional game while still holding assets that deserve a serious price review.', downFact+'. A sensible asking price depends on the football role and the availability of alternatives, not the embarrassment of losing a knockout matchup.'],
+    outlook:[finalists+' remain alive. The conference championships will turn two of those remaining clubs into finalists. Check actual player availability and the verified schedule before discussing the next lineup.', outs+' and '+last+' can use the remainder of the NFL season for a different purpose. Identify roster investments with a credible production case instead of spending for a placement result.']
+   },
+   extra:[
+    ['The bye is over','Advancing clubs: '+names(games.map(g=>g.winner))+'.','Divisional elimination: '+names(eliminated)+'.'],
+    ['Prices after the divisional round',upFact+'. A portfolio can appreciate even when its owner has no championship game remaining.',downFact+'. Compare the cost of acquiring equivalent roles before accepting the next offer.'],
+    ['Lineup review',lineup+'. The recorded selection deserves scrutiny in its own right.',ledger+' roster-side transaction entries were recorded; the acquisition ledger is separate from the knockout scoreboard.'],
+    ['On to the conference championships',w+' survived this round against '+l+'.',finalists+' retain a route to the title; no placement finish can change that field.']
+   ],
+   takes:[['The cost of a tight game',score(close)+'. A narrow loss makes a recorded reserve advantage particularly interesting, without proving any hypothetical result.'],['The divisional survivor',name(wide.winner)+' earned advancement by '+one(wide.gap)+' points. Inspect its depth before the conference lineup is submitted.'],['Value outside the bracket',upFact+'. Evaluate the role behind the movement rather than the club’s postseason status.'],['The acquisition alternative',downFact+'. Compare the available replacement price before selling.'],['Transactions without trophies',name(active)+' recorded '+(active.transactions||[]).length+' moves. A useful acquisition need not produce a championship this season.']]
+  },
+  16:{
+   deck:'Conference finals send '+finalists+' to the championship; two title runs end before the last Sunday.',
+   blocks:{
+    lead:[score(close)+'. A conference title is a real accomplishment, but it leaves one substantial task unresolved. The remaining contenders now have a single game between themselves and the league trophy.', name(wide.winner)+' reached the final with a '+one(wide.gap)+'-point edge over '+name(wide.loser)+'. The defeated managers will have plenty of time to inspect what the scoring card did and did not contain.'],
+    standings:[recs(leaders.slice(0,3))+' occupy the top regular-season places. The conference finals demonstrate why a league table is not itself a championship certificate; the bracket has an independent result.', 'At the other end, '+last+' closed at '+record(leaders.at(-1))+', alongside '+recs(leaders.slice(-4,-1))+'. Their roster reviews should be judged by the quality of future personnel choices rather than the finished record.'],
+    players:[best+'. A player on a conference-final lineup has just supplied a measurable piece of postseason production. That contribution belongs in the personnel discussion whether the manager is celebrating or furious.', nfl+'. Beyond the title games, NFL work can still affect the asking prices of players whose fantasy clubs have already been eliminated from contention.'],
+    decisions:[lineup+'. The conference stage offers no subsequent elimination game for a defeated owner to repair that choice. An honest review distinguishes recorded output from information available before kickoff.', 'With '+ledger+' roster-side entries this week, '+name(active)+' is one part of the personnel ledger. '+outs+' need not make a speculative purchase merely to create a new headline.'],
+    league:[upFact+'. The market remains open to every manager, including those without a place in the final. The next negotiation should address a football need rather than the emotional result of the bracket.', downFact+'. Owners considering a sale should weigh the role they would surrender against a specific return. A ranking change alone cannot fill a lineup vacancy.'],
+    outlook:[finalists+' have the last championship assignment. The eventual winner must be established from that game, not a projection or the old standings; the next edition will report the completed final.', outs+' and '+last+' are already in dynasty planning territory. The useful discussion concerns realistic player prices, attainable alternatives and draft capital rather than an imaginary path back into contention.']
+   },
+   extra:[
+    ['Conference titles decided','Finalists: '+finalists+'.','Conference-final departures: '+names(eliminated)+'.'],
+    ['The price of a finalist',upFact+'. Market movement is not a vote for the championship winner.',downFact+'. Examine how the proposed trade would affect the rest of the portfolio.'],
+    ['Management before the final',lineup+'. Review the source evidence from the actual starting selection.',name(active)+' accounted for '+(active.transactions||[]).length+' of the recorded roster-side entries. Every club still has personnel decisions.'],
+    ['One game remains',finalists+' will contest the league title.','There is no championship rematch for '+names(eliminated)+'.']
+   ],
+   takes:[['A conference title',score(close)+'. The winner has earned a final appearance, not an advance copy of the trophy engraving.'],['The defeated lineup',name(wide.loser)+' finished '+one(wide.gap)+' points behind '+name(wide.winner)+'. Its review belongs in the completed scorebook.'],['A market separate from seeding',upFact+'. The manager still needs to establish whether the valuation can be realized in a useful trade.'],['The price of waiting',downFact+'. Waiting can be reasonable when available offers do not replace the role.'],['The remaining personnel work',ledger+' roster-side moves are on record. Front offices outside the final can investigate opportunities without buying a consolation result.']]
+  },
+  17:{
+   deck:w+' claims the league championship over '+l+'; the final whistle shifts the entire league toward offseason decisions.',
+   blocks:{
+    lead:[w+' won the FLEECED! Super Bowl over '+l+', '+one(champ.winner.points)+'–'+one(champ.loser.points)+'. The completed final gives the league an actual champion and settles the last question on the championship schedule.', l+' finished as runner-up, '+one(champ.gap)+' points short of the winner. The season’s remaining arguments will concern how the clubs were constructed rather than which team advanced.'],
+    standings:[first+' finished the regular season '+record(leaders[0])+', followed in the completed standings by '+recs(leaders.slice(1,4))+'. The final table still matters as a record of regular-season performance; the trophy records a different achievement.', 'For '+last+' and '+recs(leaders.slice(-4,-1))+', the championship is now settled elsewhere. There is no remaining opportunity to improve a completed season record, but plenty of personnel work before the next one.'],
+    players:[best+'. The championship score includes this contribution among the actual selected players. Its value to the club deserves examination alongside the future cost of keeping the roster intact.', nfl+'. Individual NFL scoring continues to provide information about dynasty assets even when the fantasy championship calendar is finished. The owner should distinguish those observations from any completed title-game result.'],
+    decisions:[lineup+'. This selection belongs in the season-end review. The finished championship cannot be revised by retrospectively assigning a reserve to a different starting slot.', name(active)+' recorded '+(active.transactions||[]).length+' entries in the final issue’s transaction sample. '+outs+' can now evaluate personnel decisions without a pending fantasy elimination game dictating the timetable.'],
+    league:[upFact+'. Every team now faces the same broad offseason question: which current asset prices make sense relative to the roles the players actually perform?', downFact+'. A championship celebration and a disappointing season both leave room for disciplined negotiations. Establish what a proposed return adds before moving a useful player.'],
+    outlook:[w+' owns the trophy; '+l+' owns the runner-up finish. The official championship is complete and no additional matchup can change those results. Management can turn its attention to the next league season.', outs+' and '+last+' join the rest of the league in evaluating the dynasty roster. Build a realistic offseason acquisition list from recorded production, verified prices and the available draft capital.']
+   },
+   extra:[
+    ['The champion is official','Champion: '+w+'. Runner-up: '+l+'.','The final is complete; no subsequent championship matchup is scheduled.'],
+    ['After the trophy',upFact+'. Dynasty negotiations are now the league’s shared agenda.',downFact+'. Consider the players whose expected opportunities support the appraisal.'],
+    ['The season-end review',lineup+'. The completed result stands regardless of any retrospective discussion.',ledger+' roster-side transaction entries were recorded. The next personnel decision belongs to the next chapter, not the finished bracket.'],
+    ['The last word',w+' claimed the title with '+one(champ.winner.points)+' points.','The dynasty roster remains a continuing investment long after the championship celebration ends.']
+   ],
+   takes:[['The trophy has an owner',w+' defeated '+l+' by '+one(champ.gap)+' points. That is the championship result, not a prediction about next season.'],['The runner-up’s review',l+' completed the final with '+one(champ.loser.points)+' points. The manager can review the actual lineup without pretending the result is still negotiable.'],['The winter market',upFact+'. The league can now evaluate prices without a pending fantasy title game.'],['The next return',downFact+'. An offseason sale should bring something that improves the roster’s future options.'],['The next personnel agenda',ledger+' roster-side entries close this issue’s transaction sample. Examine the football roles that each additional investment would buy.']]
+  }
+ };
+ const specific=roundCopy[week];
+ if(specific)Object.assign(blocks,specific.blocks);
  const headings={lead:'The Championship Scoreboard',standings:'The Final Regular-Season Table',players:'The Players Behind the Numbers',decisions:'Management Under Pressure',league:'The Dynasty Market',outlook:final?'After the Trophy':'The Next Round'};
  const feature={...sections[0],heading:'What Actually Mattered This Week',blocks:sections[0].blocks.map(b=>({...b,heading:headings[b.kind]||b.heading,paragraphs:blocks[b.kind]||b.paragraphs}))};
  feature.paragraphs=feature.blocks.flatMap(b=>b.paragraphs||[]);
@@ -511,7 +580,7 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
   final?name(champ.winner)+' claimed the title with '+one(champ.winner.points)+' points. '+name(champ.loser)+' has the runner-up finish.':name(wide.winner)+' advances at the expense of '+name(wide.loser)+', separated by '+one(wide.gap)+' points.',
   final?'Now the league gets to argue about the price of keeping that championship roster intact.': 'There are '+survivors.length+' championship contenders left. Nobody outside that field can trade a consolation result for a ticket back in.'
  ]};
- const resultSections=[feature,bracket,market,wire,closing].map(s=>{const copy={...s};if(s!==feature)delete copy.blocks;return copy});
+ const resultSections=[feature,bracket,market,wire,closing].map((s,i)=>{const copy={...s};if(s!==feature){delete copy.blocks;if(specific){const [heading,...paragraphs]=specific.extra[i-1];copy.heading=heading;copy.paragraphs=paragraphs;}}return copy});
  // A separate editorial argument for each existing back-page slot.
  const takes=[
   ()=>({title:'The closest championship call',take:score(close)+'. A '+one(close.gap)+'-point margin leaves very little room for a manager to congratulate the entire lineup.'}),
@@ -520,7 +589,7 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
   ()=>({title:'A price worth revisiting',take:down?name(down)+' finished the measured period at '+integer(down.value_history_week.value)+' dynasty points. A depressed price alone is a lousy reason to sell a player who still has a job.':name(leaders.at(-1))+' closed the regular season '+record(leaders.at(-1))+'.'}),
   ()=>({title:'The roster wire',take:name(active)+' recorded '+(active.transactions||[]).length+' transactions this week. There is no prize for the manager who makes the most noise on waivers.'})
  ];
- const hotTakes=(overview.hot_takes||[]).slice(0,takes.length).map((h,i)=>({...h,...takes[i]()}));
+ const hotTakes=(overview.hot_takes||[]).slice(0,takes.length).map((h,i)=>({...h,...(specific?{title:specific.takes[i][0],take:specific.takes[i][1]}:takes[i]())}));
  // Keep publication admission in charge of quality; never loosen its gates.
- return {...overview,headline:'Fleeced! Weekly Recap — '+classification.label,deck:final?name(champ.winner)+' takes the title; the dynasty ledger turns to the offseason.':round+': '+games.length+' championship games, '+survivors.length+' surviving clubs, and the roster decisions beyond the bracket.',sections:resultSections,paragraphs:resultSections.flatMap(s=>s.paragraphs||[]),hot_takes:hotTakes};
+ return {...overview,headline:'Fleeced! Weekly Recap — '+classification.label,deck:specific?specific.deck:round+': '+games.length+' championship games, '+survivors.length+' surviving clubs, and the roster decisions beyond the bracket.',sections:resultSections,paragraphs:resultSections.flatMap(s=>s.paragraphs||[]),hot_takes:hotTakes};
 }

@@ -1,0 +1,32 @@
+name: IDP canonical loss-tail research
+on:
+  push:
+    branches: [audit/idp-v101-maintained-role-20261204]
+    paths:
+      - 'scripts/audit-idp-canonical-tail.mjs'
+      - '.github/workflows/idp-canonical-tail-research.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Audit immutable canonical snapshots and source changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 2860ad6f68fb39b9c932cd834fbb0828942d59b6
+          mkdir -p /tmp/ffl-tail
+          git archive FETCH_HEAD value-history/snapshots/2026/11 value-history/snapshots/2026/12 | tar -x -C /tmp/ffl-tail
+          git fetch --depth=1 origin 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+          git show FETCH_HEAD:data/sleeper/players.json > /tmp/ffl-tail/players.json
+          node scripts/audit-idp-canonical-tail.mjs /tmp/ffl-tail/value-history/snapshots /tmp/ffl-tail/players.json | tee /tmp/ffl-tail/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idp-canonical-tail-research
+          path: /tmp/ffl-tail/report.json

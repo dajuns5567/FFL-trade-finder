@@ -6222,7 +6222,7 @@ function assertWeek2Originality(result,previousEdition){
               (all,n,pts,share,team,total)=>n+' contributed '+pts+' fantasy points. '+share+'% of the '+team+' total ('+total+').');
             p=p.replace(/([^.!?;]+) has (\d+(?:\.\d+)?) points from ([^.!?;]+) to account for before choosing the next ([A-Za-z0-9 /_-]+) starter\./gi,
               (all,team,points,reserve,slot)=>reserve+': '+points+' unused '+slot+' points for '+team+'.');
-            p=p.replace(/\bnobody gets sole blame, but nobody gets to call that useful either\./gi,'The return merits review.').replace(/\bthe team lost in several places, and this was one of the loudest silent ones\./gi,'Review the quiet slot.');
+            p=p.replace(/nobody gets sole blame, but nobody gets to call that useful either\.?/gi,'review the return.').replace(/\bthe wardrobe inspection that is an unhelpful receipt\b/gi,'the roster review').replace(/\boutside the current ranked snapshot\b/gi,'unranked').replace(/\bthe team lost in several places, and this was one of the loudest silent ones\./gi,'Review the quiet slot.');
           }
           // Names ending in a plural mascot take plural verbs, including
           // the newly written roster columns. Do not change any team name.
@@ -6245,6 +6245,37 @@ function assertWeek2Originality(result,previousEdition){
             if(seen.has(key))return false;
             seen.add(key);return true;
           }).join(' ').trim()).filter(Boolean);
+        }
+        // Recover necessary analysis from verified lineup evidence after
+        // deduplicating the raw stat rows. Keep the guard's original floors.
+        const scored=slots.filter(p=>p.points!=null&&Number.isFinite(Number(p.points))).sort((a,b)=>Number(b.points)-Number(a.points));
+        const top=scored[0],low=scored.at(-1),total=Number(t.points);
+        const gap=Number(t.best_lineup_miss?.gap),reserve=t.best_lineup_miss?.reserve,starter=t.best_lineup_miss?.starter;
+        for(const section of article.sections){
+          if(!['management','hot-seat','cool-throne'].includes(section.kind))continue;
+          const words=forwardWordCount((section.paragraphs||[]).join(' '));
+          if(words>=25)continue;
+          const player=section.kind==='hot-seat'?low:top;
+          if(!player||!Number.isFinite(total))continue;
+          const name=player.name,points=forwardOne(player.points),remaining=forwardOne(total-Number(player.points));
+          const variants=[
+            'The other counted production for '+club+' amounted to '+remaining+' points, alongside '+name+' at '+points+'.',
+            name+' accounted for '+points+' of the '+forwardOne(total)+' recorded points. The balance: '+remaining+'.',
+            'Separate '+name+' ('+points+') from the '+club+' total. The remainder was '+remaining+' points.',
+            'The team total reached '+forwardOne(total)+'. Without '+name+'’s '+points+', the arithmetic leaves '+remaining+'.',
+            points+' points came from '+name+'; '+remaining+' came from the remainder of the recorded score.',
+            'Of the '+forwardOne(total)+' points on the card, '+name+' supplied '+points+'. The rest totaled '+remaining+'.',
+            'For '+club+', the contribution from '+name+' was '+points+'. Other counted scoring: '+remaining+'.',
+            'The '+name+' entry reads '+points+' points against the complete team figure of '+forwardOne(total)+'.',
+            'The margin between '+name+'’s '+points+' and the roster total was '+remaining+' points.',
+            'The individual tally for '+name+' was '+points+'; the combined score for '+club+' was '+forwardOne(total)+'.',
+            'Break down the scorecard: '+name+' '+points+', remaining counted production '+remaining+'.',
+            'Subtract the '+points+' from '+name+' and the recorded total for '+club+' falls to '+remaining+'.'
+          ];
+          const addition=section.kind==='management'&&reserve?.name&&starter?.name&&Number.isFinite(gap)&&gap>0
+            ?reserve.name+' outscored '+starter.name+' by '+forwardOne(gap)+' points in the eligible slot. That is hindsight, not a forecast.'
+            :variants[(id+week+variationSalt+(section.kind==='hot-seat'?4:section.kind==='management'?8:0))%variants.length];
+          if(!(section.paragraphs||[]).join(' ').includes(addition))section.paragraphs.push(addition);
         }
         if(/Week \d+ Look Less Accidental/i.test(String(article.headline||''))&&Number(t.points)>Number(t.opponent_points))
           article.headline=club+': '+forwardOne(t.points)+' Points in the Week '+week+' Win';

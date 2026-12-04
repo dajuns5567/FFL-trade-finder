@@ -41,7 +41,7 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
  const playerFact=top?pick([
   evidence+' '+(second?second.name+' followed at '+one(second.actual)+'. ':'')+' Management should compare those contributions with the players’ longer production histories before declaring the depth chart fixed.',
   'For '+name+', the most productive tracked NFL player in Week '+week+' was '+top.name+' at '+one(top.actual)+' fantasy points. '+(second?'The '+one(second.actual)+' from '+second.name+' offers another roster data point. ':'')+' One week is a poor substitute for a dynasty valuation.',
-  evidence+' '+(top.real_stat_line?'The recorded NFL line: '+top.real_stat_line.replaceAll(' • ', ', ')+'. ':'')+' The important question for '+name+' is whether that role is durable enough to justify future investment.',
+  evidence+' '+(second?second.name+' scored '+one(second.actual)+' in the same NFL week. ':'')+' The important question for '+name+' is whether that role is durable enough to justify future investment.',
   'Put '+top.name+' under the microscope for '+name+': '+one(top.actual)+' fantasy points in NFL Week '+week+'. '+(second?'Meanwhile '+second.name+' registered '+one(second.actual)+'. ':'')+' Compare roles and production before deciding which asset is expendable.'
  ],seed+1):anchor+' The longer production sample is the appropriate basis for roster evaluation while fresh individual statistics remain unavailable.';
  const management=pick([
@@ -104,7 +104,12 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
   : hot;
  const content={lede:[lead],players:[playerFact,sample,compare],management:[management],'hot-seat':[hotRead],'cool-throne':[cool],value:[value],sentiment:[fan1,fan2],outlook:[outlook,planning]};
  const sections=(a.sections||[]).map(s=>({...s,paragraphs:content[s.kind]||[]}));
- return {...t,inquirer_article:{...a,headline,sections,paragraphs:sections.flatMap(s=>s.paragraphs||[]),facts:{...a.facts,opponent_points:null,opponent_context:null,opponent_roster:null,next_opponent_context:null,next_opponent_roster:null}}};
+ // The legacy editorial layer normalizes absent names to display strings.
+ // Preserve reciprocal bye evidence, but restore the actual null opponent
+ // contract for clubs outside the championship bracket.
+ const noGame=p.bye_week_matchup!==true;
+ const matchupFields=noGame?{opponent_roster_id:null,opponent_name:null,opponent_points:null,opponent_projected:null,opponent_context:null,opponent_roster:null,won:null}:{};
+ return {...t,...matchupFields,inquirer_article:{...a,headline,sections,paragraphs:sections.flatMap(s=>s.paragraphs||[]),facts:{...a.facts,opponent_points:null,opponent_context:null,opponent_roster:null,next_opponent_context:null,next_opponent_roster:null}}};
 }
 
 // Postseason recap is composed from the bracket, not the placement scoreboard.
@@ -177,7 +182,7 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
  const feature={...sections[0],heading:'What Actually Mattered This Week',blocks:sections[0].blocks.map(b=>({...b,heading:headings[b.kind]||b.heading,paragraphs:blocks[b.kind]||b.paragraphs}))};
  feature.paragraphs=feature.blocks.flatMap(b=>b.paragraphs||[]);
  const bracket={...sections[1],heading:final?'Super Bowl: The Bracket Is Finished':round+': Who Advanced and Who Went Home',paragraphs:[
-  final?'Champion: '+name(champ.winner)+'. Runner-up: '+name(champ.loser)+'.': 'Game winners: '+names(games.map(g=>g.winner))+'. '+(byes.length?'Bye seeds: '+names(byes)+'.':''),
+  final?'Champion: '+name(champ.winner)+'. Runner-up: '+name(champ.loser)+'.': 'Game winners: '+names(games.map(g=>g.winner))+'.'+(byes.length?' Bye seeds: '+names(byes)+'.':''),
   final?'The final is complete; no subsequent championship matchup is scheduled.':'Eliminated this round: '+names(eliminated)+'.'
  ]};
  const market={...sections[2],heading:'The Market Does Not Take a Bye',paragraphs:[
@@ -193,10 +198,15 @@ export function composePostseasonRecap(overview,teams,{week,classification}={}){
   final?'Now the league gets to argue about the price of keeping that championship roster intact.': 'There are '+survivors.length+' championship contenders left. Nobody outside that field can trade a consolation result for a ticket back in.'
  ]};
  const resultSections=[feature,bracket,market,wire,closing].map(s=>{const copy={...s};if(s!==feature)delete copy.blocks;return copy});
- const hotTakes=(overview.hot_takes||[]).map((h,i)=>{
-  const t=leaders[(i*3+week)%leaders.length],m=t.value_history_week;
-  return {...h,title:'Week '+week+' roster watch: '+name(t),take:finite(m?.value)?name(t)+' carries a recorded dynasty appraisal of '+integer(m.value)+' after a '+record(t)+' regular season. That is the starting price for the next personnel debate.':name(t)+' closed the regular season '+record(t)+'. Review the player roles before spending future picks.'};
- });
+ // A separate editorial argument for each existing back-page slot.
+ const takes=[
+  ()=>({title:'The closest championship call',take:score(close)+'. A '+one(close.gap)+'-point margin leaves very little room for a manager to congratulate the entire lineup.'}),
+  ()=>({title:'The largest championship margin',take:name(wide.winner)+' finished '+one(wide.gap)+' ahead of '+name(wide.loser)+'. A favorable result should not make the front office immune to criticism of individual roster spots.'}),
+  ()=>({title:'The market leader',take:up?name(up)+' recorded a roster-value change of '+integer(up.value_history_week.delta)+'. Before shopping for replacements, management ought to know which assets actually became more expensive.':name(leaders[0])+' led the regular-season standings at '+record(leaders[0])+'.'}),
+  ()=>({title:'A price worth revisiting',take:down?name(down)+' finished the measured period at '+integer(down.value_history_week.value)+' dynasty points. A depressed price alone is a lousy reason to sell a player who still has a job.':name(leaders.at(-1))+' closed the regular season '+record(leaders.at(-1))+'.'}),
+  ()=>({title:'The roster wire',take:name(active)+' recorded '+(active.transactions||[]).length+' transactions this week. There is no prize for the manager who makes the most noise on waivers.'})
+ ];
+ const hotTakes=(overview.hot_takes||[]).slice(0,takes.length).map((h,i)=>({...h,...takes[i]()}));
  // Keep publication admission in charge of quality; never loosen its gates.
  return {...overview,headline:'Fleeced! Weekly Recap — '+classification.label,deck:final?name(champ.winner)+' takes the title; the dynasty ledger turns to the offseason.':round+': '+games.length+' championship games, '+survivors.length+' surviving clubs, and the roster decisions beyond the bracket.',sections:resultSections,paragraphs:resultSections.flatMap(s=>s.paragraphs||[]),hot_takes:hotTakes};
 }

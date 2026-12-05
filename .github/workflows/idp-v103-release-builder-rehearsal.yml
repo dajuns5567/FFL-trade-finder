@@ -1,0 +1,57 @@
+name: V103 one-time isolated production builder rehearsal
+on:
+  push:
+    branches: [release/idp-yw3-v103-staged-20261205]
+    paths:
+      - '.github/workflows/idp-v103-release-builder-rehearsal.yml'
+      - 'scripts/build-v103-isolated-release.mjs'
+      - 'netlify.toml'
+permissions:
+  contents: read
+jobs:
+  projection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies without executing package hooks
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verify exact release gate and isolated build in disposable checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin main
+          parent=$(git rev-parse FETCH_HEAD)
+          head=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$parent" "$head" || {
+            echo 'Main is not yet included in staging; a new release rehearsal is required.'
+            exit 1
+          }
+          payload=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)
+          merge=$(printf '%s\n' 'Release FFL isolated V103 on main once 2026-12-05' | git -c user.name='V103 rehearsal' -c user.email='rehearsal@example.invalid' commit-tree "$(git rev-parse HEAD^{tree})" -p "$parent" -p "$head")
+          git checkout --detach "$merge"
+          export SITE_ID=a516be3b-6c65-4f54-a9fb-23c5361bf3d2 CONTEXT=production BRANCH=main NETLIFY=true COMMIT_REF="$merge"
+          gate=scripts/build-v103-isolated-release.mjs
+          node "$gate" "$payload" "$parent" --check-only
+          deny() { if "$@"; then echo 'Unexpected release gate acceptance' >&2; exit 1; fi; }
+          deny env SITE_ID=00000000-0000-0000-0000-000000000000 node "$gate" "$payload" "$parent" --check-only
+          deny env CONTEXT=deploy-preview node "$gate" "$payload" "$parent" --check-only
+          deny env BRANCH=preview node "$gate" "$payload" "$parent" --check-only
+          deny env NETLIFY=false node "$gate" "$payload" "$parent" --check-only
+          deny env COMMIT_REF="$head" node "$gate" "$payload" "$parent" --check-only
+          deny node "$gate" 0000000000000000000000000000000000000000 "$parent" --check-only
+          deny node "$gate" "$payload" "$head" --check-only
+          echo "V103_RELEASE_PAYLOAD parent=$parent tree=$payload staging=$head"
+          node "$gate" "$payload" "$parent"
+          test -s .public-site/_headers
+          test -s .public-site/robots.txt
+          test "$(git hash-object .public-site/valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          test "$(git hash-object .public-site/sleeper-history-client-v22.js)" = 72623117bd5dede550a70c7c9d1c2466ff7d94f0
+          test "$(git hash-object .public-site/value-history-v276.js)" = 623edaf0995ebece76d258e7ec5c028f550a3d51
+          echo V103_ISOLATED_PRODUCTION_BUILDER_PASSED

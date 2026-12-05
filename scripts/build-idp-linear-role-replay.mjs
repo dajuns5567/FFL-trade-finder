@@ -138,7 +138,7 @@ const tail=`
       });
     };
     const initialPicks=JSON.stringify(window.valueHistoryV331.currentPickRows());
-    const focus=['11667','7627','12605','10878','7669','8329','5908','7640','8396','6302','3973','8365','5862','12604'];
+    const focus=['11667','7627','12605','10878','7669','8329','5908','7640','8396','6302','3973','8365','5862','12585'];
     const variants={};
     for(const variant of ['V101','L2','M1','M2']){
     window.__idpSmallSampleResearchVariant=variant;
@@ -173,7 +173,7 @@ const tail=`
     return {method:'same-browser V101, L2 and linear role-support candidates; frozen consensus, offense, league settings and plan; no historical consensus reconstruction',ranked:baseline.length,variants};
   },prefixes);
   writeFileSync(process.env.IDP_GAME_REPLAY_REPORT,JSON.stringify(result,null,2));
-  console.log('IDP_LINEAR_ROLE_REPLAY '+JSON.stringify({ranked:result.ranked,variants:Object.fromEntries(Object.entries(result.variants).map(([k,v])=>[k,{week11:v.week11,week12:v.week12,individual:v.individual.filter(x=>['11667','7669','7640','8396','3973','10878','8329','5908','7627'].includes(x.id)),controlLevels:v.controlLevels.map(w=>({week:w.week,rows:w.rows.filter(x=>['7669','7640','3973','11667','7627','8329','5908','5862','12604'].includes(x.id))})),changedWeek12:v.changedWeek12,biggestLevelChanges:v.biggestLevelChanges.slice(0,5)}]))}));
+  console.log('IDP_LINEAR_ROLE_REPLAY '+JSON.stringify({ranked:result.ranked,variants:Object.fromEntries(Object.entries(result.variants).map(([k,v])=>[k,{week11:v.week11,week12:v.week12,individual:v.individual.filter(x=>['11667','7669','7640','8396','3973','10878','8329','5908','7627'].includes(x.id)),controlLevels:v.controlLevels.map(w=>({week:w.week,rows:w.rows.filter(x=>['7669','7640','3973','11667','7627','8329','5908','5862','12585'].includes(x.id))})),changedWeek12:v.changedWeek12,biggestLevelChanges:v.biggestLevelChanges.slice(0,5)}]))}));
 }finally{
   await browser.close();
   await new Promise(resolve=>server.close(resolve));

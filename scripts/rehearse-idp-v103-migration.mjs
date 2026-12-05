@@ -42,7 +42,7 @@ const verified=verifiedCanonicalHighRecords(next,'1316867686394769408');
 assert.equal(verified.length,awards.observations.length);
 const map=new Map(verified.map(x=>[x.award_key+'|'+x.roster_id,x]));
 for(const o of awards.observations)assert.equal(map.get(o.award_key+'|'+o.roster_id)?.score,o.score);
-assert.throws(()=>nextDurableHighs(next,{...awards,model_used:old,captured_at:new Date(Date.parse(awards.captured_at)+60000).toISOString()},approvedFixture),/MODEL_ROLLBACK/);
+assert.throws(()=>nextDurableHighs(next,{...awards,model_used:old,captured_at:new Date(Date.parse(awards.captured_at)+60000).toISOString()},{...approvedFixture,VALUE_HISTORY_SCHEDULED_MODEL:old,VALUE_HISTORY_V102_APPROVED:'1'}),/MODEL_ROLLBACK/);
 const oldByKey=new Map(next.records.map(x=>[x.award_key+'|'+x.roster_id,x]));
 for(const x of previous.records)assert.ok(oldByKey.get(x.award_key+'|'+x.roster_id)?.score>=x.score);
 assert.ok(verifiedAwardRecords(periods));

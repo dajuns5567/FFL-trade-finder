@@ -2,8 +2,8 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-scheduled-award-records",
-  "latest_observation_at": "2026-12-05T10:45:10.294Z",
-  "canonical_fingerprint": "15jb9f9",
+  "latest_observation_at": "2026-12-05T14:31:36.628Z",
+  "canonical_fingerprint": "12eyx9f",
   "source_commit": "f2a9c101c3a92d82c3ba70533a6743c9ba9b7b89",
   "records": [
     {
@@ -34196,6 +34196,3021 @@
       "captured_value": 928,
       "delta": 743,
       "captured_at": "2026-12-05T10:45:10.294Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "21",
+      "player_id": "13275",
+      "pick_no": 4,
+      "captured_value": 4090,
+      "delta": -2905,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "26",
+      "player_id": "13281",
+      "pick_no": 6,
+      "captured_value": 5682,
+      "delta": -1313,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "9",
+      "player_id": "13330",
+      "pick_no": 7,
+      "captured_value": 4845,
+      "delta": -2150,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "24",
+      "player_id": "13286",
+      "pick_no": 8,
+      "captured_value": 5056,
+      "delta": -1939,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "27",
+      "player_id": "13346",
+      "pick_no": 11,
+      "captured_value": 4936,
+      "delta": -2059,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "18",
+      "player_id": "13375",
+      "pick_no": 12,
+      "captured_value": 2145,
+      "delta": -4850,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "25",
+      "player_id": "13301",
+      "pick_no": 13,
+      "captured_value": 4072,
+      "delta": -2923,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "32",
+      "player_id": "13349",
+      "pick_no": 14,
+      "captured_value": 3573,
+      "delta": -3422,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "20",
+      "player_id": "13376",
+      "pick_no": 15,
+      "captured_value": 1057,
+      "delta": -5938,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "16",
+      "player_id": "13377",
+      "pick_no": 17,
+      "captured_value": 4470,
+      "delta": -2525,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "18",
+      "player_id": "5912",
+      "pick_no": 18,
+      "captured_value": 646,
+      "delta": -6349,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "31",
+      "player_id": "13320",
+      "pick_no": 19,
+      "captured_value": 2132,
+      "delta": -4863,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "21",
+      "player_id": "13340",
+      "pick_no": 20,
+      "captured_value": 918,
+      "delta": -6077,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "16",
+      "player_id": "13274",
+      "pick_no": 21,
+      "captured_value": 3760,
+      "delta": -3235,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "29",
+      "player_id": "13388",
+      "pick_no": 23,
+      "captured_value": 2054,
+      "delta": -4941,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "8",
+      "player_id": "13317",
+      "pick_no": 24,
+      "captured_value": 2839,
+      "delta": -4156,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "15",
+      "player_id": "13337",
+      "pick_no": 28,
+      "captured_value": 4445,
+      "delta": -2550,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "27",
+      "player_id": "13405",
+      "pick_no": 29,
+      "captured_value": 1956,
+      "delta": -5039,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "32",
+      "player_id": "13311",
+      "pick_no": 30,
+      "captured_value": 3027,
+      "delta": -3968,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "21",
+      "player_id": "13285",
+      "pick_no": 31,
+      "captured_value": 3630,
+      "delta": -3365,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "1",
+      "player_id": "13417",
+      "pick_no": 32,
+      "captured_value": 3723,
+      "delta": -3272,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "4",
+      "player_id": "13353",
+      "pick_no": 33,
+      "captured_value": 2164,
+      "delta": 234,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "4",
+      "player_id": "13360",
+      "pick_no": 34,
+      "captured_value": 539,
+      "delta": -1391,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "3",
+      "player_id": "13414",
+      "pick_no": 36,
+      "captured_value": 3398,
+      "delta": 1468,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "20",
+      "player_id": "13268",
+      "pick_no": 37,
+      "captured_value": 1776,
+      "delta": -154,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "17",
+      "player_id": "9497",
+      "pick_no": 38,
+      "captured_value": 788,
+      "delta": -1142,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "20",
+      "player_id": "13347",
+      "pick_no": 42,
+      "captured_value": 1781,
+      "delta": -149,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "25",
+      "player_id": "13348",
+      "pick_no": 45,
+      "captured_value": 1156,
+      "delta": -774,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "20",
+      "player_id": "13420",
+      "pick_no": 46,
+      "captured_value": 1626,
+      "delta": -304,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "24",
+      "player_id": "13365",
+      "pick_no": 49,
+      "captured_value": 912,
+      "delta": -1018,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "18",
+      "player_id": "13303",
+      "pick_no": 50,
+      "captured_value": 1594,
+      "delta": -336,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "7",
+      "player_id": "13341",
+      "pick_no": 51,
+      "captured_value": 642,
+      "delta": -1288,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "26",
+      "player_id": "13434",
+      "pick_no": 53,
+      "captured_value": 1017,
+      "delta": -913,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "12",
+      "player_id": "13404",
+      "pick_no": 54,
+      "captured_value": 1151,
+      "delta": -779,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "29",
+      "player_id": "13384",
+      "pick_no": 55,
+      "captured_value": 575,
+      "delta": -1355,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "8",
+      "player_id": "5726",
+      "pick_no": 56,
+      "captured_value": 561,
+      "delta": -1369,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "2",
+      "player_id": "13411",
+      "pick_no": 57,
+      "captured_value": 1704,
+      "delta": -226,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "16",
+      "player_id": "13359",
+      "pick_no": 58,
+      "captured_value": 623,
+      "delta": -1307,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "3",
+      "player_id": "13296",
+      "pick_no": 59,
+      "captured_value": 3967,
+      "delta": 2037,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "2",
+      "player_id": "13400",
+      "pick_no": 60,
+      "captured_value": 1301,
+      "delta": -629,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "14",
+      "player_id": "13289",
+      "pick_no": 61,
+      "captured_value": 1802,
+      "delta": -128,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "2",
+      "player_id": "13338",
+      "pick_no": 62,
+      "captured_value": 1646,
+      "delta": -284,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "11",
+      "player_id": "13389",
+      "pick_no": 64,
+      "captured_value": 432,
+      "delta": -1498,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "28",
+      "player_id": "13401",
+      "pick_no": 65,
+      "captured_value": 1026,
+      "delta": 411,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "26",
+      "player_id": "13477",
+      "pick_no": 66,
+      "captured_value": 1218,
+      "delta": 603,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "23",
+      "player_id": "13368",
+      "pick_no": 67,
+      "captured_value": 476,
+      "delta": -139,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "14",
+      "player_id": "13302",
+      "pick_no": 68,
+      "captured_value": 1731,
+      "delta": 1116,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "14",
+      "player_id": "13319",
+      "pick_no": 69,
+      "captured_value": 1795,
+      "delta": 1180,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "22",
+      "player_id": "13324",
+      "pick_no": 71,
+      "captured_value": 1552,
+      "delta": 937,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "22",
+      "player_id": "13403",
+      "pick_no": 73,
+      "captured_value": 870,
+      "delta": 255,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "18",
+      "player_id": "7136",
+      "pick_no": 75,
+      "captured_value": 472,
+      "delta": -143,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "25",
+      "player_id": "13385",
+      "pick_no": 77,
+      "captured_value": 627,
+      "delta": 12,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "32",
+      "player_id": "2306",
+      "pick_no": 78,
+      "captured_value": 1341,
+      "delta": 726,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "30",
+      "player_id": "13390",
+      "pick_no": 79,
+      "captured_value": 466,
+      "delta": -149,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "13",
+      "player_id": "13423",
+      "pick_no": 80,
+      "captured_value": 1241,
+      "delta": 626,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "21",
+      "player_id": "11674",
+      "pick_no": 84,
+      "captured_value": 525,
+      "delta": -90,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "18",
+      "player_id": "13392",
+      "pick_no": 85,
+      "captured_value": 1015,
+      "delta": 400,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "6",
+      "player_id": "13370",
+      "pick_no": 86,
+      "captured_value": 683,
+      "delta": 68,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "8",
+      "player_id": "5330",
+      "pick_no": 88,
+      "captured_value": 365,
+      "delta": -250,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "31",
+      "player_id": "13600",
+      "pick_no": 89,
+      "captured_value": 1007,
+      "delta": 392,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "16",
+      "player_id": "13458",
+      "pick_no": 90,
+      "captured_value": 566,
+      "delta": -49,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2026,
+      "roster_id": "13",
+      "player_id": "13333",
+      "pick_no": 94,
+      "captured_value": 1260,
+      "delta": 645,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "31",
+      "player_id": "12530",
+      "pick_no": 2,
+      "captured_value": 3866,
+      "delta": -3129,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "20",
+      "player_id": "12507",
+      "pick_no": 3,
+      "captured_value": 6163,
+      "delta": -832,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "12",
+      "player_id": "12529",
+      "pick_no": 4,
+      "captured_value": 4211,
+      "delta": -2784,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "16",
+      "player_id": "12512",
+      "pick_no": 6,
+      "captured_value": 5467,
+      "delta": -1528,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "11",
+      "player_id": "12489",
+      "pick_no": 8,
+      "captured_value": 4006,
+      "delta": -2989,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "13",
+      "player_id": "12514",
+      "pick_no": 10,
+      "captured_value": 5739,
+      "delta": -1256,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "11",
+      "player_id": "12484",
+      "pick_no": 13,
+      "captured_value": 3447,
+      "delta": -3548,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "1",
+      "player_id": "12490",
+      "pick_no": 18,
+      "captured_value": 5580,
+      "delta": -1415,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "9",
+      "player_id": "12547",
+      "pick_no": 23,
+      "captured_value": 668,
+      "delta": -6327,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "12",
+      "player_id": "12536",
+      "pick_no": 24,
+      "captured_value": 2495,
+      "delta": -4500,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "21",
+      "player_id": "12476",
+      "pick_no": 25,
+      "captured_value": 1327,
+      "delta": -5668,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "10",
+      "player_id": "12499",
+      "pick_no": 26,
+      "captured_value": 2416,
+      "delta": -4579,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "16",
+      "player_id": "12545",
+      "pick_no": 27,
+      "captured_value": 5614,
+      "delta": -1381,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "23",
+      "player_id": "12498",
+      "pick_no": 30,
+      "captured_value": 2504,
+      "delta": -4491,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "25",
+      "player_id": "12469",
+      "pick_no": 33,
+      "captured_value": 3040,
+      "delta": 1110,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "10",
+      "player_id": "12496",
+      "pick_no": 34,
+      "captured_value": 1275,
+      "delta": -655,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "4",
+      "player_id": "12568",
+      "pick_no": 37,
+      "captured_value": 1095,
+      "delta": -835,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "4",
+      "player_id": "12495",
+      "pick_no": 38,
+      "captured_value": 3417,
+      "delta": 1487,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "15",
+      "player_id": "12578",
+      "pick_no": 39,
+      "captured_value": 4956,
+      "delta": 3026,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "26",
+      "player_id": "7841",
+      "pick_no": 40,
+      "captured_value": 1721,
+      "delta": -209,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "17",
+      "player_id": "11623",
+      "pick_no": 44,
+      "captured_value": 1114,
+      "delta": -816,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "1",
+      "player_id": "12497",
+      "pick_no": 45,
+      "captured_value": 1818,
+      "delta": -112,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "14",
+      "player_id": "12510",
+      "pick_no": 46,
+      "captured_value": 1530,
+      "delta": -400,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "9",
+      "player_id": "12474",
+      "pick_no": 47,
+      "captured_value": 3330,
+      "delta": 1400,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "8",
+      "player_id": "12467",
+      "pick_no": 49,
+      "captured_value": 1521,
+      "delta": -409,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "17",
+      "player_id": "12535",
+      "pick_no": 51,
+      "captured_value": 2008,
+      "delta": 78,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "15",
+      "player_id": "12455",
+      "pick_no": 52,
+      "captured_value": 1271,
+      "delta": -659,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "28",
+      "player_id": "12567",
+      "pick_no": 54,
+      "captured_value": 512,
+      "delta": -1418,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "21",
+      "player_id": "12573",
+      "pick_no": 56,
+      "captured_value": 544,
+      "delta": -1386,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "29",
+      "player_id": "2374",
+      "pick_no": 58,
+      "captured_value": 952,
+      "delta": -978,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "29",
+      "player_id": "4080",
+      "pick_no": 59,
+      "captured_value": 653,
+      "delta": -1277,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "2",
+      "player_id": "12597",
+      "pick_no": 60,
+      "captured_value": 2074,
+      "delta": 144,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "15",
+      "player_id": "12520",
+      "pick_no": 61,
+      "captured_value": 879,
+      "delta": -1051,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "20",
+      "player_id": "12534",
+      "pick_no": 63,
+      "captured_value": 4115,
+      "delta": 2185,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "19",
+      "player_id": "12602",
+      "pick_no": 64,
+      "captured_value": 462,
+      "delta": -1468,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "19",
+      "player_id": "11577",
+      "pick_no": 66,
+      "captured_value": 1790,
+      "delta": 1175,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "22",
+      "player_id": "12539",
+      "pick_no": 67,
+      "captured_value": 764,
+      "delta": 149,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "16",
+      "player_id": "12585",
+      "pick_no": 69,
+      "captured_value": 1288,
+      "delta": 673,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "1",
+      "player_id": "12533",
+      "pick_no": 70,
+      "captured_value": 3676,
+      "delta": 3061,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "9",
+      "player_id": "5870",
+      "pick_no": 76,
+      "captured_value": 2473,
+      "delta": 1858,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "1",
+      "player_id": "12482",
+      "pick_no": 77,
+      "captured_value": 1608,
+      "delta": 993,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "2",
+      "player_id": "12544",
+      "pick_no": 78,
+      "captured_value": 1279,
+      "delta": 664,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "18",
+      "player_id": "6799",
+      "pick_no": 79,
+      "captured_value": 539,
+      "delta": -76,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "8",
+      "player_id": "10921",
+      "pick_no": 81,
+      "captured_value": 677,
+      "delta": 62,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "17",
+      "player_id": "2078",
+      "pick_no": 83,
+      "captured_value": 900,
+      "delta": 285,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "3",
+      "player_id": "12485",
+      "pick_no": 84,
+      "captured_value": 1600,
+      "delta": 985,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "20",
+      "player_id": "11557",
+      "pick_no": 89,
+      "captured_value": 2827,
+      "delta": 2212,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "18",
+      "player_id": "10927",
+      "pick_no": 91,
+      "captured_value": 1030,
+      "delta": 415,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "3",
+      "player_id": "8129",
+      "pick_no": 95,
+      "captured_value": 1209,
+      "delta": 594,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2025,
+      "roster_id": "26",
+      "player_id": "4968",
+      "pick_no": 96,
+      "captured_value": 3068,
+      "delta": 2453,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "8155",
+      "pick_no": 6,
+      "captured_value": 6326,
+      "delta": -669,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "9229",
+      "pick_no": 16,
+      "captured_value": 2517,
+      "delta": -4478,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "4",
+      "player_id": "3321",
+      "pick_no": 17,
+      "captured_value": 1673,
+      "delta": -5322,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "7640",
+      "pick_no": 18,
+      "captured_value": 4677,
+      "delta": -2318,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "5859",
+      "pick_no": 19,
+      "captured_value": 4986,
+      "delta": -2009,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "4866",
+      "pick_no": 21,
+      "captured_value": 5078,
+      "delta": -1917,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "24",
+      "player_id": "7543",
+      "pick_no": 30,
+      "captured_value": 4427,
+      "delta": -2568,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "8205",
+      "pick_no": 31,
+      "captured_value": 1525,
+      "delta": -5470,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "6803",
+      "pick_no": 34,
+      "captured_value": 2343,
+      "delta": 413,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "24",
+      "player_id": "7526",
+      "pick_no": 35,
+      "captured_value": 4898,
+      "delta": 2968,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "8150",
+      "pick_no": 36,
+      "captured_value": 5659,
+      "delta": 3729,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "1",
+      "player_id": "5849",
+      "pick_no": 37,
+      "captured_value": 3735,
+      "delta": 1805,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "18",
+      "player_id": "4960",
+      "pick_no": 40,
+      "captured_value": 2091,
+      "delta": 161,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "8",
+      "player_id": "8136",
+      "pick_no": 42,
+      "captured_value": 2761,
+      "delta": 831,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "1466",
+      "pick_no": 44,
+      "captured_value": 3589,
+      "delta": 1659,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "3973",
+      "pick_no": 46,
+      "captured_value": 5923,
+      "delta": 3993,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "5816",
+      "pick_no": 47,
+      "captured_value": 1133,
+      "delta": -797,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "4",
+      "player_id": "10859",
+      "pick_no": 48,
+      "captured_value": 5712,
+      "delta": 3782,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "4983",
+      "pick_no": 49,
+      "captured_value": 4816,
+      "delta": 2886,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "20",
+      "player_id": "7525",
+      "pick_no": 50,
+      "captured_value": 6071,
+      "delta": 4141,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "25",
+      "player_id": "6768",
+      "pick_no": 56,
+      "captured_value": 2104,
+      "delta": 174,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "26",
+      "player_id": "5346",
+      "pick_no": 57,
+      "captured_value": 606,
+      "delta": -1324,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "6819",
+      "pick_no": 58,
+      "captured_value": 3386,
+      "delta": 1456,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "5846",
+      "pick_no": 59,
+      "captured_value": 3986,
+      "delta": 2056,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "2133",
+      "pick_no": 64,
+      "captured_value": 4236,
+      "delta": 2306,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "3198",
+      "pick_no": 65,
+      "captured_value": 4709,
+      "delta": 4094,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "31",
+      "player_id": "5960",
+      "pick_no": 68,
+      "captured_value": 561,
+      "delta": -54,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "5850",
+      "pick_no": 71,
+      "captured_value": 4655,
+      "delta": 4040,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "25",
+      "player_id": "11620",
+      "pick_no": 73,
+      "captured_value": 5554,
+      "delta": 4939,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "2",
+      "player_id": "5840",
+      "pick_no": 74,
+      "captured_value": 1968,
+      "delta": 1353,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "6888",
+      "pick_no": 75,
+      "captured_value": 638,
+      "delta": 23,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "9502",
+      "pick_no": 78,
+      "captured_value": 3055,
+      "delta": 2440,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "20",
+      "player_id": "7553",
+      "pick_no": 79,
+      "captured_value": 4871,
+      "delta": 4256,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "11624",
+      "pick_no": 80,
+      "captured_value": 3543,
+      "delta": 2928,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "4018",
+      "pick_no": 83,
+      "captured_value": 1279,
+      "delta": 664,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "21",
+      "player_id": "5892",
+      "pick_no": 84,
+      "captured_value": 3942,
+      "delta": 3327,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "4039",
+      "pick_no": 85,
+      "captured_value": 1964,
+      "delta": 1349,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "27",
+      "player_id": "5017",
+      "pick_no": 86,
+      "captured_value": 746,
+      "delta": 131,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "10",
+      "player_id": "4035",
+      "pick_no": 88,
+      "captured_value": 2302,
+      "delta": 1687,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "30",
+      "player_id": "2216",
+      "pick_no": 90,
+      "captured_value": 4140,
+      "delta": 3525,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "1",
+      "player_id": "5927",
+      "pick_no": 92,
+      "captured_value": 3824,
+      "delta": 3209,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "6807",
+      "pick_no": 93,
+      "captured_value": 1106,
+      "delta": 491,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "19",
+      "player_id": "10905",
+      "pick_no": 96,
+      "captured_value": 3605,
+      "delta": 2990,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "19",
+      "player_id": "10229",
+      "pick_no": 97,
+      "captured_value": 5442,
+      "delta": 5257,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "4037",
+      "pick_no": 100,
+      "captured_value": 2804,
+      "delta": 2619,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "1",
+      "player_id": "11631",
+      "pick_no": 101,
+      "captured_value": 4175,
+      "delta": 3990,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "7648",
+      "pick_no": 102,
+      "captured_value": 2885,
+      "delta": 2700,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "18",
+      "player_id": "10236",
+      "pick_no": 104,
+      "captured_value": 4755,
+      "delta": 4570,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "10",
+      "player_id": "11635",
+      "pick_no": 105,
+      "captured_value": 5495,
+      "delta": 5310,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "8",
+      "player_id": "8290",
+      "pick_no": 106,
+      "captured_value": 253,
+      "delta": 68,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "21",
+      "player_id": "7588",
+      "pick_no": 109,
+      "captured_value": 5832,
+      "delta": 5647,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "8311",
+      "pick_no": 113,
+      "captured_value": 631,
+      "delta": 446,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "20",
+      "player_id": "10891",
+      "pick_no": 114,
+      "captured_value": 904,
+      "delta": 719,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "4217",
+      "pick_no": 115,
+      "captured_value": 5018,
+      "delta": 4833,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "32",
+      "player_id": "6124",
+      "pick_no": 116,
+      "captured_value": 631,
+      "delta": 446,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "6",
+      "player_id": "5967",
+      "pick_no": 117,
+      "captured_value": 4047,
+      "delta": 3862,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "2",
+      "player_id": "8139",
+      "pick_no": 119,
+      "captured_value": 760,
+      "delta": 575,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "25",
+      "player_id": "7672",
+      "pick_no": 120,
+      "captured_value": 3909,
+      "delta": 3724,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "7528",
+      "pick_no": 122,
+      "captured_value": 1559,
+      "delta": 1374,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "8167",
+      "pick_no": 123,
+      "captured_value": 6026,
+      "delta": 5841,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "17",
+      "player_id": "11625",
+      "pick_no": 126,
+      "captured_value": 3561,
+      "delta": 3376,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "3",
+      "player_id": "6118",
+      "pick_no": 127,
+      "captured_value": 1336,
+      "delta": 1151,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "6130",
+      "pick_no": 129,
+      "captured_value": 1478,
+      "delta": 1293,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "17",
+      "player_id": "9508",
+      "pick_no": 131,
+      "captured_value": 2087,
+      "delta": 1902,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "31",
+      "player_id": "8110",
+      "pick_no": 132,
+      "captured_value": 3365,
+      "delta": 3180,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "12",
+      "player_id": "6214",
+      "pick_no": 133,
+      "captured_value": 1790,
+      "delta": 1605,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "4971",
+      "pick_no": 134,
+      "captured_value": 1048,
+      "delta": 863,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "8228",
+      "pick_no": 135,
+      "captured_value": 4729,
+      "delta": 4544,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "25",
+      "player_id": "5937",
+      "pick_no": 137,
+      "captured_value": 962,
+      "delta": 777,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "11586",
+      "pick_no": 139,
+      "captured_value": 4496,
+      "delta": 4311,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "32",
+      "player_id": "5848",
+      "pick_no": 141,
+      "captured_value": 980,
+      "delta": 795,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "6845",
+      "pick_no": 142,
+      "captured_value": 956,
+      "delta": 771,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "20",
+      "player_id": "6818",
+      "pick_no": 143,
+      "captured_value": 406,
+      "delta": 221,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "9224",
+      "pick_no": 144,
+      "captured_value": 5799,
+      "delta": 5614,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "2749",
+      "pick_no": 146,
+      "captured_value": 975,
+      "delta": 790,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "6788",
+      "pick_no": 149,
+      "captured_value": 1926,
+      "delta": 1741,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "27",
+      "player_id": "5947",
+      "pick_no": 150,
+      "captured_value": 3648,
+      "delta": 3463,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "8",
+      "player_id": "8134",
+      "pick_no": 151,
+      "captured_value": 3485,
+      "delta": 3300,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "10",
+      "player_id": "5862",
+      "pick_no": 152,
+      "captured_value": 4572,
+      "delta": 4387,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "30",
+      "player_id": "4135",
+      "pick_no": 154,
+      "captured_value": 733,
+      "delta": 548,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "9753",
+      "pick_no": 155,
+      "captured_value": 4159,
+      "delta": 3974,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "1",
+      "player_id": "11669",
+      "pick_no": 156,
+      "captured_value": 1812,
+      "delta": 1627,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "11638",
+      "pick_no": 157,
+      "captured_value": 3433,
+      "delta": 3248,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "24",
+      "player_id": "421",
+      "pick_no": 158,
+      "captured_value": 4523,
+      "delta": 4338,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "4892",
+      "pick_no": 159,
+      "captured_value": 4795,
+      "delta": 4610,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "19",
+      "player_id": "11581",
+      "pick_no": 160,
+      "captured_value": 1828,
+      "delta": 1643,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "3172",
+      "pick_no": 162,
+      "captured_value": 782,
+      "delta": 597,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "24",
+      "player_id": "4066",
+      "pick_no": 163,
+      "captured_value": 1911,
+      "delta": 1726,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "1",
+      "player_id": "11643",
+      "pick_no": 165,
+      "captured_value": 1781,
+      "delta": 1596,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "8",
+      "player_id": "96",
+      "pick_no": 170,
+      "captured_value": 2158,
+      "delta": 1973,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "8265",
+      "pick_no": 174,
+      "captured_value": 606,
+      "delta": 421,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "4",
+      "player_id": "9757",
+      "pick_no": 176,
+      "captured_value": 1534,
+      "delta": 1349,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "7635",
+      "pick_no": 177,
+      "captured_value": 870,
+      "delta": 685,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "11667",
+      "pick_no": 179,
+      "captured_value": 3459,
+      "delta": 3274,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "10888",
+      "pick_no": 182,
+      "captured_value": 2017,
+      "delta": 1832,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "26",
+      "player_id": "6826",
+      "pick_no": 185,
+      "captured_value": 1776,
+      "delta": 1591,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "5844",
+      "pick_no": 186,
+      "captured_value": 3705,
+      "delta": 3520,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "31",
+      "player_id": "6949",
+      "pick_no": 189,
+      "captured_value": 2177,
+      "delta": 1992,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "3",
+      "player_id": "2374",
+      "pick_no": 191,
+      "captured_value": 952,
+      "delta": 767,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "8132",
+      "pick_no": 192,
+      "captured_value": 3015,
+      "delta": 2830,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "17",
+      "player_id": "5001",
+      "pick_no": 195,
+      "captured_value": 2532,
+      "delta": 2347,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "31",
+      "player_id": "4033",
+      "pick_no": 196,
+      "captured_value": 1834,
+      "delta": 1649,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "12",
+      "player_id": "9481",
+      "pick_no": 197,
+      "captured_value": 1197,
+      "delta": 1012,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "11627",
+      "pick_no": 198,
+      "captured_value": 1751,
+      "delta": 1566,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "9999",
+      "pick_no": 199,
+      "captured_value": 895,
+      "delta": 710,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "2",
+      "player_id": "9228",
+      "pick_no": 202,
+      "captured_value": 5530,
+      "delta": 5345,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "7670",
+      "pick_no": 203,
+      "captured_value": 1327,
+      "delta": 1142,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "6",
+      "player_id": "9486",
+      "pick_no": 204,
+      "captured_value": 2453,
+      "delta": 2268,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "32",
+      "player_id": "7021",
+      "pick_no": 205,
+      "captured_value": 3497,
+      "delta": 3312,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "6485",
+      "pick_no": 206,
+      "captured_value": 827,
+      "delta": 642,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "1426",
+      "pick_no": 211,
+      "captured_value": 1176,
+      "delta": 991,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "21",
+      "player_id": "8385",
+      "pick_no": 212,
+      "captured_value": 4572,
+      "delta": 4387,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "4017",
+      "pick_no": 213,
+      "captured_value": 2112,
+      "delta": 1927,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "27",
+      "player_id": "6806",
+      "pick_no": 214,
+      "captured_value": 2917,
+      "delta": 2732,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "10",
+      "player_id": "11647",
+      "pick_no": 216,
+      "captured_value": 1992,
+      "delta": 1807,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "18",
+      "player_id": "6945",
+      "pick_no": 217,
+      "captured_value": 848,
+      "delta": 663,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "7600",
+      "pick_no": 221,
+      "captured_value": 2784,
+      "delta": 2599,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "19",
+      "player_id": "4968",
+      "pick_no": 224,
+      "captured_value": 3068,
+      "delta": 2883,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "19",
+      "player_id": "11640",
+      "pick_no": 225,
+      "captured_value": 768,
+      "delta": 583,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "11559",
+      "pick_no": 226,
+      "captured_value": 3779,
+      "delta": 3594,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "24",
+      "player_id": "8230",
+      "pick_no": 227,
+      "captured_value": 831,
+      "delta": 646,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "11617",
+      "pick_no": 230,
+      "captured_value": 835,
+      "delta": 650,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "30",
+      "player_id": "5987",
+      "pick_no": 231,
+      "captured_value": 862,
+      "delta": 677,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "6901",
+      "pick_no": 236,
+      "captured_value": 496,
+      "delta": 311,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "21",
+      "player_id": "11576",
+      "pick_no": 237,
+      "captured_value": 3804,
+      "delta": 3619,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "11630",
+      "pick_no": 238,
+      "captured_value": 1944,
+      "delta": 1759,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "7571",
+      "pick_no": 239,
+      "captured_value": 1844,
+      "delta": 1659,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "4",
+      "player_id": "9754",
+      "pick_no": 240,
+      "captured_value": 3281,
+      "delta": 3096,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "10232",
+      "pick_no": 241,
+      "captured_value": 4613,
+      "delta": 4428,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "20",
+      "player_id": "11650",
+      "pick_no": 242,
+      "captured_value": 1222,
+      "delta": 1037,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "8129",
+      "pick_no": 243,
+      "captured_value": 1209,
+      "delta": 1024,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "32",
+      "player_id": "11575",
+      "pick_no": 244,
+      "captured_value": 1482,
+      "delta": 1297,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "6",
+      "player_id": "9494",
+      "pick_no": 245,
+      "captured_value": 1575,
+      "delta": 1390,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "11597",
+      "pick_no": 246,
+      "captured_value": 1856,
+      "delta": 1671,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "2",
+      "player_id": "5726",
+      "pick_no": 247,
+      "captured_value": 561,
+      "delta": 376,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "25",
+      "player_id": "4381",
+      "pick_no": 248,
+      "captured_value": 887,
+      "delta": 702,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "8323",
+      "pick_no": 250,
+      "captured_value": 282,
+      "delta": 97,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "11665",
+      "pick_no": 251,
+      "captured_value": 623,
+      "delta": 438,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "31",
+      "player_id": "11645",
+      "pick_no": 253,
+      "captured_value": 797,
+      "delta": 612,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "17",
+      "player_id": "10235",
+      "pick_no": 254,
+      "captured_value": 1589,
+      "delta": 1404,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "2197",
+      "pick_no": 256,
+      "captured_value": 807,
+      "delta": 622,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "17",
+      "player_id": "9497",
+      "pick_no": 259,
+      "captured_value": 788,
+      "delta": 603,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "12",
+      "player_id": "4081",
+      "pick_no": 261,
+      "captured_value": 627,
+      "delta": 442,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "11565",
+      "pick_no": 262,
+      "captured_value": 3689,
+      "delta": 3504,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "26",
+      "player_id": "8126",
+      "pick_no": 264,
+      "captured_value": 3515,
+      "delta": 3330,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "2",
+      "player_id": "5870",
+      "pick_no": 266,
+      "captured_value": 2473,
+      "delta": 2288,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "7591",
+      "pick_no": 267,
+      "captured_value": 1851,
+      "delta": 1666,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "6",
+      "player_id": "4118",
+      "pick_no": 268,
+      "captured_value": 382,
+      "delta": 197,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "32",
+      "player_id": "8314",
+      "pick_no": 269,
+      "captured_value": 922,
+      "delta": 737,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "20",
+      "player_id": "11577",
+      "pick_no": 271,
+      "captured_value": 1790,
+      "delta": 1605,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "11629",
+      "pick_no": 275,
+      "captured_value": 1209,
+      "delta": 1024,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "21",
+      "player_id": "5580",
+      "pick_no": 276,
+      "captured_value": 827,
+      "delta": 642,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "6149",
+      "pick_no": 277,
+      "captured_value": 1313,
+      "delta": 1128,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "27",
+      "player_id": "11579",
+      "pick_no": 278,
+      "captured_value": 1474,
+      "delta": 1289,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "8",
+      "player_id": "8476",
+      "pick_no": 279,
+      "captured_value": 585,
+      "delta": 400,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "30",
+      "player_id": "4993",
+      "pick_no": 282,
+      "captured_value": 2424,
+      "delta": 2239,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "8131",
+      "pick_no": 283,
+      "captured_value": 5955,
+      "delta": 5770,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "9225",
+      "pick_no": 285,
+      "captured_value": 2379,
+      "delta": 2194,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "24",
+      "player_id": "5030",
+      "pick_no": 286,
+      "captured_value": 608,
+      "delta": 423,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "11596",
+      "pick_no": 287,
+      "captured_value": 1205,
+      "delta": 1020,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "19",
+      "player_id": "8135",
+      "pick_no": 289,
+      "captured_value": 1785,
+      "delta": 1600,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "11687",
+      "pick_no": 290,
+      "captured_value": 4195,
+      "delta": 4010,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "24",
+      "player_id": "5970",
+      "pick_no": 291,
+      "captured_value": 1071,
+      "delta": 886,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "8117",
+      "pick_no": 292,
+      "captured_value": 1188,
+      "delta": 1003,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "11651",
+      "pick_no": 294,
+      "captured_value": 1236,
+      "delta": 1051,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "30",
+      "player_id": "4943",
+      "pick_no": 295,
+      "captured_value": 5240,
+      "delta": 5055,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "10",
+      "player_id": "5839",
+      "pick_no": 297,
+      "captured_value": 371,
+      "delta": 186,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "5893",
+      "pick_no": 300,
+      "captured_value": 514,
+      "delta": 329,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "4967",
+      "pick_no": 302,
+      "captured_value": 421,
+      "delta": 236,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "7627",
+      "pick_no": 303,
+      "captured_value": 5768,
+      "delta": 5583,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "9",
+      "player_id": "7567",
+      "pick_no": 305,
+      "captured_value": 2724,
+      "delta": 2539,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "6011",
+      "pick_no": 307,
+      "captured_value": 658,
+      "delta": 473,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "32",
+      "player_id": "9511",
+      "pick_no": 308,
+      "captured_value": 2024,
+      "delta": 1839,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "8348",
+      "pick_no": 310,
+      "captured_value": 712,
+      "delta": 527,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "2",
+      "player_id": "10917",
+      "pick_no": 311,
+      "captured_value": 1907,
+      "delta": 1722,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "11570",
+      "pick_no": 315,
+      "captured_value": 1071,
+      "delta": 886,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "3",
+      "player_id": "7049",
+      "pick_no": 319,
+      "captured_value": 1931,
+      "delta": 1746,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "4147",
+      "pick_no": 320,
+      "captured_value": 1584,
+      "delta": 1399,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "3",
+      "player_id": "11557",
+      "pick_no": 322,
+      "captured_value": 2827,
+      "delta": 2642,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "16",
+      "player_id": "9492",
+      "pick_no": 326,
+      "captured_value": 866,
+      "delta": 681,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "11668",
+      "pick_no": 327,
+      "captured_value": 524,
+      "delta": 339,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "26",
+      "player_id": "5133",
+      "pick_no": 328,
+      "captured_value": 962,
+      "delta": 777,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "32",
+      "player_id": "7811",
+      "pick_no": 333,
+      "captured_value": 1622,
+      "delta": 1437,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "3286",
+      "pick_no": 334,
+      "captured_value": 984,
+      "delta": 799,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "4",
+      "player_id": "2078",
+      "pick_no": 337,
+      "captured_value": 900,
+      "delta": 715,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "11636",
+      "pick_no": 338,
+      "captured_value": 725,
+      "delta": 540,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "10225",
+      "pick_no": 341,
+      "captured_value": 663,
+      "delta": 478,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "18",
+      "player_id": "6784",
+      "pick_no": 345,
+      "captured_value": 524,
+      "delta": 339,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "11562",
+      "pick_no": 347,
+      "captured_value": 2067,
+      "delta": 1882,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "6056",
+      "pick_no": 349,
+      "captured_value": 548,
+      "delta": 363,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "7136",
+      "pick_no": 351,
+      "captured_value": 472,
+      "delta": 287,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "19",
+      "player_id": "11662",
+      "pick_no": 352,
+      "captured_value": 345,
+      "delta": 160,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "14",
+      "player_id": "7666",
+      "pick_no": 354,
+      "captured_value": 392,
+      "delta": 207,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "13",
+      "player_id": "5847",
+      "pick_no": 356,
+      "captured_value": 428,
+      "delta": 243,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "4080",
+      "pick_no": 358,
+      "captured_value": 653,
+      "delta": 468,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "30",
+      "player_id": "2306",
+      "pick_no": 359,
+      "captured_value": 1341,
+      "delta": 1156,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "4144",
+      "pick_no": 364,
+      "captured_value": 1142,
+      "delta": 957,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "8142",
+      "pick_no": 367,
+      "captured_value": 4031,
+      "delta": 3846,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "15",
+      "player_id": "6141",
+      "pick_no": 371,
+      "captured_value": 475,
+      "delta": 290,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "6",
+      "player_id": "8162",
+      "pick_no": 373,
+      "captured_value": 1026,
+      "delta": 841,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "11599",
+      "pick_no": 374,
+      "captured_value": 844,
+      "delta": 659,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "2",
+      "player_id": "10213",
+      "pick_no": 375,
+      "captured_value": 2874,
+      "delta": 2689,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "25",
+      "player_id": "3160",
+      "pick_no": 376,
+      "captured_value": 365,
+      "delta": 180,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "26",
+      "player_id": "11727",
+      "pick_no": 377,
+      "captured_value": 688,
+      "delta": 503,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "6900",
+      "pick_no": 378,
+      "captured_value": 575,
+      "delta": 390,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "12",
+      "player_id": "11616",
+      "pick_no": 380,
+      "captured_value": 1128,
+      "delta": 943,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "31",
+      "player_id": "10935",
+      "pick_no": 381,
+      "captured_value": 343,
+      "delta": 158,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "3",
+      "player_id": "5995",
+      "pick_no": 383,
+      "captured_value": 2041,
+      "delta": 1856,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "4098",
+      "pick_no": 384,
+      "captured_value": 1188,
+      "delta": 1003,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "29",
+      "player_id": "9484",
+      "pick_no": 385,
+      "captured_value": 5860,
+      "delta": 5675,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "17",
+      "player_id": "10898",
+      "pick_no": 387,
+      "captured_value": 3660,
+      "delta": 3475,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "28",
+      "player_id": "6799",
+      "pick_no": 391,
+      "captured_value": 539,
+      "delta": 354,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "26",
+      "player_id": "5912",
+      "pick_no": 392,
+      "captured_value": 646,
+      "delta": 461,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "11",
+      "player_id": "3257",
+      "pick_no": 395,
+      "captured_value": 2978,
+      "delta": 2793,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "6",
+      "player_id": "8204",
+      "pick_no": 396,
+      "captured_value": 782,
+      "delta": 597,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "20",
+      "player_id": "6125",
+      "pick_no": 399,
+      "captured_value": 5216,
+      "delta": 5031,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "22",
+      "player_id": "6853",
+      "pick_no": 402,
+      "captured_value": 788,
+      "delta": 603,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "7",
+      "player_id": "11686",
+      "pick_no": 403,
+      "captured_value": 481,
+      "delta": 296,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "23",
+      "player_id": "8396",
+      "pick_no": 405,
+      "captured_value": 646,
+      "delta": 461,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "10",
+      "player_id": "11656",
+      "pick_no": 408,
+      "captured_value": 506,
+      "delta": 321,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "30",
+      "player_id": "5086",
+      "pick_no": 410,
+      "captured_value": 668,
+      "delta": 483,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "5",
+      "player_id": "4999",
+      "pick_no": 411,
+      "captured_value": 406,
+      "delta": 221,
+      "captured_at": "2026-12-05T14:31:36.628Z"
+    },
+    {
+      "season": 2024,
+      "roster_id": "1",
+      "player_id": "11595",
+      "pick_no": 412,
+      "captured_value": 927,
+      "delta": 742,
+      "captured_at": "2026-12-05T14:31:36.628Z"
     }
   ],
   "unattributed_draft_records": [

@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {validateScheduledHighs} from './archive-league-all-time-highs.mjs';
 import {assertAwardsMatchCanonicalRefresh} from './awards-canonical-refresh-parity.mjs';
 import {assertV102AwardPair} from './idp-v102-release-contract.mjs';
+import {assertV103AwardPair} from './idp-v103-release-contract.mjs';
 import {AWARD_RECORDS_PATH,nextAwardRecords,verifiedAwardRecords} from '../netlify/functions/lib/award-records-durable.mjs';
 const token=process.env.GITHUB_TOKEN;
 if(!token||process.env.GITHUB_REF!=='refs/heads/main'||!['schedule','workflow_dispatch','workflow_run'].includes(process.env.GITHUB_EVENT_NAME||''))throw Error('Only trusted main scheduled automation may archive awards');
@@ -9,6 +10,7 @@ const observation=validateScheduledHighs(JSON.parse(readFileSync(process.env.ALL
 const snapshot=JSON.parse(readFileSync(process.env.VALUE_HISTORY_SNAPSHOT_FILE||'.tmp/value-history-scheduled.json','utf8'));
 assertAwardsMatchCanonicalRefresh(observation,snapshot);
 assertV102AwardPair(observation,snapshot,process.env);
+assertV103AwardPair(observation,snapshot,process.env);
 const repository=process.env.GITHUB_REPOSITORY||'dajuns5567/FFL-trade-finder',branch='value-history-data',url='https://api.github.com/repos/'+repository+'/contents/'+AWARD_RECORDS_PATH;
 const headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'Fleeced-Scheduled-Award-Records/1.0'};
 async function read(){

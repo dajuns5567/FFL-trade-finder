@@ -26,7 +26,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --depth=1 origin main
+          git fetch origin main
+          test "$(git rev-parse --is-shallow-repository)" = false
           parent=$(git rev-parse FETCH_HEAD)
           head=$(git rev-parse HEAD)
           # The separately merged importer PR contains only files already in staging.

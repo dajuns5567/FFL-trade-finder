@@ -1,0 +1,24 @@
+name: V103 published production readback (read-only)
+on:
+  push:
+    branches: [audit/idp-v103-production-readback-20261205]
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser without lifecycle hooks
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify live public assets, security and browser value parity
+        run: node scripts/audit-idp-v103-production-readback.mjs

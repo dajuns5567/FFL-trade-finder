@@ -41,7 +41,7 @@ export function assertV102AwardPair(o,s,env){
 // Never append a new scheduled V96/V101 observation after a verified V102 era
 // has begun, even if someone accidentally reselects an old scheduled model.
 export function assertNoV102ScheduledRollback(items,incoming){
- const first=(items||[]).filter(x=>x?.source==='scheduled'&&x.valuation_model===V102_MODEL&&x.valuation_contract===V102_CONTRACT&&Number.isFinite(Date.parse(x.t))).sort((a,b)=>Date.parse(a.t)-Date.parse(b.t))[0];
+ const first=[...(items||[]),...(incoming||[])].filter(x=>x?.source==='scheduled'&&x.valuation_model===V102_MODEL&&x.valuation_contract===V102_CONTRACT&&Number.isFinite(Date.parse(x.t))).sort((a,b)=>Date.parse(a.t)-Date.parse(b.t))[0];
  if(!first)return;
  for(const s of incoming||[]){
   if(s?.source==='scheduled'&&Date.parse(s.t)>=Date.parse(first.t)&&s.valuation_model!==V102_MODEL)

@@ -1,0 +1,47 @@
+name: V102 production asset readback (read-only)
+on:
+  push:
+    branches: [audit/idp-v102-main-build-projection-20261204]
+    paths: ['.github/workflows/idp-v102-production-asset-readback.yml']
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 79f2fe5fde33778bbb56f1549f5ee70262531205
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify deployed release asset bytes and existing headers (GET only)
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const origin='https://animated-dasik-3de74a.netlify.app';
+          const hash=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+          const files={'valuation-idp-v25-perf.js':'83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974','value-history-v276.js':'16d59ea3eed4b0a3707fe2b043a2077550189ef9'};
+          for(const [file,expected] of Object.entries(files)){
+            const r=await fetch(origin+'/'+file,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+            assert.equal(r.status,200,file);
+            const body=Buffer.from(await r.arrayBuffer());
+            assert.equal(hash(body),expected,file+' deployed git blob');
+            assert.deepEqual(body,fs.readFileSync(file));
+            assert.equal(r.headers.get('x-content-type-options'),'nosniff');
+            assert.equal(r.headers.get('x-frame-options'),'DENY');
+            for(const tag of ['noindex','nofollow','noarchive'])assert.ok(r.headers.get('x-robots-tag')?.includes(tag));
+          }
+          const home=await fetch(origin+'/',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+          assert.equal(home.status,200);
+          const html=await home.text();
+          for(const file of Object.keys(files))assert.ok(html.includes(file),'loader missing '+file);
+          assert.equal(home.headers.get('x-content-type-options'),'nosniff');
+          assert.equal(home.headers.get('x-frame-options'),'DENY');
+          assert.ok(home.headers.get('content-security-policy')?.includes("frame-ancestors 'none'"));
+          console.log('V102_PRODUCTION_ASSETS_ACCEPTED '+JSON.stringify({files,loaderVerified:true,securityHeaders:true,requests:3,durableWrites:0}));
+          JS

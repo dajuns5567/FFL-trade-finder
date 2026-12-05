@@ -1,0 +1,87 @@
+name: V103 published-evidence scheduled-path rehearsal
+on:
+  push:
+    branches: [release/idp-yw3-v103-staged-20261205]
+    paths:
+      - '.github/workflows/idp-v103-approved-path-rehearsal.yml'
+      - 'scripts/rehearse-idp-v103-approved-path.mjs'
+permissions:
+  contents: read
+jobs:
+  local-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PUBLIC_SITE_STATIC_ROOT: .public-site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and build audited browser runtime
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/build-public-site.mjs
+      - name: Pin published importer evidence (never substitute local generated data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          ready=0
+          previous=''
+          for attempt in $(seq 1 16); do
+            git fetch --depth=1 origin sleeper-data
+            revision=$(git rev-parse FETCH_HEAD)
+            if [ "$revision" != "$previous" ]; then
+              git show "$revision:data/sleeper/offense-history.json" > "$dir/compact.json"
+              git show "$revision:data/sleeper/manifest.json" > "$dir/manifest.json"
+              if node --input-type=module - "$dir" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const dir=process.argv[2];
+          const c=JSON.parse(fs.readFileSync(dir+'/compact.json','utf8'));
+          const m=JSON.parse(fs.readFileSync(dir+'/manifest.json','utf8'));
+          const e=c.idpProductionEvidence;
+          assert.equal(m.ok,true);
+          assert.equal(c.complete,true);
+          assert.equal(c.generatedAt,m.generatedAt);
+          assert.equal(c.completedWeek,m.currentSeasonCompletedWeek);
+          assert.equal(c.weightPlan.mode,'in-season');
+          assert.equal(e?.sourceBlob,'83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974');
+          assert.equal(e?.sourceModel,'idp-v102-sample-maturity-v101-role-growth-lineage');
+          assert.equal(e?.generatedAt,c.generatedAt);
+          assert.equal(e?.completedWeek,c.completedWeek);
+          assert.equal(e?.season,c.currentSeason);
+          assert.ok(Object.keys(e?.records||{}).length>100);
+          console.log('V103_PUBLISHED_EVIDENCE_READY '+JSON.stringify({records:Object.keys(e.records).length,week:c.completedWeek,generatedAt:c.generatedAt}));
+          JS
+              then
+                ready=1
+                break
+              fi
+              previous="$revision"
+            fi
+            echo "No verified published evidence at $revision (attempt $attempt)"
+            sleep 30
+          done
+          test "$ready" = 1
+          echo "V100_SLEEPER_SOURCE_SHA=$revision" >> "$GITHUB_ENV"
+          echo "Pinned published Sleeper evidence revision $revision"
+      - name: Rehearse the real scheduled collector against published data and current archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin value-history-data
+          archive=$(git rev-parse FETCH_HEAD)
+          root=$(mktemp -d)
+          trap 'rm -rf "$root"' EXIT
+          git show "$archive:value-history/index.json" > "$root/index.json"
+          git show "$archive:value-history/league-awards/all-time-highs.json" > "$root/all-time-highs.json"
+          git show "$archive:value-history/league-awards/period-and-draft-records.json" > "$root/period-and-draft-records.json"
+          echo "Read-only archive revision $archive"
+          node scripts/rehearse-idp-v103-approved-path.mjs "$root"

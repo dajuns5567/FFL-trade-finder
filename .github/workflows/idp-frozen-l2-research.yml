@@ -38,7 +38,7 @@ jobs:
           for f in manifest.json 2026/qualified-weekly-stats.json; do
             git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/ffl-replay/$f"
           done
-          node scripts/build-idp-frozen-l2.mjs /tmp/ffl-replay
+          node scripts/build-idp-frozen-l2-acceptance.mjs /tmp/ffl-replay
           node --check scripts/.idp-frozen-l2.generated.mjs
       - name: Install isolated browser
         run: |

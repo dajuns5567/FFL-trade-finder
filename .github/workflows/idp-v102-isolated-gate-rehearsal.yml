@@ -31,7 +31,7 @@ jobs:
           assert.equal(git('log','-1','--format=%P'),parent);
           assert.equal(git('diff-tree','--no-commit-id','--name-only','-r','HEAD'),'netlify.toml');
           const toml=fs.readFileSync('netlify.toml','utf8');
-          const old=git('show',parent+':netlify.toml');
+          const old=execFileSync('git',['show',parent+':netlify.toml'],{encoding:'utf8'});
           const command=x=>JSON.parse(x.split('\n').find(l=>/^\s*ignore = /.test(l)).trim().slice('ignore = '.length));
           const oldCmd=command(old),newCmd=command(toml);
           const run=(cmd,e)=>spawnSync('bash',['-c',cmd],{env:{...process.env,SITE_ID:'',SITE_NAME:'',CONTEXT:'',BRANCH:'',REVIEW_ID:'',...e},encoding:'utf8'}).status;

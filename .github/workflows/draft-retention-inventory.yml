@@ -1,0 +1,115 @@
+name: Draft observation retention inventory (read-only)
+on:
+  push:
+    branches: [fix/draft-observation-retention-20261205]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify regression tests and scheduled writer syntax
+        run: |
+          node --check scripts/archive-scheduled-award-records.mjs
+          node --test tests/public-release-award-records.test.mjs tests/draft-observation-ledger.test.mjs
+      - name: Inventory all existing readers, writers and tests
+        run: |
+          git grep -n -E 'period-and-draft-records[.]json|mergeDraftRecords|verifiedAwardRecords|AWARD_RECORDS_PATH|unattributed_draft_records' -- ':!package-lock.json'
+      - name: Verify recoverable observations in the immutable archive history
+        run: |
+          set -euo pipefail
+          git fetch origin value-history-data
+          node --input-type=module <<'JS'
+          import {execFileSync} from 'node:child_process';
+          import assert from 'node:assert/strict';
+          const git=(...a)=>execFileSync('git',a,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+          const path='value-history/league-awards/period-and-draft-records.json';
+          const tip=git('rev-parse','FETCH_HEAD');
+          const commits=git('log','--first-parent','--format=%H',tip,'--',path).split('\n').filter(Boolean);
+          const seen=new Map(),byMonth={},sizes=[],unattributed=new Map();
+          const key=x=>[x.season,x.roster_id,x.player_id,x.pick_no,x.captured_value].join('|');
+          const current=JSON.parse(git('show',tip+':'+path));
+          let conflicts=0;
+          for(const commit of commits.reverse()){
+            const raw=git('show',commit+':'+path),j=JSON.parse(raw);
+            assert.equal(j.schema_version,1);
+            assert.equal(j.league_id,current.league_id);
+            assert.equal(j.source,current.source);
+            sizes.push(Buffer.byteLength(raw));
+            for(const x of j.records){
+              const k=key(x);
+              if(seen.has(k)&&JSON.stringify(seen.get(k))!==JSON.stringify(x))conflicts++;
+              if(!seen.has(k))seen.set(k,x);
+            }
+            for(const x of j.unattributed_draft_records||[])unattributed.set([x.season,x.player_id,x.pick_no].join('|'),x);
+          }
+          const keys=new Set(current.records.map(key));
+          for(const x of seen.values()){
+            const m=String(x.captured_at).slice(0,7);byMonth[m]=(byMonth[m]||0)+1;
+          }
+          const missing=[...seen.keys()].filter(k=>!keys.has(k));
+          console.log('DRAFT_RETENTION_INVENTORY '+JSON.stringify({archiveTip:tip,commits:commits.length,currentRecords:current.records.length,uniqueRecoverable:seen.size,missingFromCurrent:missing.length,repeatedKeysWithDifferentEvidence:conflicts,unattributed:unattributed.size,largestFileBytes:Math.max(...sizes),byMonth,durableWrites:0}));
+          JS
+      - name: Rehearse exact production recovery and atomic local Git publication
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {execFileSync} from 'node:child_process';
+          import assert from 'node:assert/strict';
+          import {LEDGER_INDEX,validateLedger,recoverLegacyRevisions,planLedger,assertLegacyProjectionCovered,draftObservationKey} from './scripts/draft-observation-ledger.mjs';
+          const git=(...a)=>execFileSync('git',a,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+          const read=(rev,path)=>execFileSync('git',['show',rev+':'+path],{encoding:'utf8',maxBuffer:32*1024*1024});
+          const path='value-history/league-awards/period-and-draft-records.json';
+          const tip=git('rev-parse','FETCH_HEAD');
+          git('merge-base','--is-ancestor','1d63de2e0beb9933d7cf18587a89fde253dd2b4b',tip);
+          const commits=git('log','--first-parent','--format=%H',tip,'--',path).split('\n').filter(Boolean).reverse();
+          const archives=commits.map(sha=>JSON.parse(read(sha,path)));
+          const current=archives.at(-1);
+          const recovered=recoverLegacyRevisions(archives);
+          assert.ok(recovered.length>=5119);
+          const plan=planLedger({recoveredRows:recovered,observedRows:current.records,capturedAt:current.latest_observation_at});
+          assertLegacyProjectionCovered(plan.rows,current);
+          const rows=validateLedger(plan.index,p=>plan.files.get(p));
+          assert.deepEqual(rows,recovered);
+          const known=new Map(rows.map(r=>[draftObservationKey(r),r]));
+          for(const a of archives)for(const row of a.records){
+            const first=known.get(draftObservationKey(row));
+            assert.ok(first);
+            assert.ok(Date.parse(first.captured_at)<=Date.parse(row.captured_at));
+            if(first.captured_at===row.captured_at)assert.deepEqual(first,row);
+          }
+          // Create an isolated local index and commit object, not a branch update.
+          // Simulate the atomic Git Trees API operation using the identical files.
+          import {mkdtempSync,rmSync} from 'node:fs';
+          import {tmpdir} from 'node:os';
+          import {join} from 'node:path';
+          const dir=mkdtempSync(join(tmpdir(),'draft-ledger-audit-'));
+          try{
+            const env={...process.env,GIT_INDEX_FILE:join(dir,'index'),GIT_AUTHOR_NAME:'Read-only rehearsal',GIT_AUTHOR_EMAIL:'audit@example.invalid',GIT_COMMITTER_NAME:'Read-only rehearsal',GIT_COMMITTER_EMAIL:'audit@example.invalid'};
+            const local=(args,input)=>execFileSync('git',args,{env,input,encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+            local(['read-tree',tip]);
+            for(const [p,raw] of plan.files){
+              const sha=local(['hash-object','-w','--stdin'],raw);
+              local(['update-index','--add','--cacheinfo','100644,'+sha+','+p]);
+            }
+            const tree=local(['write-tree']);
+            const candidate=local(['commit-tree',tree,'-p',tip], 'Local retention rehearsal\n');
+            assert.deepEqual(JSON.parse(read(candidate,path)),current);
+            const savedIndex=JSON.parse(read(candidate,LEDGER_INDEX));
+            const saved=validateLedger(savedIndex,p=>read(candidate,p));
+            assert.deepEqual(saved,recovered);
+            const diff=git('diff','--name-only',tip,candidate).split('\n');
+            assert.deepEqual(diff.sort(),[...plan.files.keys()].sort());
+            const repeat=planLedger({index:savedIndex,existingRows:saved,observedRows:current.records,capturedAt:current.latest_observation_at});
+            assert.equal(repeat.files.size,0);
+            console.log('DRAFT_RETENTION_REHEARSAL '+JSON.stringify({tip,revisions:archives.length,recovered:saved.length,missingRestored:saved.length-current.records.length,shards:savedIndex.shards.length,projectionUnchanged:true,repeatNoOp:true,onlyLedgerFilesChanged:true,durableWrites:0}));
+          }finally{rmSync(dir,{recursive:true,force:true})}
+          JS

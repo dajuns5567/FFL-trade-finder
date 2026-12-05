@@ -36,3 +36,13 @@ test('completed source picks with missing roster ownership remain audit-only and
   assert.throws(()=>nextAwardRecords(null,{...fixture,draft_records:[...fixture.draft_records,{...missing[0],...patch}]}),/Invalid scheduled draft record/);
  }
 });
+
+test('permanent draft ledger can exceed 5000 without expanding the legacy public payload',()=>{
+ const old=Array.from({length:5119},(_,i)=>({...fixture.draft_records[0],captured_value:i+1,captured_at:new Date(Date.UTC(2026,10,25,12,0,i)).toISOString()}));
+ const next=nextAwardRecords({...nextAwardRecords(null,fixture),records:old},{...fixture,captured_at:'2026-11-26T00:00:00Z',draft_records:[{...fixture.draft_records[0],captured_value:9000}]},{retainAllDraftRecords:true});
+ assert.equal(next.records.length,5120);
+ assert.deepEqual(next.records.slice(0,5119),old);
+ assert.equal(mergeDraftRecords([],next.records).length,5000);
+ const repeated=mergeDraftRecords(next.records,[{...old[0],captured_at:'2026-11-27T00:00:00Z'}],{retainAll:true});
+ assert.deepEqual(repeated,next.records);
+});

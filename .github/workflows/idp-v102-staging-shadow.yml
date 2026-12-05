@@ -6,6 +6,11 @@ on:
       - 'valuation-idp-v25-perf.js'
       - 'value-history-v276.js'
       - 'scripts/build-idp-v102-shadow.mjs'
+      - 'scripts/rehearse-idp-v102-migration.mjs'
+      - 'scripts/idp-v102-release-contract.mjs'
+      - 'scripts/value-history-headless-refresh.mjs'
+      - 'scripts/archive-value-history.mjs'
+      - 'scripts/archive-league-all-time-highs.mjs'
       - '.github/workflows/idp-v102-staging-shadow.yml'
 permissions:
   contents: read
@@ -58,6 +63,15 @@ jobs:
           assert.throws(()=>validateScheduledHighs(high),/AWARD_ARCHIVE_INCOMPLETE/);
           console.log('V102_SHADOW_ACCEPTED '+JSON.stringify({players:snap.rows.length,picks:snap.picks.length,teams:snap.teams.length,sources:snap.provenance.consensus_sources,model:snap.valuation_model,canonicalParity:snap.provenance.canonical_parity,awardObservations:high.observations.length,durableAwardGuard:'rejected unapproved V102'}));
           JS
+      - name: Rehearse first V102 migration against pinned real V101 archive without writes
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin d9e4dac588d29eb1a1dcadc55f394f57d7c027f3
+          mkdir -p /tmp/ffl-v102-prior
+          git show FETCH_HEAD:value-history/index.json > /tmp/ffl-v102-prior/index.json
+          git show FETCH_HEAD:value-history/league-awards/all-time-highs.json > /tmp/ffl-v102-prior/all-time-highs.json
+          git show FETCH_HEAD:value-history/league-awards/period-and-draft-records.json > /tmp/ffl-v102-prior/period-and-draft-records.json
+          node scripts/rehearse-idp-v102-migration.mjs /tmp/ffl-v102-prior
       - uses: actions/upload-artifact@v4
         with:
           name: v102-readonly-shadow

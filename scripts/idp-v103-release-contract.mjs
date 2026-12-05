@@ -20,8 +20,8 @@ export function assertV103Runtime(env,source,commit){
 // but the durable collector must not silently mix raw and smoothed eras.
 export function validV103EvidenceHealth(h){
  if(!h||h.schema!==1||h.sourceModel!==V102_MODEL||h.sourceBlob!=='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974'||!Number.isInteger(h.season)||!Number.isInteger(h.completedWeek)||h.completedWeek<0||h.completedWeek>18||!Number.isFinite(Date.parse(h.generatedAt)))return false;
- if(h.mode==='in-season')return h.completedWeek>=1&&h.identityVerified===true&&Number.isInteger(h.eligible)&&h.eligible>100&&h.applied===h.eligible&&h.rawParityFailures===0&&h.missingEvidence===0;
- return ['preseason-offseason','postseason-offseason'].includes(h.mode)&&h.eligible===0&&h.applied===0&&h.rawParityFailures===0&&h.missingEvidence===0;
+ if(h.mode==='in-season')return h.completedWeek>=1&&h.identityVerified===true&&[h.eligible,h.applied,h.noPrior].every(n=>Number.isInteger(n)&&n>=0)&&h.applied+h.noPrior===h.eligible&&h.rawParityFailures===0&&h.missingEvidence===0&&h.invalidPrior===0;
+ return ['preseason-offseason','postseason-offseason'].includes(h.mode)&&h.identityVerified===true&&h.eligible===0&&h.applied===0&&h.noPrior===0&&h.rawParityFailures===0&&h.missingEvidence===0&&h.invalidPrior===0;
 }
 export function validV103Snapshot(s){
  if(s?.valuation_model!==V103_MODEL||s?.valuation_contract!==V103_CONTRACT||s?.provenance?.model_blob_sha!==V103_BLOB||!validV103EvidenceHealth(s?.provenance?.idp_smoothing_evidence))return false;

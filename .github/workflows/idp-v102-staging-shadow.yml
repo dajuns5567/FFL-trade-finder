@@ -1,0 +1,64 @@
+name: V102 staged identity and full-consumer shadow rehearsal
+on:
+  push:
+    branches: [release/idp-v102-small-sample-staging-20261204]
+    paths:
+      - 'valuation-idp-v25-perf.js'
+      - 'value-history-v276.js'
+      - 'scripts/build-idp-v102-shadow.mjs'
+      - '.github/workflows/idp-v102-staging-shadow.yml'
+permissions:
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VALUE_HISTORY_CANDIDATE_MODEL: idp-v102-sample-maturity-v101-role-growth-lineage
+      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+      V100_SLEEPER_SOURCE_SHA: 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+      VALUE_HISTORY_SNAPSHOT_FILE: /tmp/ffl-v102/snapshot.json
+      ALL_TIME_HIGHS_SCHEDULED_FILE: /tmp/ffl-v102/highs.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact frozen source and unmodified durable guards
+        run: |
+          mkdir -p /tmp/ffl-v102
+          node --check valuation-idp-v25-perf.js
+          node --check value-history-v276.js
+          node scripts/build-idp-v102-shadow.mjs
+          node --check scripts/.idp-v102-shadow.generated.mjs
+      - name: Install isolated browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Actual staged browser runtime and canonical consumer capture
+        run: node scripts/.idp-v102-shadow.generated.mjs
+      - name: Verify distinct candidate identity and durable award rejection
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {validateScheduledHighs} from './scripts/archive-league-all-time-highs.mjs';
+          const snap=JSON.parse(fs.readFileSync(process.env.VALUE_HISTORY_SNAPSHOT_FILE,'utf8'));
+          assert.equal(snap.valuation_model,'idp-v102-sample-maturity-v101-role-growth-lineage');
+          assert.equal(snap.valuation_contract,'precision-idp-runtime-v102-candidate-readonly-20261204');
+          assert.equal(snap.provenance.candidate_read_only,true);
+          assert.equal(snap.provenance.canonical_parity,'exact');
+          assert.ok(snap.provenance.consensus_sources>=7);
+          assert.ok(snap.rows.length>=700);
+          const high=JSON.parse(fs.readFileSync(process.env.ALL_TIME_HIGHS_SCHEDULED_FILE,'utf8'));
+          assert.equal(high.model_used,snap.valuation_model);
+          assert.equal(high.canonical_fingerprint,snap.fingerprint);
+          assert.equal(high.source_commit,snap.provenance.git_commit);
+          assert.throws(()=>validateScheduledHighs(high),/AWARD_ARCHIVE_INCOMPLETE/);
+          console.log('V102_SHADOW_ACCEPTED '+JSON.stringify({players:snap.rows.length,picks:snap.picks.length,teams:snap.teams.length,sources:snap.provenance.consensus_sources,model:snap.valuation_model,canonicalParity:snap.provenance.canonical_parity,awardObservations:high.observations.length,durableAwardGuard:'rejected unapproved V102'}));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v102-readonly-shadow
+          path: /tmp/ffl-v102/

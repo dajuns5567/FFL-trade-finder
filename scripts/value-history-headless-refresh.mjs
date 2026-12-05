@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { createHash } from 'node:crypto';
+import {V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime} from './idp-v102-release-contract.mjs';
 import siteV29 from '../netlify/functions/site-v29.mjs';
 import updateHandler from '../netlify/functions/update.mjs';
 import {retryScheduledConsensus} from './scheduled-consensus-retry.mjs';
@@ -24,7 +25,7 @@ const V101_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage';
 // never write candidate values to the existing V96 history.
 const candidateModel=String(process.env.VALUE_HISTORY_CANDIDATE_MODEL||'').trim();
 if(candidateModel&&(
-  candidateModel!==V101_MODEL||
+  (candidateModel!==V101_MODEL&&candidateModel!==V102_MODEL)||
   process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1'||
   process.env.GITHUB_EVENT_NAME==='schedule'
 ))throw Error('Refuse unapproved or potentially durable Value History candidate model');
@@ -38,8 +39,10 @@ const approvedScheduledModel=requestedScheduledModel===V101_MODEL&&
   process.env.VALUE_HISTORY_V101_APPROVED==='1'&&
   process.env.GITHUB_REF==='refs/heads/main'&&
   ['schedule','workflow_run','workflow_dispatch'].includes(String(process.env.GITHUB_EVENT_NAME||''));
-if(![V96_MODEL,V101_MODEL].includes(requestedScheduledModel)||
-   requestedScheduledModel===V101_MODEL&&!approvedScheduledModel)
+const approvedV102=v102Approved(process.env);
+if(![V96_MODEL,V101_MODEL,V102_MODEL].includes(requestedScheduledModel)||
+   requestedScheduledModel===V101_MODEL&&!approvedScheduledModel||
+   requestedScheduledModel===V102_MODEL&&!approvedV102)
   throw new Error('VALUE_HISTORY_PROMOTION_GUARD: unapproved scheduled model selection');
 if(approvedScheduledModel){
  const source=readFileSync(join(process.cwd(),'valuation-idp-v25-perf.js'));
@@ -49,13 +52,21 @@ if(approvedScheduledModel){
  if(!/^[a-f0-9]{40}$/.test(String(sourceCommit||'')))
   throw new Error('VALUE_HISTORY_PROMOTION_GUARD: no verifiable source revision');
 }
+if(approvedV102)assertV102Runtime(process.env,readFileSync(join(process.cwd(),'valuation-idp-v25-perf.js')),sourceCommit);
+if(candidateModel===V102_MODEL){
+ const bytes=readFileSync(join(process.cwd(),'valuation-idp-v25-perf.js'));
+ const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ if(blob!==V102_BLOB||process.env.GITHUB_REF==='refs/heads/main'||approvedV102)
+  throw Error('VALUE_HISTORY_PROMOTION_GUARD: invalid V102 shadow source or event');
+}
 const acceptedValuationModel=value=>{
  const model=String(value||'').trim();
  if(candidateModel)return model===candidateModel?candidateModel:null;
+ if(approvedV102)return model===V102_MODEL?V102_MODEL:null;
  if(approvedScheduledModel)return model===V101_MODEL?V101_MODEL:null;
  return model===V96_MODEL?V96_MODEL:null;
 };
-const scheduledContract=approvedScheduledModel?V101_SCHEDULED_CONTRACT:SCHEDULED_VALUATION_CONTRACT;
+const scheduledContract=approvedV102?V102_CONTRACT:candidateModel===V102_MODEL?'precision-idp-runtime-v102-candidate-readonly-20261204':approvedScheduledModel?V101_SCHEDULED_CONTRACT:SCHEDULED_VALUATION_CONTRACT;
 const league='1316867686394769408';
 
 function fingerprint(rows,picks=[],teams=[]){
@@ -490,7 +501,7 @@ try{
   }
 
   const t=new Date().toISOString(),fp=fingerprint(captured.rows,captured.picks,captured.teams);
-  const snap={version:5,league,t,fingerprint:fp,source:'scheduled',valuation_contract:scheduledContract,valuation_model:valuationModel,provenance:{git_commit:sourceCommit,modeled_version:captured.modeledVersion,consensus_sources:Number(readiness.consensusMarker?.successful)||0,source_manifest:captured.sourceManifest,canonical_parity:'exact',candidate_read_only:candidateModel?true:undefined,model_blob_sha:approvedScheduledModel?V101_APPROVED_MODEL_BLOB:undefined},rows:captured.rows,picks:captured.picks,teams:captured.teams};
+  const snap={version:5,league,t,fingerprint:fp,source:'scheduled',valuation_contract:scheduledContract,valuation_model:valuationModel,provenance:{git_commit:sourceCommit,modeled_version:captured.modeledVersion,consensus_sources:Number(readiness.consensusMarker?.successful)||0,source_manifest:captured.sourceManifest,canonical_parity:'exact',candidate_read_only:candidateModel?true:undefined,model_blob_sha:approvedV102?V102_BLOB:approvedScheduledModel?V101_APPROVED_MODEL_BLOB:undefined},rows:captured.rows,picks:captured.picks,teams:captured.teams};
   mkdirSync(join(process.cwd(),'.tmp'),{recursive:true});
   writeFileSync(snapshotFile,JSON.stringify(snap,null,2)+'\n');
   // Separate award observation: failures must not fabricate highs or roll

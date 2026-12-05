@@ -31,7 +31,7 @@ let alt=replace(baseline,'function historyMetrics25(a,id)','function candidateMe
 // broaden the evidence ramp only for independently corroborated participation.
 // All thresholds experimental; no named-player adjustment and no new prices.
 alt=replace(alt,'const snapGain=priorRate>0?nowRate/priorRate-1:0;',`const rawSnapGain=priorRate>0?nowRate/priorRate-1:0;
-  const priorTeam=Number(was.tm_def_snp),verified=state.auditEvidence?.[id]?.priorVerified===true;
+  const priorTeam=Number(state.auditEvidence?.[id]?.priorTeamSnaps),verified=state.auditEvidence?.[id]?.priorVerified===true;
   const priorShare=priorTeam>=past&&past>0?past/priorTeam:0;
   const snapGain=verified&&priorShare>0?(snaps/team)/priorShare-1:rawSnapGain;`);
 alt=replace(alt,'const scoringEvidence=clamp25(0,(ppgGain-3)/2,1);',`const scoringEvidence=clamp25(0,(ppgGain-3)/(state.variant==='Q2'&&verified&&snapGain>=.30?1:2),1);`);
@@ -46,8 +46,12 @@ const priorVerified={};
 for(const id of ids){
  const a=priorRebuilt[id],b=history[2025]?.[id];
  if(!a||!b)continue;
- const k=['gp','def_snp','tm_def_snp'];
- priorVerified[id]=k.every(key=>Number.isFinite(Number(a[key]))&&Number(a[key])===Number(b[key]))&&Number(b.def_snp)>0&&Number(b.tm_def_snp)>=Number(b.def_snp);
+ const k=['gp','def_snp'];
+ // Compact prior-year scoring rows omit team snaps. Require exact games and
+ // player-snap parity with the reconstructed archive, plus valid team-snap
+ // evidence for every weekly row contributing positive defensive snaps.
+ const evidence=Object.values(oldWeekly).flatMap(w=>rows(w).filter(([key])=>String(key)===id).map(([,row])=>row)).filter(row=>Number(row.def_snp)>0);
+ priorVerified[id]=k.every(key=>Number.isFinite(Number(a[key]))&&Number(a[key])===Number(b[key]))&&Number(b.def_snp)>0&&Number(a.tm_def_snp)>=Number(b.def_snp)&&evidence.length>0&&evidence.every(row=>Number.isFinite(Number(row.tm_def_snp))&&Number(row.tm_def_snp)>=Number(row.def_snp));
 }
 const recent={},previousSupports={},prefix={},track={},names=id=>players[id]?.full_name||[players[id]?.first_name,players[id]?.last_name].filter(Boolean).join(' ');
 const variants=['V102','Q1','Q2'];
@@ -74,7 +78,7 @@ for(let week=1;week<=last;week++){
    if(!rs.samples.some(x=>x.currentSeason)||!rs.historicalSeasons)continue;
    const a=qualify(id,rs);
    const v=context.historyMetrics25(a,id);
-   context.state.auditEvidence[id]={priorVerified:priorVerified[id]===true&&rs.samples.filter(x=>!x.currentSeason&&Number(x.games)>=8).sort((a,b)=>b.season-a.season)[0]?.season===2025,recent:(recent[id]||[]).slice(-3)};
+   context.state.auditEvidence[id]={priorVerified:priorVerified[id]===true&&rs.samples.filter(x=>!x.currentSeason&&Number(x.games)>=8).sort((a,b)=>b.season-a.season)[0]?.season===2025,priorTeamSnaps:priorVerified[id]===true?Number(priorRebuilt[id].tm_def_snp):null,recent:(recent[id]||[]).slice(-3)};
    const currentSample=rs.samples.find(x=>x.currentSeason);
    const metric=m=>({ppg:m.ppg,support:m.verifiedRoleGrowthSupport,weight:m.currentSeasonWeight});
    const metrics={V102:metric(v)};
@@ -92,7 +96,7 @@ for(let week=1;week<=last;week++){
    const priorOK=prevSample?.season===2025&&priorVerified[id]===true;
    // Only verified most-recent 2025 rows may enable the alternate measure.
    // Override candidate evidence for players whose chosen prior is earlier.
-   const exposure={priorVerified:priorOK,priorSeason:prevSample?.season??null,priorGames:prevSample?.games??null,priorPpg:prevSample?.ppg??null,priorSnaps:Number(was?.def_snp??0),priorTeamSnaps:Number(was?.tm_def_snp??0),currentSnaps:Number(now?.def_snp??0),currentTeamSnaps:Number(now?.tm_def_snp??0),rawSnapGain:was&&prevSample?(Number(now.def_snp)/currentSample.games)/(Number(was.def_snp)/prevSample.games)-1:null,shareGain:priorOK?(Number(now.def_snp)/Number(now.tm_def_snp))/(Number(was.def_snp)/Number(was.tm_def_snp))-1:null};
+   const exposure={priorVerified:priorOK,priorSeason:prevSample?.season??null,priorGames:prevSample?.games??null,priorPpg:prevSample?.ppg??null,priorSnaps:Number(was?.def_snp??0),priorTeamSnaps:priorOK?Number(priorRebuilt[id].tm_def_snp):null,currentSnaps:Number(now?.def_snp??0),currentTeamSnaps:Number(now?.tm_def_snp??0),rawSnapGain:was&&prevSample?(Number(now.def_snp)/currentSample.games)/(Number(was.def_snp)/prevSample.games)-1:null,shareGain:priorOK?(Number(now.def_snp)/Number(now.tm_def_snp))/(Number(was.def_snp)/Number(priorRebuilt[id].tm_def_snp))-1:null};
    series.push({week,games:currentSample.games,actual:currentSample.ppg,exposure,recent:context.state.auditEvidence[id].recent,metrics});
    if(week===last)for(const variant of ['Q1','Q2'])levelChanges[variant].push({id,name:names(id),delta:metrics[variant].ppg-metrics.V102.ppg,base:metrics.V102.ppg,candidate:metrics[variant].ppg});
 

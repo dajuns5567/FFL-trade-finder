@@ -15,6 +15,7 @@ on:
       - 'tests/idp-v102-release-contract.test.mjs'
       - 'tests/value-history-v107-scheduled-promotion.test.mjs'
       - 'tests/idp-v101-role-growth-scoring.test.mjs'
+      - 'tests/value-history-model-era-v90.test.mjs'
       - '.github/workflows/idp-v102-migration-validation.yml'
 permissions:
   contents: read

@@ -1,0 +1,37 @@
+name: IDP V102 robust established evidence S (research)
+on:
+  push:
+    branches: [audit/idp-v101-maintained-role-20261204]
+    paths: ['scripts/replay-idp-robust-established-s.mjs', '.github/workflows/idp-robust-established-s.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Replay pinned finalized archive against exact live V102 scorer
+        run: |
+          set -euo pipefail
+          test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
+          git fetch --depth=1 origin 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+          mkdir -p /tmp/idp-s/2026
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/idp-s/$f"
+          done
+          node scripts/replay-idp-robust-established-s.mjs /tmp/idp-s > /tmp/idp-s-report.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const r=JSON.parse(fs.readFileSync('/tmp/idp-s-report.json','utf8'));
+          console.log('S_SCREEN '+JSON.stringify({verifiedCurrentIdps:r.verifiedCurrentIdps,transitions:r.transitions,summaries:r.summaries,levelChanges:r.levelChanges,controls:r.controls.map(x=>({name:x.name,series:x.series.filter(w=>w.week>=10)}))}));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idp-robust-established-s
+          path: /tmp/idp-s-report.json

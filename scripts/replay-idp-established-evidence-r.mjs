@@ -76,8 +76,8 @@ for(let week=1;week<=last;week++){
    if(!rs.samples.some(x=>x.currentSeason)||!rs.historicalSeasons)continue;
    const a=qualify(id,rs);
    const v=context.historyMetrics25(a,id);
-   const last=track[id]?.at(-1);
-   const advanced=!last||rs.samples.find(x=>x.currentSeason).games>last.games;
+   const lastObservation=track[id]?.at(-1);
+   const advanced=!lastObservation||rs.samples.find(x=>x.currentSeason).games>lastObservation.games;
    const past=(previousSupports[id]||[]);
    // A bye or nonqualifying week must not shift the evidence window.
    context.state.auditEvidence[id]={previous:(advanced?past:past.slice(0,-1)).slice(-3),recent:(recent[id]||[]).slice(-3)};
@@ -109,5 +109,8 @@ for(const id of ids){
 assert.equal(discrepancies.length,0,'archive reconstruction mismatch');
 const controls=Object.entries(track).filter(([id])=>/Dallas Turner|Greg Rousseau|Jacob Parrish|Chop Robinson|Elijah Ponder|Deonte Banks|Amani Hooker|Devin Lloyd/i.test(names(id))).map(([id,series])=>({id,name:names(id),series:series.filter(x=>x.week>=8)}));
 const summaries=Object.fromEntries(variants.map(k=>[k,{losses:Object.fromEntries([1,2,3,4].map(t=>[t,all.filter(x=>x.delta[k]<=-t).length])),gains:Object.fromEntries([1,2,3,4].map(t=>[t,all.filter(x=>x.delta[k]>=t).length])),worst:all.slice().sort((a,b)=>a.delta[k]-b.delta[k]).slice(0,5).map(x=>({id:x.id,name:x.name,week:x.week,delta:x.delta[k]}))}]));
+assert.ok(levelChanges.R1.length>0&&levelChanges.R2.length===levelChanges.R1.length,'final-week cohort missing');
 const report={type:'causal established-role evidence averaging R research, weighted PPG only',snapshot:manifest.generatedAt,verifiedCurrentIdps:ids.length,comparableIdps:Object.keys(track).length,transitions:all.length,summaries,controls,levelChanges:Object.fromEntries(Object.entries(levelChanges).map(([k,v])=>[k,{changed:v.filter(x=>Math.abs(x.delta)>1e-7).length,largest:v.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,12)}]))};
+// Export only historical evidence already available at each player's game count.
+if(process.argv[3])fs.writeFileSync(process.argv[3],JSON.stringify(Object.fromEntries(Object.entries(track).map(([id,series])=>[id,Object.fromEntries(series.map(x=>[x.games,{previous:x.exposure.priorSupport,recent:x.recent}]))]))));
 console.log(JSON.stringify(report,null,2));

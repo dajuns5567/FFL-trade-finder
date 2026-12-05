@@ -14,7 +14,5 @@ assert.notEqual(process.env.GITHUB_EVENT_NAME,'schedule');
 assert.notEqual(process.env.GITHUB_REF,'refs/heads/main');
 let code=fs.readFileSync(file('./value-history-headless-refresh.mjs'),'utf8');
 const one=(a,b)=>{assert.equal(code.split(a).length,2,a);code=code.replace(a,b)};
-one('candidateModel!==V101_MODEL',"candidateModel!=='idp-v102-sample-maturity-v101-role-growth-lineage'");
 one("if(req.method!=='POST')return historyReadStub(url);","if(req.method!=='POST')return historyReadStub(url);\n  return json({ok:false,error:'V102 shadow: history writes disabled'},403);");
-one('const scheduledContract=approvedScheduledModel?V101_SCHEDULED_CONTRACT:SCHEDULED_VALUATION_CONTRACT;', "const scheduledContract='precision-idp-runtime-v102-candidate-readonly-20261204';");
 fs.writeFileSync(file('./.idp-v102-shadow.generated.mjs'),code);

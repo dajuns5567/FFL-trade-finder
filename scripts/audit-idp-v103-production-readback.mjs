@@ -131,4 +131,51 @@ try{
  assert.deepEqual(errors,[]);
  const turner=await page.evaluate(()=>{const row=window.valueHistoryV331.currentRows().find(r=>/dallas turner/i.test(window.playerName?.(String(r.id))||''));return row?{id:row.id,value:row.value,overall:row.overall,posRank:row.posRank}:null});
  console.log('V103_PUBLIC_READBACK '+JSON.stringify({assetHashes:expected,players:second.rows.length,picks:second.picks.length,teams:second.teams.length,sources:second.sourceManifest.length,model:second.valuationModel,evidence:second.idpSmoothingEvidence,consumerParity:'exact',browserErrors:errors.length,blockedWrites:blocked,turner}));
+
+ // Verify the production read APIs consume the SAME durable V103 snapshot.
+ const archive=await (await fetch('https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/value-history-data/value-history/index.json',{cache:'no-store'})).json();
+ const expectedEntry=archive.items.at(-1);
+ assert.equal(expectedEntry.valuation_model,V103_MODEL);
+ const snap=await (await fetch('https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/value-history-data/'+expectedEntry.path,{cache:'no-store'})).json();
+ assert.equal(snap.fingerprint,expectedEntry.fingerprint);
+ async function getHistory(query){
+  const u=new URL('/.netlify/functions/value-history',origin);
+  for(const [k,v] of Object.entries(query))u.searchParams.set(k,v);
+  u.searchParams.set('readonly_preview','1');
+  u.searchParams.set('audit',String(Date.now()));
+  const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(90000)});
+  assert.equal(r.status,200,u.pathname+' '+JSON.stringify(query));
+  return r.json();
+ }
+ const [health,player,market,insights]=await Promise.all([
+  getHistory({health:'1'}),getHistory({player_id:'11667'}),getHistory({market:'1'}),getHistory({market_insights:'1'})
+ ]);
+ const m=market.market,p=player.points.find(x=>x.t===snap.t),record=snap.rows.find(x=>String(x.id)==='11667');
+ assert.ok(health.components.githubArchive.reachable);
+ assert.ok(Date.parse(health.components.githubArchive.latest)>=Date.parse(snap.t));
+ assert.equal(p?.value,record.value);
+ assert.equal(p?.valuation_model,V103_MODEL);
+ assert.equal(m.valuation_model,V103_MODEL);
+ assert.ok(Date.parse(m.latest)>=Date.parse(snap.t));
+ const byId=new Map(m.marketRows.map(x=>[String(x.id),x]));
+ if(m.latest===snap.t)for(const row of snap.rows){
+  assert.equal(byId.get(String(row.id))?.value,row.value,'market row '+row.id);
+ }
+ assert.equal(insights.valuation_model,V103_MODEL);
+ assert.ok(Date.parse(insights.through)>=Date.parse(snap.t));
+ assert.equal(m.periods['7D'].movement_basis,'same-model-segment-sum');
+ const teamChecks=[];
+ // Read sequential batches to keep production load bounded.
+ for(let i=0;i<snap.teams.length;i+=4){
+  const batch=await Promise.all(snap.teams.slice(i,i+4).map(async row=>{
+   const h=await getHistory({team_net:'1',team_id:String(row.id)});
+   const point=h.points.find(x=>x.t===snap.t);
+   assert.equal(point?.value,row.value,'team '+row.id);
+   assert.equal(point?.valuation_model,V103_MODEL);
+   return String(row.id);
+  }));
+  teamChecks.push(...batch);
+ }
+ console.log('V103_HISTORY_PUBLIC_READBACK '+JSON.stringify({snapshot:snap.t,fingerprint:snap.fingerprint,archiveCount:archive.items.length,healthArchiveLatest:health.components.githubArchive.latest,turnerHistory:p,marketLatest:m.latest,marketRows:m.marketRows.length,marketModel:m.valuation_model,marketInsightsThrough:insights.through,teamHistoriesVerified:teamChecks.length,marketMovementBasis:m.periods['7D'].movement_basis}));
+
 }finally{await browser.close()}

@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/idp-v103-release-contract.mjs'
       - 'scripts/build-idp-v103-shadow.mjs'
+      - 'scripts/rehearse-idp-v103-migration.mjs'
       - 'scripts/value-history-headless-refresh.mjs'
       - 'scripts/archive-value-history.mjs'
       - 'scripts/archive-league-all-time-highs.mjs'
@@ -77,6 +78,15 @@ jobs:
           assert.throws(()=>validateScheduledHighs(high),/AWARD_ARCHIVE_INCOMPLETE/);
           console.log('V103_SHADOW_ACCEPTED '+JSON.stringify({players:snap.rows.length,picks:snap.picks.length,teams:snap.teams.length,sources:snap.provenance.consensus_sources,model:snap.valuation_model,evidence:snap.provenance.idp_smoothing_evidence,canonicalParity:snap.provenance.canonical_parity,awardObservations:high.observations.length,durableWrites:0}));
           JS
+      - name: Rehearse migration against immutable V102 production archive
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 3e8cd8aa9e7067da4ab202ab6c05bbe1378b6c90
+          mkdir -p /tmp/ffl-v103-prior
+          git show FETCH_HEAD:value-history/index.json > /tmp/ffl-v103-prior/index.json
+          git show FETCH_HEAD:value-history/league-awards/all-time-highs.json > /tmp/ffl-v103-prior/all-time-highs.json
+          git show FETCH_HEAD:value-history/league-awards/period-and-draft-records.json > /tmp/ffl-v103-prior/period-and-draft-records.json
+          node scripts/rehearse-idp-v103-migration.mjs /tmp/ffl-v103-prior
       - uses: actions/upload-artifact@v4
         if: always()
         with:

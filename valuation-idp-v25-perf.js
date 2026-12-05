@@ -83,7 +83,29 @@ function historyMetrics25(a,id){
   const sustainedRoleShare=Math.min(.70,v75CurrentShare+.15*support);
   return baseShare+(sustainedRoleShare-baseShare)*support;
  })();
- const legacyPpg=samples.reduce((total,row)=>total+Number(row.ppg||0)*Number(row.assignedWeight||0),0)/coverage;
+ const originalLegacyPpg=samples.reduce((total,row)=>total+Number(row.ppg||0)*Number(row.assignedWeight||0),0)/coverage;
+ const small=!!current&&historicalWeight>0&&currentGames<8;
+ const fade=small?clamp25(0,(8-currentGames)/4,1):0;
+ let legacyPpg=originalLegacyPpg;
+ if(small){
+  const assignedShare=Number(current.assignedWeight||0)/coverage;
+  const boundedShare=Math.min(assignedShare,v75CurrentShare);
+  const adjustedShare=assignedShare+(boundedShare-assignedShare)*fade;
+  const historicalPpg=samples.filter(s=>s!==current).reduce((sum,s)=>sum+Number(s.ppg||0)*Number(s.assignedWeight||0),0)/historicalWeight;
+  legacyPpg=adjustedShare*Number(current.ppg||0)+(1-adjustedShare)*historicalPpg;
+ }
+ let evidenceConfidence=clamp25(0,Number(a.confidence||0),1);
+ // No-game veteran confidence uses the original preseason historical
+ // weights for actual qualifying historical years, not the shrunken in-season bucket.
+ if(state.sleeperHistory?.weightPlan?.mode==='in-season'&&samples.some(s=>!s.currentSeason&&Number(s.games)>=8)){
+  const historical=samples.filter(s=>!s.currentSeason&&Number(s.games)>=8);
+  const y=Number(state.sleeperHistory?.currentSeason);
+  const histCoverage=historical.reduce((sum,s)=>sum+({1:.60,2:.30,3:.10}[y-Number(s.season)]||0),0);
+  const n=historical.length,hc=n>=3?1:n===2?.74:n===1?.42:.20;
+  const anchor=clamp25(.08,clamp25(.20,histCoverage,1)*(.66+.34*hc),1);
+  const maturity=clamp25(0,currentGames/8,1);
+  evidenceConfidence=anchor+(Math.max(anchor,evidenceConfidence)-anchor)*maturity;
+ }
  let ppg=0,tackles=0,spikes=0;
  for(const s of samples){
   const base=Number(s.assignedWeight||0);
@@ -103,7 +125,7 @@ function historyMetrics25(a,id){
  // not a projection of future production or a player-specific exception.
  const supportedBreakoutGuard=1.5+3*verifiedRoleGrowthSupport;
  const weightedPpg=clamp25(legacyPpg-supportedBreakoutGuard,ppg,legacyPpg+supportedBreakoutGuard);
- return{ppg:weightedPpg,tackleRate:tackles,spikeRate:spikes,confidence:clamp25(0,Number(a.confidence||0),1),coverage:1,seasons:Number(a.qualifyingSeasons||samples.length),currentSeasonGames:current?currentGames:null,currentSeasonWeight:currentShare??null,uncappedPpg:ppg,legacyPpg,weightBasis:'games-matured-snap-confirmed-role-breakout-max70pct-and-v94-verified-stable-downyear-with-evidence-tiered-1.5to4.5ppg-guard',v94StableDeclineSupport,verifiedRoleGrowthSupport,scoringGuardPpg:supportedBreakoutGuard,v75CurrentSeasonWeight:v75CurrentShare};
+ return{ppg:weightedPpg,tackleRate:tackles,spikeRate:spikes,confidence:evidenceConfidence,coverage:1,seasons:Number(a.qualifyingSeasons||samples.length),currentSeasonGames:current?currentGames:null,currentSeasonWeight:currentShare??null,uncappedPpg:ppg,legacyPpg,weightBasis:'games-matured-snap-confirmed-role-breakout-max70pct-and-v94-verified-stable-downyear-with-evidence-tiered-1.5to4.5ppg-guard',v94StableDeclineSupport,verifiedRoleGrowthSupport,scoringGuardPpg:supportedBreakoutGuard,v75CurrentSeasonWeight:v75CurrentShare};
 }
 function historicalBenchmarkMetrics25(a){
  const samples=(Array.isArray(a?.seasons)?a.seasons:[]).filter(s=>!s.currentSeason).sort((x,y)=>Number(y.season)-Number(x.season)).slice(0,3),weights=[.60,.30,.10];

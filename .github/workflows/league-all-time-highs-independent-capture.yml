@@ -22,6 +22,7 @@ jobs:
       ALL_TIME_HIGHS_SCHEDULED_FILE: .tmp/all-time-highs-scheduled.json
       VALUE_HISTORY_SCHEDULED_MODEL: ${{ vars.FFL_HISTORY_SCHEDULED_MODEL || 'idp-v96-single-source-continuous-v95-evidence' }}
       VALUE_HISTORY_V101_APPROVED: ${{ vars.FFL_HISTORY_V101_APPROVED || '0' }}
+      VALUE_HISTORY_V102_APPROVED: ${{ vars.FFL_HISTORY_V102_APPROVED || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,6 +36,10 @@ jobs:
               if [ "$VALUE_HISTORY_V101_APPROVED" != '1' ]; then
                 echo 'V101 award capture is not approved' >&2; exit 1
               fi ;;
+            idp-v102-sample-maturity-v101-role-growth-lineage)
+              if [ "$VALUE_HISTORY_V102_APPROVED" != '1' ]; then
+                echo 'V102 award capture is not approved' >&2; exit 1
+              fi ;;
             *) echo 'Invalid scheduled model' >&2; exit 1 ;;
           esac
       - name: Install audited local browser runtime
@@ -47,6 +52,14 @@ jobs:
           node scripts/value-history-headless-refresh.mjs
       - name: Reject incomplete or stale canonical highs before writing
         run: node scripts/verify-scheduled-all-time-highs.mjs
+      # V102 fallback must not establish its award era before its matching
+      # canonical history observation has been durably accepted. Reuse the
+      # same main-only archive guard and shared writer lock, not a new writer.
+      - name: Persist matching V102 canonical history before Awards
+        if: env.VALUE_HISTORY_SCHEDULED_MODEL == 'idp-v102-sample-maturity-v101-role-growth-lineage'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/archive-value-history.mjs
       - name: Persist verified All-Time Highs only
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

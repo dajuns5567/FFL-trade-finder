@@ -1,0 +1,39 @@
+name: V102 approved scheduled path rehearsal (no publication)
+on:
+  push:
+    branches: [release/idp-v102-small-sample-staging-20261204]
+    paths:
+      - '.github/workflows/idp-v102-approved-path-rehearsal.yml'
+      - 'scripts/rehearse-idp-v102-approved-path.mjs'
+      - '.github/workflows/league-all-time-highs-independent-capture.yml'
+permissions:
+  contents: read
+jobs:
+  local-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      V100_SLEEPER_SOURCE_SHA: 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+      PUBLIC_SITE_STATIC_ROOT: .public-site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and build audited public closure
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/build-public-site.mjs
+      - name: Rehearse approved metadata in isolated local process without write credentials
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin d9e4dac588d29eb1a1dcadc55f394f57d7c027f3
+          mkdir -p /tmp/v102-approved-prior
+          git show FETCH_HEAD:value-history/index.json > /tmp/v102-approved-prior/index.json
+          git show FETCH_HEAD:value-history/league-awards/all-time-highs.json > /tmp/v102-approved-prior/all-time-highs.json
+          git show FETCH_HEAD:value-history/league-awards/period-and-draft-records.json > /tmp/v102-approved-prior/period-and-draft-records.json
+          node scripts/rehearse-idp-v102-approved-path.mjs /tmp/v102-approved-prior

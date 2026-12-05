@@ -10,6 +10,16 @@ const HISTORY_VALUATION_MODEL='idp-v96-single-source-continuous-v95-evidence';
 // model-era migration is approved. Production V96 remains unchanged.
 const V100_PREVIEW_VALUATION_MODEL='idp-v100-source-free-evidence-10pct-v96-lineage';
 const V101_PREVIEW_VALUATION_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage';
+const V102_PREVIEW_VALUATION_MODEL='idp-v102-sample-maturity-v101-role-growth-lineage';
+const V102_CANDIDATE_BLOB='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974';
+async function verifiedV102ScorerBlob(scorer){
+ const source=new TextEncoder().encode(scorer);
+ const header=new TextEncoder().encode('blob '+source.length+'\0');
+ const bytes=new Uint8Array(header.length+source.length);
+ bytes.set(header);bytes.set(source,header.length);
+ const hash=await crypto.subtle.digest('SHA-1',bytes);
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===V102_CANDIDATE_BLOB;
+}
 window.valueHistoryModelV90=null;
 async function verifyLiveValuationModelV95(){
  try{
@@ -47,7 +57,13 @@ async function verifyLiveValuationModelV95(){
   // misidentified as V100 or the archived V96 valuation era.
   const v101=v100&&scorer.includes('V101 offline research:')&&
     scorer.includes('past<100');
-  if(window.valueHistoryModelV90&&v101){
+  // V102 staging must not be mistaken for the still-approved V101 era.
+  // Fail closed on a changed L2 source. No durable writer accepts V102 yet.
+  const v102Source=scorer.includes('const originalLegacyPpg=')&&scorer.includes('let evidenceConfidence=');
+  if(v102Source){
+    window.valueHistoryModelV90=window.valueHistoryModelV90&&v101&&await verifiedV102ScorerBlob(scorer)?V102_PREVIEW_VALUATION_MODEL:null;
+    window.__v102PreviewValuationEraReadOnly=window.valueHistoryModelV90===V102_PREVIEW_VALUATION_MODEL;
+  }else if(window.valueHistoryModelV90&&v101){
     window.valueHistoryModelV90=V101_PREVIEW_VALUATION_MODEL;
     window.__v101PreviewValuationEraReadOnly=true;
   }else if(window.valueHistoryModelV90&&v100){

@@ -5,7 +5,7 @@ const thresholdMinutes=Math.max(1,Number(process.env.VALUE_HISTORY_DUE_MINUTES||
 const staleMinutes=Math.max(thresholdMinutes,Number(process.env.VALUE_HISTORY_STALE_MINUTES||240));
 const force=String(process.env.FORCE_SCHEDULED_REFRESH||'')==='1';
 const expectedModel=String(process.env.VALUE_HISTORY_EXPECTED_MODEL||'').trim();
-if(expectedModel&&expectedModel!=='idp-v101-verified-role-growth-v100-source-free-lineage')
+if(expectedModel&&!['idp-v101-verified-role-growth-v100-source-free-lineage','idp-v102-sample-maturity-v101-role-growth-lineage'].includes(expectedModel))
   throw new Error('Unknown expected scheduled valuation model: '+expectedModel);
 
 const r=await fetch(`${archiveUrl}?ts=${Date.now()}`,{headers:{accept:'application/json','user-agent':'Fleeced-Scheduled-Due/1.0'},cache:'no-store'});

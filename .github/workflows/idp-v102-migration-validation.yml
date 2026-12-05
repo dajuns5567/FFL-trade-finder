@@ -12,6 +12,7 @@ on:
       - 'scripts/verify-scheduled-all-time-highs.mjs'
       - 'netlify/functions/lib/league-all-time-highs.mjs'
       - '.github/workflows/value-history-headless-refresh.yml'
+      - '.github/workflows/league-all-time-highs-independent-capture.yml'
       - 'tests/idp-v102-release-contract.test.mjs'
       - 'tests/value-history-v107-scheduled-promotion.test.mjs'
       - 'tests/idp-v101-role-growth-scoring.test.mjs'

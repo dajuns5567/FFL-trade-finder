@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs';
-import {V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive} from './idp-v102-release-contract.mjs';
+import {V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,assertNoV102ScheduledRollback} from './idp-v102-release-contract.mjs';
 import { readFileSync } from 'node:fs';
 import { emptyMonthBundle, parseMonthBundleText } from './value-history-archive-utils.mjs';
 import { inspectShortTermSnapback } from './value-history-snapshot-integrity.mjs';
@@ -142,6 +142,7 @@ if(scheduledSnapshotFile){
   payload={schema_version:1,league_id:'1316867686394769408',source:'scheduled-local-browser',snapshot_count:1,snapshots:[snap]};
 }else payload=await snapshotsFromBlobStore()||await snapshotsFromHttpExport();
 const incoming=(payload.snapshots||[]).filter(validSnapshot).filter(s=>!existing.has(String(s.t))).sort((a,b)=>String(a.t).localeCompare(String(b.t)));
+assertNoV102ScheduledRollback(index.items,incoming);
 if(!incoming.length){
   console.log(`No new Value History snapshots to archive. Source=${payload.source||'unknown'} source_count=${Number(payload.snapshot_count)||0} archive_count=${(index.items||[]).length}.`);
   process.exit(0)

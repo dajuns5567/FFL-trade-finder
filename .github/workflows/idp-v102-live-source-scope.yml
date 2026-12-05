@@ -48,6 +48,12 @@ jobs:
           done
           node scripts/build-public-site.mjs
           node /tmp/check-idp-v102-live-source.mjs /tmp/v102-public-baseline .public-site /tmp/v102-live-scope
+          # Commit only the three source changes locally in the disposable worktree
+          # so capture provenance refers to the exact runtime, not staging main.
+          git add valuation-idp-v25-perf.js value-history-v276.js netlify/functions/lib/league-all-time-highs.mjs
+          git -c user.name='V102 read-only rehearsal' -c user.email='rehearsal@example.invalid' commit -m 'Local isolated V102 runtime audit'
+          echo "VALUE_HISTORY_SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git rev-parse HEAD > /tmp/v102-live-scope/local-runtime-commit.txt
       - name: Attach read-only test harness outside the public asset closure
         working-directory: /tmp/ffl-live-v102
         run: |

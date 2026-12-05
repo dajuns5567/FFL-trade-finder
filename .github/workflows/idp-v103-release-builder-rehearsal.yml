@@ -29,12 +29,15 @@ jobs:
           git fetch --depth=1 origin main
           parent=$(git rev-parse FETCH_HEAD)
           head=$(git rev-parse HEAD)
-          git merge-base --is-ancestor "$parent" "$head" || {
-            echo 'Main is not yet included in staging; a new release rehearsal is required.'
+          # The separately merged importer PR contains only files already in staging.
+          # Compute the real merge tree; refuse any conflict or unexpected main content.
+          merge_tree=$(git merge-tree --write-tree "$parent" "$head")
+          test "$merge_tree" = "$(git rev-parse HEAD^{tree})" || {
+            echo 'Main introduces changes not yet audited in staging.'
             exit 1
           }
           payload=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)
-          merge=$(printf '%s\n' 'Release FFL isolated V103 on main once 2026-12-05' | git -c user.name='V103 rehearsal' -c user.email='rehearsal@example.invalid' commit-tree "$(git rev-parse HEAD^{tree})" -p "$parent" -p "$head")
+          merge=$(printf '%s\n' 'Release FFL isolated V103 on main once 2026-12-05' | git -c user.name='V103 rehearsal' -c user.email='rehearsal@example.invalid' commit-tree "$merge_tree" -p "$parent" -p "$head")
           git checkout --detach "$merge"
           export SITE_ID=a516be3b-6c65-4f54-a9fb-23c5361bf3d2 CONTEXT=production BRANCH=main NETLIFY=true COMMIT_REF="$merge"
           gate=scripts/build-v103-isolated-release.mjs

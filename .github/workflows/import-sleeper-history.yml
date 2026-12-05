@@ -15,6 +15,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/import-sleeper-history.mjs'
+      - 'scripts/build-idp-smoothing-compact.mjs'
+      - 'scripts/verify-idp-smoothing-compact.mjs'
+      - 'scripts/candidates/valuation-idp-v25-perf-l2.js'
       - 'scripts/audit-qualified-player-games.mjs'
       - 'scripts/qualified-player-game-audit-finality.mjs'
       - 'tests/sleeper-idp-audit-finality.test.mjs'
@@ -101,6 +104,17 @@ jobs:
           console.log(JSON.stringify({aggregateMismatches:s.aggregateMismatches,offense:s.offense,idp:s.idp,years:r.years},null,2));
           if(Number(s.aggregateMismatches)!==0) process.exitCode=1;
           NODE
+
+      # Candidate evidence is generated only after raw qualification passes.
+      # Its data is additive and travels with the same compact snapshot.
+      - name: Build verified IDP production smoothing evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
+          cp data/sleeper/offense-history.json /tmp/ffl-history-before-evidence.json
+          node scripts/build-idp-smoothing-compact.mjs data/sleeper
+          node scripts/verify-idp-smoothing-compact.mjs /tmp/ffl-history-before-evidence.json data/sleeper/offense-history.json
 
       - name: Upload raw qualification audit
         if: always()

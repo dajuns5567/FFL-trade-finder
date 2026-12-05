@@ -1,5 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import {V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,assertNoV102ScheduledRollback} from './idp-v102-release-contract.mjs';
+import {V103_MODEL,V103_CONTRACT,validV103Snapshot,assertV103Archive,assertNoV103ScheduledRollback} from './idp-v103-release-contract.mjs';
 import { readFileSync } from 'node:fs';
 import { emptyMonthBundle, parseMonthBundleText } from './value-history-archive-utils.mjs';
 import { inspectShortTermSnapback } from './value-history-snapshot-integrity.mjs';
@@ -64,6 +65,7 @@ const V101_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage';
 const V101_AUDITED_BLOB='443c8497a95e793665fb78474feaee49bd57e88f';
 function isKnownBadSnapshot(s){const t=String(s?.t||''),ms=new Date(t).getTime();return V495_BAD_TIMES.has(t)||V498_BAD_TIMES.has(t)||V499_BAD_TIMES.has(t)||(Number.isFinite(ms)&&(ms<V496_BASELINE_MS||[V380_BAD_WINDOW,V381_BAD_WINDOW,V391_BAD_WINDOW,V494_BAD_WINDOW].some(([a,b])=>ms>=a&&ms<b)))}
 function validSnapshot(s){
+  if(s?.valuation_model===V103_MODEL||s?.valuation_contract===V103_CONTRACT||String(s?.valuation_contract||'').startsWith('precision-idp-runtime-v103-'))return validV103Snapshot(s)&&!isKnownBadSnapshot(s);
   if(s?.valuation_model===V102_MODEL||s?.valuation_contract===V102_CONTRACT||String(s?.valuation_contract||'').startsWith('precision-idp-runtime-v102-'))return validV102Snapshot(s)&&!isKnownBadSnapshot(s);
   return s&&String(s.league)==='1316867686394769408'&&s.t&&
     s?.provenance?.candidate_read_only!==true&&
@@ -117,7 +119,9 @@ if(scheduledSnapshotFile){
   if(snap?.provenance?.candidate_read_only===true)
     throw new Error('VALUE_HISTORY_MODEL_GUARD: scheduled archive rejects unapproved or read-only candidate valuation model');
   const model=String(snap?.valuation_model||''),selected=String(process.env.VALUE_HISTORY_SCHEDULED_MODEL||'').trim()||V96_MODEL;
-  if(model===V102_MODEL){
+  if(model===V103_MODEL){
+    assertV103Archive(snap,process.env);
+  }else if(model===V102_MODEL){
     assertV102Archive(snap,process.env);
   }else if(model===V101_MODEL){
     // Never record V101 under V96's contract or before a separately approved
@@ -143,6 +147,7 @@ if(scheduledSnapshotFile){
 }else payload=await snapshotsFromBlobStore()||await snapshotsFromHttpExport();
 const incoming=(payload.snapshots||[]).filter(validSnapshot).filter(s=>!existing.has(String(s.t))).sort((a,b)=>String(a.t).localeCompare(String(b.t)));
 assertNoV102ScheduledRollback(index.items,incoming);
+assertNoV103ScheduledRollback(index.items,incoming);
 if(!incoming.length){
   console.log(`No new Value History snapshots to archive. Source=${payload.source||'unknown'} source_count=${Number(payload.snapshot_count)||0} archive_count=${(index.items||[]).length}.`);
   process.exit(0)

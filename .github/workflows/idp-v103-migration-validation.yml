@@ -1,0 +1,50 @@
+name: V103 release migration regression validation (read-only)
+on:
+  push:
+    branches: [release/idp-yw3-v103-staged-20261205]
+    paths:
+      - 'scripts/idp-v102-release-contract.mjs'
+      - 'scripts/idp-v103-release-contract.mjs'
+      - 'tests/idp-v103-release-contract.test.mjs'
+      - 'tests/value-history-candidate-headless-contract.test.mjs'
+      - 'scripts/value-history-headless-refresh.mjs'
+      - 'scripts/archive-value-history.mjs'
+      - 'scripts/value-history-scheduled-due.mjs'
+      - 'scripts/archive-league-all-time-highs.mjs'
+      - 'scripts/archive-scheduled-award-records.mjs'
+      - 'scripts/verify-scheduled-all-time-highs.mjs'
+      - 'netlify/functions/lib/league-all-time-highs.mjs'
+      - '.github/workflows/value-history-headless-refresh.yml'
+      - '.github/workflows/league-all-time-highs-independent-capture.yml'
+      - 'tests/idp-v102-release-contract.test.mjs'
+      - 'tests/value-history-v107-scheduled-promotion.test.mjs'
+      - 'tests/idp-v101-role-growth-scoring.test.mjs'
+      - 'tests/value-history-model-era-v90.test.mjs'
+      - '.github/workflows/idp-v103-migration-validation.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked application dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Syntax checks
+        run: |
+          cp scripts/candidates/valuation-idp-v25-perf-yw3.js valuation-idp-v25-perf.js
+          cp scripts/candidates/sleeper-history-client-v22-yw3.js sleeper-history-client-v22.js
+          node --check valuation-idp-v25-perf.js
+          node --check value-history-v276.js
+          for f in scripts/idp-v103-release-contract.mjs scripts/idp-v102-release-contract.mjs scripts/value-history-headless-refresh.mjs scripts/archive-value-history.mjs scripts/value-history-scheduled-due.mjs scripts/archive-league-all-time-highs.mjs scripts/archive-scheduled-award-records.mjs scripts/verify-scheduled-all-time-highs.mjs netlify/functions/lib/league-all-time-highs.mjs; do node --check "$f"; done
+      - name: V103 and legacy provenance, model-era transitions and preserved scoring contracts
+        run: |
+          node --test tests/idp-v103-release-contract.test.mjs tests/idp-v102-release-contract.test.mjs tests/idp-v101-role-growth-scoring.test.mjs tests/idp-week1-weighting.test.mjs tests/idp-20-45-35-calibration.test.mjs tests/idp-dynasty-development.test.mjs tests/idp-source-integrity-audit-v73.test.mjs tests/idp-unverified-fallback-v73.test.mjs tests/idp-valuation-refresh-contract.test.mjs tests/value-history-v107-scheduled-promotion.test.mjs tests/value-history-candidate-headless-contract.test.mjs tests/value-history-model-era-v90.test.mjs tests/value-history-snapshot-integrity.test.mjs tests/league-all-time-highs-durable.test.mjs tests/awards-canonical-refresh-synchronization.test.mjs tests/awards-all-time-highs-provenance.test.mjs
+      - name: Confirm deploy gate not modified
+        run: |
+          git fetch --depth=1 origin f2a9c101c3a92d82c3ba70533a6743c9ba9b7b89
+          git diff --exit-code FETCH_HEAD HEAD -- netlify.toml

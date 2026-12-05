@@ -1,10 +1,11 @@
+import {V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive} from '../scripts/idp-v103-release-contract.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime,validV102Snapshot,assertV102Archive,assertV102AwardPair,assertNoV102ScheduledRollback} from '../scripts/idp-v102-release-contract.mjs';
 const commit='73821571e33ddd5e4df44402c5541cffaa735f81';
 const approved={VALUE_HISTORY_SCHEDULED_MODEL:V102_MODEL,VALUE_HISTORY_V102_APPROVED:'1',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'schedule'};
-const source=fs.readFileSync(new URL('../valuation-idp-v25-perf.js',import.meta.url));
+const source=fs.readFileSync(new URL('../scripts/candidates/valuation-idp-v25-perf-l2.js',import.meta.url));
 const snapshot=()=>({version:5,league:'1316867686394769408',source:'scheduled',t:'2026-12-04T21:00:00Z',fingerprint:'abcdef',valuation_model:V102_MODEL,valuation_contract:V102_CONTRACT,provenance:{canonical_parity:'exact',model_blob_sha:V102_BLOB,git_commit:commit,consensus_sources:7,source_manifest:Array.from({length:7},(_,i)=>({name:'publisher'+i,hash:'hash'+i,count:100}))},rows:Array(1151).fill({id:'fixture'}),picks:Array(288).fill({id:'pick'}),teams:Array(32).fill({id:'team'})});
 test('V102 runtime must match approved exact scorer, main event, and source revision',()=>{
  assert.equal(assertV102Runtime(approved,source,commit),V102_BLOB);
@@ -42,12 +43,12 @@ const collector=read('scripts/value-history-headless-refresh.mjs'),writer=read('
 const section=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return s.slice(i,j)};
 const collectorGate=section(collector,'const requestedScheduledModel=',"const league='1316867686394769408';");
 function collectorSelect(env,candidateModel='',bytes=source){
- const ctx={process:{env,cwd:()=>process.cwd()},createHash,readFileSync:()=>bytes,join,V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime,V101_MODEL:V101,V96_MODEL:V96,V101_APPROVED_MODEL_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',sourceCommit:commit,candidateModel};
+ const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env,cwd:()=>process.cwd()},createHash,readFileSync:()=>bytes,join,V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime,V101_MODEL:V101,V96_MODEL:V96,V101_APPROVED_MODEL_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',sourceCommit:commit,candidateModel};
  vm.runInNewContext(collectorGate+';this.result={v102:acceptedValuationModel(V102_MODEL),v101:acceptedValuationModel(V101_MODEL),contract:scheduledContract,approvedV102}',ctx);
  return ctx.result;
 }
 function writerGate(s,env){
- const ctx={snap:s,process:{env},V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919'};
+ const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,snap:s,process:{env},V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919'};
  vm.runInNewContext(section(writer,'  if(snap?.provenance?.candidate_read_only===true)','  payload={schema_version:1'),ctx);
 }
 test('actual collector and durable writer agree on V102 approval and refuse shadow/legacy relabeling',()=>{
@@ -64,7 +65,7 @@ test('actual collector and durable writer agree on V102 approval and refuse shad
  assert.throws(()=>writerGate({...snapshot(),provenance:{...snapshot().provenance,candidate_read_only:true}},approved),/MODEL_GUARD/);
 });
 test('archive import never accepts candidate contract, forged model or incomplete V102 provenance',()=>{
- const ctx={V102_MODEL,V102_CONTRACT,validV102Snapshot,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',isKnownBadSnapshot:()=>false};
+ const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,V102_MODEL,V102_CONTRACT,validV102Snapshot,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',isKnownBadSnapshot:()=>false};
  vm.runInNewContext(section(writer,'function validSnapshot(s){','function monthOf(t){')+';this.validate=validSnapshot;',ctx);
  assert.equal(ctx.validate(snapshot()),true);
  assert.equal(ctx.validate({...snapshot(),valuation_contract:'precision-idp-runtime-v102-candidate-readonly-20261204'}),false);
@@ -125,7 +126,7 @@ test('actual due checker wakes immediately on V101 to V102 cutover',async()=>{
  const t=new Date().toISOString();
  for(const [last,expected] of [[V101,true],[V102_MODEL,false]]){
   let result;
-  const ctx={process:{env:{VALUE_HISTORY_EXPECTED_MODEL:V102_MODEL}},fetch:async()=>({ok:true,json:async()=>({items:[{t,source:'scheduled',valuation_model:last}]})}),console:{log:x=>{result=JSON.parse(x)}},appendFileSync:()=>{}};
+  const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env:{VALUE_HISTORY_EXPECTED_MODEL:V102_MODEL}},fetch:async()=>({ok:true,json:async()=>({items:[{t,source:'scheduled',valuation_model:last}]})}),console:{log:x=>{result=JSON.parse(x)}},appendFileSync:()=>{}};
   await vm.runInNewContext('(async()=>{'+code+'})()',ctx);
   assert.equal(result.due,expected);
   assert.equal(result.model_change_due,expected);

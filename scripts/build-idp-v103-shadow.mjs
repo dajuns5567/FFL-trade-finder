@@ -1,0 +1,20 @@
+// Local only: run the exact staged candidate through the canonical collector.
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {V103_MODEL,V103_BLOB} from './idp-v103-release-contract.mjs';
+const file=f=>new URL(f,import.meta.url);
+const bytes=fs.readFileSync(file('../valuation-idp-v25-perf.js'));
+assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),V103_BLOB);
+assert.deepEqual(bytes,fs.readFileSync(file('./candidates/valuation-idp-v25-perf-yw3.js')));
+assert.deepEqual(fs.readFileSync(file('../sleeper-history-client-v22.js')),fs.readFileSync(file('./candidates/sleeper-history-client-v22-yw3.js')));
+assert.equal(process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE,'1');
+assert.equal(process.env.VALUE_HISTORY_CANDIDATE_MODEL,V103_MODEL);
+assert.notEqual(process.env.GITHUB_EVENT_NAME,'schedule');
+assert.notEqual(process.env.GITHUB_REF,'refs/heads/main');
+let code=fs.readFileSync(file('./value-history-headless-refresh.mjs'),'utf8');
+const one=(a,b)=>{assert.equal(code.split(a).length,2,a);code=code.replace(a,b)};
+one("if(req.method!=='POST')return historyReadStub(url);","if(req.method!=='POST')return historyReadStub(url);\n  return json({ok:false,error:'V103 shadow: history writes disabled'},403);");
+one("  const suffix=url.pathname.replace(/^\\/sleeper-data\\//,'');",`  const suffix=url.pathname.replace(/^\\/sleeper-data\\//,'');
+  if(suffix==='offense-history.json')return new Response(readFileSync(process.env.IDP_SMOOTHING_COMPACT),{status:200,headers:{'content-type':'application/json','cache-control':'no-store'}});`);
+fs.writeFileSync(file('./.idp-v103-shadow.generated.mjs'),code);

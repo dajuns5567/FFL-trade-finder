@@ -1,0 +1,102 @@
+name: V103 isolated live-source release scope
+on:
+  push:
+    branches: [release/idp-yw3-v103-staged-20261205]
+    paths:
+      - '.github/workflows/idp-v103-live-source-scope.yml'
+      - 'scripts/check-idp-v103-live-source.mjs'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIVE_SOURCE: 79f2fe5fde33778bbb56f1549f5ee70262531205
+      TESTED_V103_SOURCE: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+      VALUE_HISTORY_CANDIDATE_MODEL: idp-v103-production-smoothing-v102-historical-lineage
+      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+      V100_SLEEPER_SOURCE_SHA: b8f5f893f390e479a2aa3f47b9edcaba4f75620a
+      IDP_SMOOTHING_COMPACT: /tmp/v103-live-scope/smoothed-history.json
+      VALUE_HISTORY_SNAPSHOT_FILE: /tmp/v103-live-scope/snapshot.json
+      ALL_TIME_HIGHS_SCHEDULED_FILE: /tmp/v103-live-scope/highs.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construct disposable exact live-source checkout
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "$LIVE_SOURCE" "$TESTED_V103_SOURCE"
+          git worktree add --detach /tmp/ffl-live-v103 "$LIVE_SOURCE"
+          mkdir -p /tmp/v103-live-scope
+          cp scripts/check-idp-v103-live-source.mjs /tmp/check-idp-v103-live-source.mjs
+          git fetch --depth=1 origin "$V100_SLEEPER_SOURCE_SHA"
+          mkdir -p /tmp/v103-live-scope/2026
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "$V100_SLEEPER_SOURCE_SHA:data/sleeper/$f" > "/tmp/v103-live-scope/$f"
+          done
+          node scripts/build-idp-smoothing-compact.mjs /tmp/v103-live-scope "$IDP_SMOOTHING_COMPACT"
+          node scripts/verify-idp-smoothing-compact.mjs /tmp/v103-live-scope/offense-history.json "$IDP_SMOOTHING_COMPACT"
+          mkdir -p /tmp/v103-test-harness/scripts/candidates
+          for f in scripts/value-history-headless-refresh.mjs scripts/idp-v102-release-contract.mjs scripts/idp-v103-release-contract.mjs scripts/build-idp-v103-shadow.mjs scripts/candidates/valuation-idp-v25-perf-yw3.js scripts/candidates/sleeper-history-client-v22-yw3.js; do
+            cp "$f" "/tmp/v103-test-harness/$f"
+          done
+      - name: Install and build unchanged currently deployed source
+        working-directory: /tmp/ffl-live-v103
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/build-public-site.mjs
+          cp -a .public-site /tmp/v103-public-baseline
+      - name: Overlay only the four audited runtime files
+        working-directory: /tmp/ffl-live-v103
+        run: |
+          set -euo pipefail
+          for f in valuation-idp-v25-perf.js sleeper-history-client-v22.js value-history-v276.js netlify/functions/lib/league-all-time-highs.mjs; do
+            git show "$TESTED_V103_SOURCE:$f" > "$f"
+          done
+          node scripts/build-public-site.mjs
+          node /tmp/check-idp-v103-live-source.mjs /tmp/v103-public-baseline .public-site /tmp/v103-live-scope
+          # Commit only the four source changes locally in the disposable worktree
+          # so capture provenance refers to the exact runtime, not staging main.
+          git add valuation-idp-v25-perf.js sleeper-history-client-v22.js value-history-v276.js netlify/functions/lib/league-all-time-highs.mjs
+          git -c user.name='V103 read-only rehearsal' -c user.email='rehearsal@example.invalid' commit -m 'Local isolated V103 runtime audit'
+          echo "VALUE_HISTORY_SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git rev-parse HEAD > /tmp/v103-live-scope/local-runtime-commit.txt
+      - name: Attach read-only test harness outside the public asset closure
+        working-directory: /tmp/ffl-live-v103
+        run: |
+          set -euo pipefail
+          cp -a /tmp/v103-test-harness/scripts/. scripts/
+          node scripts/build-idp-v103-shadow.mjs
+          node --check scripts/.idp-v103-shadow.generated.mjs
+          node scripts/.idp-v103-shadow.generated.mjs
+      - name: Verify isolated runtime canonical parity and candidate-only provenance
+        working-directory: /tmp/ffl-live-v103
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const snap=JSON.parse(fs.readFileSync(process.env.VALUE_HISTORY_SNAPSHOT_FILE,'utf8'));
+          const high=JSON.parse(fs.readFileSync(process.env.ALL_TIME_HIGHS_SCHEDULED_FILE,'utf8'));
+          assert.equal(snap.valuation_model,process.env.VALUE_HISTORY_CANDIDATE_MODEL);
+          assert.equal(snap.valuation_contract,'precision-idp-runtime-v103-candidate-readonly-20261205');
+          assert.equal(snap.provenance.candidate_read_only,true);
+          assert.equal(snap.provenance.canonical_parity,'exact');
+          assert.ok(snap.provenance.consensus_sources>=7);
+          assert.ok(snap.rows.length>=1000);
+          assert.equal(snap.provenance.idp_smoothing_evidence.applied,snap.provenance.idp_smoothing_evidence.eligible);
+          assert.equal(snap.provenance.idp_smoothing_evidence.rawParityFailures,0);
+          assert.equal(snap.teams.length,32);
+          assert.equal(high.canonical_fingerprint,snap.fingerprint);
+          assert.equal(high.model_used,snap.valuation_model);
+          assert.equal(high.source_commit,snap.provenance.git_commit);
+          console.log('V103_LIVE_SCOPE_ACCEPTED '+JSON.stringify({players:snap.rows.length,picks:snap.picks.length,teams:snap.teams.length,awards:high.observations.length,model:snap.valuation_model,parity:snap.provenance.canonical_parity}));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v103-live-source-readonly-audit
+          path: /tmp/v103-live-scope/

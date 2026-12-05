@@ -106,3 +106,28 @@ test('archive prevents scheduled rollback after V102 including the first mixed i
  assert.doesNotThrow(()=>assertNoV102ScheduledRollback([prior],[first]));
  assert.match(writer,/assertNoV102ScheduledRollback\(index\.items,incoming\);/);
 });
+
+test('independent daily Awards accepts V102 only with explicit approval and archives the same snapshot first',()=>{
+ const workflow=read('.github/workflows/league-all-time-highs-independent-capture.yml');
+ assert.match(workflow,/github\.ref == 'refs\/heads\/main'/);
+ assert.match(workflow,/group: value-history-durable-write/);
+ assert.match(workflow,/FFL_HISTORY_V102_APPROVED/);
+ assert.match(workflow,/idp-v102-sample-maturity-v101-role-growth-lineage\)[\s\S]*?VALUE_HISTORY_V102_APPROVED/);
+ const capture=workflow.indexOf('run: |\n          node scripts/value-history-headless-refresh.mjs');
+ const verify=workflow.indexOf('run: node scripts/verify-scheduled-all-time-highs.mjs');
+ const history=workflow.indexOf('run: node scripts/archive-value-history.mjs');
+ const high=workflow.indexOf('run: node scripts/archive-league-all-time-highs.mjs');
+ assert.ok(capture>=0&&verify>capture&&history>verify&&high>history);
+ assert.match(workflow,/Persist matching V102 canonical history before Awards\n\s+if: env.VALUE_HISTORY_SCHEDULED_MODEL == 'idp-v102-sample-maturity-v101-role-growth-lineage'/);
+});
+test('actual due checker wakes immediately on V101 to V102 cutover',async()=>{
+ const code=read('scripts/value-history-scheduled-due.mjs').replace(/^import[^\n]+\n/,'');
+ const t=new Date().toISOString();
+ for(const [last,expected] of [[V101,true],[V102_MODEL,false]]){
+  let result;
+  const ctx={process:{env:{VALUE_HISTORY_EXPECTED_MODEL:V102_MODEL}},fetch:async()=>({ok:true,json:async()=>({items:[{t,source:'scheduled',valuation_model:last}]})}),console:{log:x=>{result=JSON.parse(x)}},appendFileSync:()=>{}};
+  await vm.runInNewContext('(async()=>{'+code+'})()',ctx);
+  assert.equal(result.due,expected);
+  assert.equal(result.model_change_due,expected);
+ }
+});

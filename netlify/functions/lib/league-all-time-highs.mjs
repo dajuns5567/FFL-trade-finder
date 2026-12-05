@@ -117,7 +117,7 @@ export function verifiedCanonicalHighRecords(data,leagueId){
     !Number.isFinite(Date.parse(data.latest_observation_at))||
     !Array.isArray(data.verified_records)||data.verified_records.length<500||
     !['idp-v96-single-source-continuous-v95-evidence',
-      'idp-v101-verified-role-growth-v100-source-free-lineage','idp-v102-sample-maturity-v101-role-growth-lineage'].includes(String(data.model_used||'')))
+      'idp-v101-verified-role-growth-v100-source-free-lineage','idp-v102-sample-maturity-v101-role-growth-lineage','idp-v103-production-smoothing-v102-historical-lineage'].includes(String(data.model_used||'')))
    return [];
  const eligible=verifiedDurableAwardHighRecords(data,leagueId);
  if(eligible.length!==data.records.length)return [];

@@ -12,14 +12,50 @@ const V100_PREVIEW_VALUATION_MODEL='idp-v100-source-free-evidence-10pct-v96-line
 const V101_PREVIEW_VALUATION_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage';
 const V102_PREVIEW_VALUATION_MODEL='idp-v102-sample-maturity-v101-role-growth-lineage';
 const V102_CANDIDATE_BLOB='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974';
-async function verifiedV102ScorerBlob(scorer){
+const V103_VALUATION_MODEL='idp-v103-production-smoothing-v102-historical-lineage';
+const V103_SCORER_BLOB='2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e';
+async function verifiedV102ScorerBlob(scorer,expected=V102_CANDIDATE_BLOB){
  const source=new TextEncoder().encode(scorer);
  const header=new TextEncoder().encode('blob '+source.length+'\0');
  const bytes=new Uint8Array(header.length+source.length);
  bytes.set(header);bytes.set(source,header.length);
  const hash=await crypto.subtle.digest('SHA-1',bytes);
- return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===V102_CANDIDATE_BLOB;
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')===expected;
 }
+// Report actual running production evidence, not just the existence of a
+// smoothing source file. The scheduled collector independently validates this.
+window.valueHistoryV103EvidenceHealth=function(){
+ const st=window.state||{},h=st.sleeperHistory||{},e=h.idpProductionEvidence;
+ const mode=h.weightPlan?.mode,season=Number(h.currentSeason),completedWeek=Number(h.completedWeek);
+ const result={schema:1,sourceModel:V102_PREVIEW_VALUATION_MODEL,sourceBlob:V102_CANDIDATE_BLOB,mode,season,completedWeek,generatedAt:h.generatedAt,identityVerified:false,eligible:0,applied:0,noPrior:0,rawParityFailures:0,missingEvidence:0,invalidPrior:0};
+ if(h.complete!==true||h.imported!==true||!Number.isFinite(Date.parse(h.generatedAt)))return result;
+ if(mode!=='in-season'){
+   result.identityVerified=['preseason-offseason','postseason-offseason'].includes(mode)&&!e;
+   return result;
+ }
+ const scoringKey=JSON.stringify(Object.entries({...scoring,...(st.league?.scoring_settings||{})}).filter(([k])=>k.startsWith('idp_')));
+ result.identityVerified=e?.schema===1&&e.sourceModel===V102_PREVIEW_VALUATION_MODEL&&e.sourceBlob===V102_CANDIDATE_BLOB&&e.generatedAt===h.generatedAt&&e.season===season&&e.completedWeek===completedWeek&&e.scoringKey===scoringKey;
+ const master=window.ensureMaster?.()||[];
+ if(master.length<1000){result.identityVerified=false;return result;}
+ for(const z of master){
+   if(window.groupPos?.(z.x)!=='IDP')continue;
+   const p=z.production||{},games=Number(p.m?.currentSeasonGames)||0;
+   if(games<2||p.noQualifiedSleeperScoring)continue;
+   result.eligible++;
+   const trace=p.idpProductionSmoothing,r=e?.records?.[String(z.x.id)];
+   if(!result.identityVerified||!r||!trace){result.missingEvidence++;continue;}
+   if(r.games!==games||!Number.isFinite(r.raw)||!Number.isFinite(trace.raw)||Math.abs(r.raw-trace.raw)>1e-7||trace.status==='current-production-parity-failed'){result.rawParityFailures++;continue;}
+   if(!Array.isArray(r.prior)||r.prior.length>Math.min(2,games-1)||r.prior.some((q,i)=>q?.games!==games-i-1||!Number.isFinite(q.score)||q.score<180||q.score>1500)){result.invalidPrior++;continue;}
+   if(r.prior.length===0&&trace.status==='no-contiguous-prior'&&trace.used===1&&p.value===trace.raw){result.noPrior++;continue;}
+   if(r.prior.length>0&&trace.status==='applied'&&trace.used===r.prior.length+1){
+     const values=[trace.raw,...r.prior.map(q=>q.score)],weights=[.50,.30,.20].slice(0,values.length);
+     const expected=values.reduce((a,v,i)=>a+v*weights[i],0)/weights.reduce((a,v)=>a+v,0);
+     if(Math.abs(expected-p.value)<=1e-7){result.applied++;continue;}
+   }
+   result.invalidPrior++;
+ }
+ return result;
+};
 window.valueHistoryModelV90=null;
 async function verifyLiveValuationModelV95(){
  try{
@@ -60,7 +96,11 @@ async function verifyLiveValuationModelV95(){
   // V102 staging must not be mistaken for the still-approved V101 era.
   // Fail closed on a changed L2 source. No durable writer accepts V102 yet.
   const v102Source=scorer.includes('const originalLegacyPpg=')&&scorer.includes('let evidenceConfidence=');
-  if(v102Source){
+  if(v102Source&&scorer.includes('idpProductionSmoothing')){
+    const healthy=window.valueHistoryV103EvidenceHealth();
+    window.valueHistoryModelV90=window.valueHistoryModelV90&&v101&&await verifiedV102ScorerBlob(scorer,V103_SCORER_BLOB)&&healthy.identityVerified&&healthy.applied+healthy.noPrior===healthy.eligible&&!healthy.rawParityFailures&&!healthy.missingEvidence&&!healthy.invalidPrior?V103_VALUATION_MODEL:null;
+    window.__v103ValuationEraReadOnly=true;
+  }else if(v102Source){
     window.valueHistoryModelV90=window.valueHistoryModelV90&&v101&&await verifiedV102ScorerBlob(scorer)?V102_PREVIEW_VALUATION_MODEL:null;
     window.__v102PreviewValuationEraReadOnly=window.valueHistoryModelV90===V102_PREVIEW_VALUATION_MODEL;
   }else if(window.valueHistoryModelV90&&v101){

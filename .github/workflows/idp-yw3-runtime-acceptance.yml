@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/build-idp-yw3-runtime-acceptance.mjs'
       - 'scripts/build-idp-smoothing-compact.mjs'
+      - 'scripts/verify-idp-smoothing-compact.mjs'
       - 'scripts/candidates/valuation-idp-v25-perf-yw3.js'
       - 'scripts/candidates/sleeper-history-client-v22-yw3.js'
       - '.github/workflows/idp-yw3-runtime-acceptance.yml'
@@ -37,6 +38,7 @@ jobs:
           done
           test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
           node scripts/build-idp-smoothing-compact.mjs /tmp/ffl-replay /tmp/ffl-replay/smoothed-history.json
+          node scripts/verify-idp-smoothing-compact.mjs /tmp/ffl-replay/offense-history.json /tmp/ffl-replay/smoothed-history.json
           node --check scripts/candidates/valuation-idp-v25-perf-yw3.js
           node --check scripts/candidates/sleeper-history-client-v22-yw3.js
           node scripts/build-idp-yw3-runtime-acceptance.mjs

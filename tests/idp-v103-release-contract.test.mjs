@@ -9,7 +9,7 @@ const sha='f2a9c101c3a92d82c3ba70533a6743c9ba9b7b89';
 const approval={VALUE_HISTORY_SCHEDULED_MODEL:V103_MODEL,VALUE_HISTORY_V103_APPROVED:'1',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'schedule'};
 const oldApproval={...approval,VALUE_HISTORY_SCHEDULED_MODEL:V102_MODEL,VALUE_HISTORY_V102_APPROVED:'1'};
 const health=()=>({schema:1,sourceModel:V102_MODEL,sourceBlob:V102_BLOB,mode:'in-season',season:2026,completedWeek:12,generatedAt:'2026-12-05T00:00:00Z',identityVerified:true,eligible:509,applied:509,noPrior:0,rawParityFailures:0,missingEvidence:0,invalidPrior:0});
-const snapshot=()=>({version:5,league:'1316867686394769408',source:'scheduled',t:'2026-12-05T21:00:00Z',fingerprint:'test',valuation_model:V103_MODEL,valuation_contract:V103_CONTRACT,provenance:{canonical_parity:'exact',model_blob_sha:V103_BLOB,git_commit:sha,consensus_sources:7,source_manifest:Array.from({length:7},(_,i)=>({name:'publisher'+i,hash:'hash'+i,count:100})),idp_smoothing_evidence:health()},rows:Array(1151).fill({id:'fixture'}),picks:Array(288).fill({id:'pick'}),teams:Array(32).fill({id:'team'})});
+const snapshot=()=>({version:5,league:'1316867686394769408',source:'scheduled',t:'2026-12-05T21:00:00Z',fingerprint:'verified-test',valuation_model:V103_MODEL,valuation_contract:V103_CONTRACT,provenance:{canonical_parity:'exact',model_blob_sha:V103_BLOB,git_commit:sha,consensus_sources:7,source_manifest:Array.from({length:7},(_,i)=>({name:'publisher'+i,hash:'hash'+i,count:100})),idp_smoothing_evidence:health()},rows:Array(1151).fill({id:'fixture'}),picks:Array(288).fill({id:'pick'}),teams:Array(32).fill({id:'team'})});
 test('exact V103 approval, source and main event required',()=>{
  const src=fs.readFileSync(new URL('../scripts/candidates/valuation-idp-v25-perf-yw3.js',import.meta.url));
  assert.equal(assertV103Runtime(approval,src,sha),V103_BLOB);
@@ -40,7 +40,7 @@ test('allow only forward V102 to V103 boundary, preserve older imports',()=>{
  assert.doesNotThrow(()=>assertNoV103ScheduledRollback([now],[old]));
  assert.throws(()=>assertNoV103ScheduledRollback([now],[{...old,t:'2026-12-06T00:00:00Z'}]),/MODEL_ROLLBACK/);
 });
-const award=(model,offset=0,adjust=0)=>({schema_version:1,source:'canonical-live-32-team-awards',captured_at:new Date(Date.now()+offset).toISOString(),team_count:32,trade_count:72,draft_count:120,categories:20,canonical_fingerprint:'test',model_used:model,source_commit:sha,observations:CANONICAL_AWARD_KEYS.flatMap((award_key,i)=>Array.from({length:32},(_,j)=>({award_key,roster_id:String(j+1),score:100+i+j+adjust,detail:'fixture'})))});
+const award=(model,offset=0,adjust=0)=>({schema_version:1,source:'canonical-live-32-team-awards',captured_at:new Date(Date.now()+offset).toISOString(),team_count:32,trade_count:72,draft_count:120,categories:20,canonical_fingerprint:'verified-test',model_used:model,source_commit:sha,observations:CANONICAL_AWARD_KEYS.flatMap((award_key,i)=>Array.from({length:32},(_,j)=>({award_key,roster_id:String(j+1),score:100+i+j+adjust,detail:'fixture'})))});
 test('V103 establishes distinct verified award ledger without rewriting prior model highs',()=>{
  const old=nextDurableHighs(null,award(V102_MODEL),oldApproval);
  const now=nextDurableHighs(old,award(V103_MODEL,1000,-1),approval);

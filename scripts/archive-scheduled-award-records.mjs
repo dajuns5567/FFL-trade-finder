@@ -20,13 +20,15 @@ const api='https://api.github.com/repos/'+repository+'/git/';
 const headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'Fleeced-Scheduled-Award-Records/1.0'};
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
 function fetchTip(){
- git('fetch','--no-tags','origin','refs/heads/'+branch);
+ const unshallow=git('rev-parse','--is-shallow-repository')==='true'?['--unshallow']:[];
+ git('fetch','--no-tags',...unshallow,'origin','refs/heads/'+branch);
+ assert.equal(git('rev-parse','--is-shallow-repository'),'false','Complete archive ancestry required');
  return git('rev-parse','FETCH_HEAD');
 }
 function hasFile(rev,path){
  return git('ls-tree',rev,'--',path).length>0;
 }
-const readText=(rev,path)=>git('show',rev+':'+path)+'\n';
+const readText=(rev,path)=>execFileSync('git',['show',rev+':'+path],{encoding:'utf8',maxBuffer:32*1024*1024});
 function readArchive(rev){
  const value=verifiedAwardRecords(JSON.parse(readText(rev,AWARD_RECORDS_PATH)));
  if(!value)throw Error('Unverified previous award archive');

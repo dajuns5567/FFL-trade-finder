@@ -1,4 +1,7 @@
 import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {LEDGER_INDEX,validateLedger,recoverLegacyRevisions,planLedger,assertLegacyProjectionCovered} from './draft-observation-ledger.mjs';
 import {validateScheduledHighs} from './archive-league-all-time-highs.mjs';
 import {assertAwardsMatchCanonicalRefresh} from './awards-canonical-refresh-parity.mjs';
 import {assertV102AwardPair} from './idp-v102-release-contract.mjs';
@@ -11,26 +14,73 @@ const snapshot=JSON.parse(readFileSync(process.env.VALUE_HISTORY_SNAPSHOT_FILE||
 assertAwardsMatchCanonicalRefresh(observation,snapshot);
 assertV102AwardPair(observation,snapshot,process.env);
 assertV103AwardPair(observation,snapshot,process.env);
-const repository=process.env.GITHUB_REPOSITORY||'dajuns5567/FFL-trade-finder',branch='value-history-data',url='https://api.github.com/repos/'+repository+'/contents/'+AWARD_RECORDS_PATH;
+const repository=process.env.GITHUB_REPOSITORY||'dajuns5567/FFL-trade-finder',branch='value-history-data';
+assert.equal(repository,'dajuns5567/FFL-trade-finder');
+const api='https://api.github.com/repos/'+repository+'/git/';
 const headers={authorization:'Bearer '+token,accept:'application/vnd.github+json','content-type':'application/json','x-github-api-version':'2022-11-28','user-agent':'Fleeced-Scheduled-Award-Records/1.0'};
-async function read(){
- const r=await fetch(url+'?ref='+branch,{headers,cache:'no-store'});
- if(r.status===404)return null;
- if(!r.ok)throw Error('Award record archive read '+r.status);
- const j=await r.json();let bytes=j;
- if(!j.content&&j.sha){const b=await fetch('https://api.github.com/repos/'+repository+'/git/blobs/'+j.sha,{headers});if(!b.ok)throw Error('Award record blob read '+b.status);bytes=await b.json()}
- if(bytes.encoding!=='base64'||!bytes.content)throw Error('Unreadable prior awards');
- const value=verifiedAwardRecords(JSON.parse(Buffer.from(bytes.content.replace(/\s/g,''),'base64').toString('utf8')));
- if(!value)throw Error('Unverified previous award archive');
- return{sha:j.sha,value};
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+function fetchTip(){
+ git('fetch','--no-tags','origin','refs/heads/'+branch);
+ return git('rev-parse','FETCH_HEAD');
 }
-const before=await read();
-if(before?.value.latest_observation_at&&Date.parse(before.value.latest_observation_at)>Date.parse(observation.captured_at))throw Error('Refuse older award observation');
-const next=nextAwardRecords(before?.value,observation);
-if(before&&JSON.stringify(before.value)===JSON.stringify(next)){console.log('Scheduled award records already current');process.exit(0)}
-const payload={branch,message:'Record verified scheduled award and draft history '+observation.captured_at,content:Buffer.from(JSON.stringify(next,null,2)+'\n').toString('base64'),...(before?{sha:before.sha}:{})};
-const r=await fetch(url,{method:'PUT',headers,body:JSON.stringify(payload)});
-if(!r.ok)throw Error('Scheduled award record archive write '+r.status);
-const saved=await read();
-if(JSON.stringify(saved?.value)!==JSON.stringify(next))throw Error('Award record readback mismatch');
+function hasFile(rev,path){
+ return git('ls-tree',rev,'--',path).length>0;
+}
+const readText=(rev,path)=>git('show',rev+':'+path)+'\n';
+function readArchive(rev){
+ const value=verifiedAwardRecords(JSON.parse(readText(rev,AWARD_RECORDS_PATH)));
+ if(!value)throw Error('Unverified previous award archive');
+ return value;
+}
+async function call(method,path,body){
+ const r=await fetch(api+path,{method,headers,cache:'no-store',...(body?{body:JSON.stringify(body)}:{})});
+ if(!r.ok)throw Error('Award ledger Git API '+method+' '+path+' '+r.status);
+ return r.json();
+}
+const tip=fetchTip();
+const before=readArchive(tip);
+if(Date.parse(before.latest_observation_at)>Date.parse(observation.captured_at))throw Error('Refuse older award observation');
+let index=null,existingRows=[],recoveredRows=[];
+if(hasFile(tip,LEDGER_INDEX)){
+ index=JSON.parse(readText(tip,LEDGER_INDEX));
+ existingRows=validateLedger(index,path=>readText(tip,path));
+ assertLegacyProjectionCovered(existingRows,before);
+}else{
+ // First run reconstructs every legacy revision, including any captured
+ // after the original audit. Refuse an incomplete/shallow migration.
+ const pinned='1d63de2e0beb9933d7cf18587a89fde253dd2b4b';
+ git('merge-base','--is-ancestor',pinned,tip);
+ const commits=git('log','--first-parent','--format=%H',tip,'--',AWARD_RECORDS_PATH).split('\n').filter(Boolean).reverse();
+ assert.ok(commits.length>=14,'Incomplete legacy archive history');
+ recoveredRows=recoverLegacyRevisions(commits.map(readArchive));
+ assert.ok(recoveredRows.length>=5119,'Incomplete legacy recovery');
+ assertLegacyProjectionCovered(recoveredRows,before);
+}
+const next=nextAwardRecords(before,observation);
+const observedRows=nextAwardRecords(null,observation,{retainAllDraftRecords:true}).records;
+const plan=planLedger({index,existingRows,recoveredRows,observedRows,capturedAt:observation.captured_at});
+assertLegacyProjectionCovered(plan.rows,next);
+if(JSON.stringify(before)===JSON.stringify(next)&&!plan.files.size){
+ console.log('Scheduled award records already current; ledger verified');process.exit(0);
+}
+// A single commit publishes ledger shards, index and bounded public projection.
+// Neither a partial upload nor a concurrent branch move can truncate history.
+const files=new Map(plan.files);
+files.set(AWARD_RECORDS_PATH,JSON.stringify(next)+'\n');
+const entries=[...files].map(([path,content])=>({path,mode:'100644',type:'blob',content}));
+const tree=await call('POST','trees',{base_tree:git('rev-parse',tip+'^{tree}'),tree:entries});
+assert.match(tree.sha,/^[a-f0-9]{40}$/);
+const commit=await call('POST','commits',{message:'Record verified scheduled award and draft history '+observation.captured_at,tree:tree.sha,parents:[tip]});
+assert.match(commit.sha,/^[a-f0-9]{40}$/);
+const updated=await call('PATCH','refs/heads/'+branch,{sha:commit.sha,force:false});
+assert.equal(updated.object?.sha,commit.sha);
+const savedTip=fetchTip();
+git('merge-base','--is-ancestor',commit.sha,savedTip);
+assert.deepEqual(readArchive(commit.sha),next,'Award record readback mismatch');
+const savedIndex=JSON.parse(readText(commit.sha,LEDGER_INDEX));
+assert.deepEqual(savedIndex,plan.index);
+const savedRows=validateLedger(savedIndex,path=>readText(commit.sha,path));
+assert.deepEqual(savedRows,plan.rows);
+assertLegacyProjectionCovered(savedRows,next);
 console.log('SCHEDULED_AWARD_RECORDS_DURABLE '+JSON.stringify({drafts:next.records.length,periods:next.history.length,captured_at:next.latest_observation_at}));
+console.log('DRAFT_OBSERVATION_LEDGER_DURABLE '+JSON.stringify({records:savedRows.length,shards:savedIndex.shards.length,added:plan.added,recovered:recoveredRows.length,commit:commit.sha}));

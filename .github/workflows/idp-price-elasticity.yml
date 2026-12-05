@@ -1,0 +1,49 @@
+name: IDP V102 production-to-price elasticity audit (research)
+on:
+  push:
+    branches: [audit/idp-v101-maintained-role-20261204]
+    paths:
+      - 'scripts/build-idp-price-elasticity.mjs'
+      - '.github/workflows/idp-price-elasticity.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VALUE_HISTORY_CANDIDATE_MODEL: idp-v101-verified-role-growth-v100-source-free-lineage
+      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+      V100_SLEEPER_SOURCE_SHA: 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+      IDP_INSTRUMENTED_FILE: /tmp/ffl-replay/instrumented-v101.js
+      IDP_PREFIXES_FILE: /tmp/ffl-replay/prefixes.json
+      IDP_GAME_REPLAY_REPORT: /tmp/ffl-replay/report.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare pinned finalized inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+          mkdir -p /tmp/ffl-replay/2026
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/ffl-replay/$f"
+          done
+          test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
+          node scripts/build-idp-price-elasticity.mjs /tmp/ffl-replay
+          node --check scripts/.idp-price-elasticity.generated.mjs
+      - name: Install isolated browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Freeze one verified consensus refresh and replay actual canonical prices
+        run: node scripts/.idp-price-elasticity.generated.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idp-price-elasticity
+          path: |
+            /tmp/ffl-replay/report.json

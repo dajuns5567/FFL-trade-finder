@@ -2,12 +2,12 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "latest": {
-    "t": "2026-12-05T22:28:29.969Z",
-    "path": "value-history/snapshots/2026/12/2026-12-05T22-28-29-969Z.json",
-    "fingerprint": "1aqn00k",
+    "t": "2026-12-05T23:11:26.871Z",
+    "path": "value-history/snapshots/2026/12/2026-12-05T23-11-26-871Z.json",
+    "fingerprint": "3pqug1",
     "count": 1150,
     "source": "scheduled",
-    "valuation_model": "idp-v102-sample-maturity-v101-role-growth-lineage",
-    "valuation_contract": "precision-idp-runtime-v102-20261204"
+    "valuation_model": "idp-v103-production-smoothing-v102-historical-lineage",
+    "valuation_contract": "precision-idp-runtime-v103-20261205"
   }
 }

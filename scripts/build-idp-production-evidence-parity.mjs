@@ -41,6 +41,10 @@ instrumented=one(instrumented,' scoreCache25.set(id,out);return out;',` const va
    out={...out,rawProductionValueResearch:out.value,value:observations.reduce((a,b,i)=>a+b*weights[i],0)/den,productionWindowResearch:observations.length};
   }
  }
+ if(id==='12712'&&games===8&&variant==='V102'){
+   const near=xs=>xs.filter(v=>Math.abs(v-out.m.ppg)<1e-8);
+   window.__idpProductionDiagnostic={score:out,raw:state.stats?.[state.sleeperHistory?.currentSeason]?.[id],priorRows:Object.fromEntries(Object.entries(state.stats).filter(([y])=>Number(y)!==state.sleeperHistory.currentSeason).map(([y,rs])=>[y,rs[id]])),bench:{n:d.ppg.length,p50:d.p50,p99:d.p99,near:near(d.ppg),roleNear:near(d.rolePpg?.[role]||[]),roleN:d.rolePpg?.[role]?.length},player:state.players[id]};
+ }
  scoreCache25.set(id,out);return out;`);
 fs.writeFileSync(path.join(root,'instrumented-v101.js'),instrumented);
 const original=fs.readFileSync(new URL('./value-history-headless-refresh.mjs',import.meta.url),'utf8');
@@ -132,9 +136,11 @@ const tail=`
     // reference production observations in a baseline-only pass; no candidate
     // outcome is recursively averaged. First observed score for each qualified
     // game count is retained, not repeated calendar/bye-week observations.
-    const observations={},baselineWeeks=[];
+    const observations={},baselineWeeks=[],diagnostic={};
     for(let w=0;w<=12;w++){
+      window.__idpProductionDiagnostic=null;
       const rs=setRows(w);baselineWeeks.push(rs);
+      if(window.__idpProductionDiagnostic)diagnostic[w]=window.__idpProductionDiagnostic;
       for(const x of rs){
         if(x.pos!=='IDP'||x.games<=0||!Number.isFinite(x.productionValue)||!Number.isFinite(x.weightedPpg)||x.weightedPpg<=0)continue;
         const series=observations[x.id]??={};
@@ -152,7 +158,12 @@ const tail=`
         if(delta>1e-7){deltaCount++;if(mismatches.length<20)mismatches.push({id,g,expected:v,actual:q,delta});}
       }
     }
-    const evidenceParity={checked,missing,deltaMax,deltaCount,mismatches};
+    const detail=Object.entries(diagnostic).map(([w,x])=>{
+      const y=productionEvidence.diagnostic?.[w];
+      const simplify=z=>z?{ppg:z.score.m.ppg,confidence:z.score.m.confidence,ppgPct:z.score.ppgPct,relative:z.score.relative,value:z.score.value,overall:z.score.overallValue,role:z.score.role,roleValue:z.score.roleValue,bench:z.bench,seasons:z.score.a.seasons.map(q=>({season:q.season,games:q.games,ppg:q.ppg,assignedWeight:q.assignedWeight})),raw:z.raw}:null;
+      return {week:w,browser:simplify(x),offline:simplify(y)};
+    });
+    const evidenceParity={checked,missing,deltaMax,deltaCount,mismatches,detail};
     console.log('IDP_PRODUCTION_EVIDENCE_PARITY '+JSON.stringify(evidenceParity));
     // Report mismatches rather than silently using approximate assessments.
     // The original replay is not an acceptance test for this new producer.

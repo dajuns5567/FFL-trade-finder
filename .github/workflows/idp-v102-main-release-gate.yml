@@ -1,0 +1,89 @@
+name: V102 exact main release gate and source rehearsal (no deploy)
+on:
+  push:
+    branches: [audit/idp-v102-main-build-projection-20261204]
+    paths: ['.github/workflows/idp-v102-main-release-gate.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BASE: 73821571e33ddd5e4df44402c5541cffaa735f81
+      CANDIDATE: b5233cdca3d7e5aa1596f58c49b62277af9d169b
+      PIN: 79f2fe5fde33778bbb56f1549f5ee70262531205
+      SITE_ID: a516be3b-6c65-4f54-a9fb-23c5361bf3d2
+      NETLIFY: 'true'
+      CONTEXT: production
+      BRANCH: main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construct exact proposed merge locally, never update any ref
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "$BASE" "$CANDIDATE" "$PIN"
+          git worktree add --detach /tmp/v102-gate-pin "$PIN"
+          tree=$(git rev-parse "$CANDIDATE^{tree}")
+          merge=$(git -c user.name='Rehearsal' -c user.email='rehearsal@example.invalid' commit-tree "$tree" -p "$BASE" -p "$CANDIDATE" -m 'Release FFL isolated V102 on main once 2026-12-04')
+          git worktree add --detach /tmp/v102-gate-merge "$merge"
+          echo "COMMIT_REF=$merge" >> "$GITHUB_ENV"
+          test "$(git -C /tmp/v102-gate-merge hash-object package.json)" = "$(git -C /tmp/v102-gate-pin hash-object package.json)"
+      - name: Exact production gate and all old release guards
+        working-directory: /tmp/v102-gate-merge
+        run: |
+          node --test tests/netlify-v101-one-time-release.test.mjs tests/netlify-third-account-preview-build.test.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {spawnSync,execFileSync} from 'node:child_process';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const cfg=fs.readFileSync('netlify.toml','utf8');
+          const old=execFileSync('git',['show',process.env.BASE+':netlify.toml'],{encoding:'utf8'});
+          const gate=s=>JSON.parse(s.match(/^\s*ignore = (".*")$/m)[1]);
+          const run=(command,changes={})=>spawnSync('sh',['-c',command],{env:{...process.env,...changes},encoding:'utf8'}).status;
+          const g=gate(cfg),oldGate=gate(old);
+          assert.equal(run(g),1);
+          assert.equal(run(oldGate),0);
+          for(const e of [{SITE_ID:'wrong'},{BRANCH:'other'},{CONTEXT:'branch-deploy'},{CONTEXT:'deploy-preview',REVIEW_ID:'663'},{COMMIT_REF:'wrong'},{NETLIFY:'false'}])assert.equal(run(g,e),0);
+          for(const id of ['660','661','663','999']){const e={CONTEXT:'deploy-preview',REVIEW_ID:id};assert.equal(run(g,e),run(oldGate,e))}
+          const head=git('rev-parse','HEAD');
+          git('-c','user.name=Rehearsal','-c','user.email=rehearsal@example.invalid','commit','--allow-empty','-m','Release FFL isolated V102 on main once 2026-12-04');
+          assert.equal(run(g,{COMMIT_REF:git('rev-parse','HEAD')}),0);
+          git('reset','--hard',head);
+          assert.equal(run(g),1);
+          const tree=git('rev-parse','HEAD^{tree}');
+          const altered=git('-c','user.name=Rehearsal','-c','user.email=rehearsal@example.invalid','commit-tree',tree,'-p',process.env.CANDIDATE,'-p',process.env.BASE,'-m','Release FFL isolated V102 on main once 2026-12-04');
+          git('reset','--hard',altered);
+          assert.equal(run(g,{COMMIT_REF:altered}),0);
+          git('reset','--hard',head);
+          console.log('V102_EXACT_GATE_ACCEPTED');
+          JS
+      - name: Build pinned original source
+        working-directory: /tmp/v102-gate-pin
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          node scripts/build-public-site.mjs
+      - name: Execute actual configured release build command
+        working-directory: /tmp/v102-gate-merge
+        run: |
+          ln -s /tmp/v102-gate-pin/node_modules node_modules
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execSync} from 'node:child_process';
+          const command=JSON.parse(fs.readFileSync('netlify.toml','utf8').match(/^\s*command = (".*")$/m)[1]);
+          execSync(command,{stdio:'inherit'});
+          JS
+      - name: Confirm all public and function source bytes match exactly
+        run: |
+          diff -qr /tmp/v102-gate-pin/.public-site /tmp/v102-gate-merge/.public-site
+          diff -qr /tmp/v102-gate-pin/netlify/functions /tmp/v102-gate-merge/netlify/functions
+          cmp /tmp/v102-gate-pin/package.json /tmp/v102-gate-merge/package.json
+          git diff --exit-code
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo 'V102_MAIN_RELEASE_GATE_ACCEPTED; no deployment or durable writes'

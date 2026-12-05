@@ -52,9 +52,11 @@ test('snapshot cannot invent previous team snaps, consensus rankings, or future 
  assert.match(candidate,/Math\.round\(originalBlend\.value\*1\.10\)/);
  assert.notEqual(candidate,active);
 });
-test('published V101 preview is the exact validated candidate, while V100 remains available as baseline',()=>{
+test('V100/V101 remain immutable validated baselines; staged runtime is the exact frozen L2 successor',()=>{
  assert.match(active,/past<200/);
  assert.doesNotMatch(active,/V101 offline research/);
  const published=fs.readFileSync(new URL('../valuation-idp-v25-perf.js',import.meta.url),'utf8');
- assert.equal(published,candidate);
+ const l2=fs.readFileSync(new URL('../scripts/candidates/valuation-idp-v25-perf-l2.js',import.meta.url),'utf8');
+ assert.equal(published,l2);
+ assert.notEqual(candidate,l2);
 });

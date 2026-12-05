@@ -79,6 +79,7 @@ async function hydrateImportedOffense22(){
     source:'Sleeper importer compact snapshot',
     qualifyingHistoricalSeasonMinimumGames:Number(j.qualifyingHistoricalSeasonMinimumGames)||8,
     currentSeasonQualification:j.currentSeasonQualification||null,
+    idpProductionEvidence:j.idpProductionEvidence||null,
     pprMethod:j.pprMethod||null
   };
   clearValueCaches22();

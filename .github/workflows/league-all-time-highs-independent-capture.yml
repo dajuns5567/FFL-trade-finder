@@ -23,6 +23,7 @@ jobs:
       VALUE_HISTORY_SCHEDULED_MODEL: ${{ vars.FFL_HISTORY_SCHEDULED_MODEL || 'idp-v96-single-source-continuous-v95-evidence' }}
       VALUE_HISTORY_V101_APPROVED: ${{ vars.FFL_HISTORY_V101_APPROVED || '0' }}
       VALUE_HISTORY_V102_APPROVED: ${{ vars.FFL_HISTORY_V102_APPROVED || '0' }}
+      VALUE_HISTORY_V103_APPROVED: ${{ vars.FFL_HISTORY_V103_APPROVED || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,6 +40,10 @@ jobs:
             idp-v102-sample-maturity-v101-role-growth-lineage)
               if [ "$VALUE_HISTORY_V102_APPROVED" != '1' ]; then
                 echo 'V102 award capture is not approved' >&2; exit 1
+              fi ;;
+            idp-v103-production-smoothing-v102-historical-lineage)
+              if [ "$VALUE_HISTORY_V103_APPROVED" != '1' ]; then
+                echo 'V103 award capture is not approved' >&2; exit 1
               fi ;;
             *) echo 'Invalid scheduled model' >&2; exit 1 ;;
           esac
@@ -57,6 +62,11 @@ jobs:
       # same main-only archive guard and shared writer lock, not a new writer.
       - name: Persist matching V102 canonical history before Awards
         if: env.VALUE_HISTORY_SCHEDULED_MODEL == 'idp-v102-sample-maturity-v101-role-growth-lineage'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/archive-value-history.mjs
+      - name: Persist matching V103 canonical history before Awards
+        if: env.VALUE_HISTORY_SCHEDULED_MODEL == 'idp-v103-production-smoothing-v102-historical-lineage'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/archive-value-history.mjs

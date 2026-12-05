@@ -1,0 +1,54 @@
+name: V102 main-based exact build projection rehearsal (no deploy)
+on:
+  push:
+    branches: [audit/idp-v102-main-build-projection-20261204]
+    paths:
+      - 'scripts/rehearse-idp-v102-main-build-projection.mjs'
+      - '.github/workflows/idp-v102-main-build-projection.yml'
+permissions:
+  contents: read
+jobs:
+  exact-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create clean disposable checkouts for pinned and projected builds
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 79f2fe5fde33778bbb56f1549f5ee70262531205
+          git worktree add --detach /tmp/v102-pin FETCH_HEAD
+          git worktree add --detach /tmp/v102-projection HEAD
+          test "$(git -C /tmp/v102-pin hash-object package.json)" = "$(git -C /tmp/v102-projection hash-object package.json)"
+      - name: Build known isolated release
+        working-directory: /tmp/v102-pin
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          node scripts/build-public-site.mjs
+      - name: Rehearse build projection from current main-based staging
+        working-directory: /tmp/v102-projection
+        run: |
+          ln -s /tmp/v102-pin/node_modules node_modules
+          node scripts/rehearse-idp-v102-main-build-projection.mjs
+      - name: Compare full published and function source closures
+        run: |
+          set -euo pipefail
+          diff -qr /tmp/v102-pin/.public-site /tmp/v102-projection/.public-site
+          diff -qr /tmp/v102-pin/netlify/functions /tmp/v102-projection/netlify/functions
+          cmp /tmp/v102-pin/package.json /tmp/v102-projection/package.json
+          cmp /tmp/v102-pin/.public-site/_headers /tmp/v102-projection/.public-site/_headers
+          cmp /tmp/v102-pin/.public-site/robots.txt /tmp/v102-projection/.public-site/robots.txt
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const report=JSON.parse(fs.readFileSync('/tmp/v102-projection-source.json','utf8'));
+          assert.equal(report.onlyConfigDiff,true);
+          console.log('V102_MAIN_PROJECTION_ACCEPTED '+JSON.stringify({...report,publicBytes:'exact',functionSourceBytes:'exact',securityHeaders:'exact',netlifyDeployInvoked:false}));
+          JS
+          git diff --exit-code
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"

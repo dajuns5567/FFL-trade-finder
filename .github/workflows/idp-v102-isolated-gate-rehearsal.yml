@@ -1,0 +1,58 @@
+name: V102 isolated production gate rehearsal (no deployment)
+on:
+  push:
+    branches: [audit/idp-v102-cross-base-parity-20261204]
+    paths: ['.github/workflows/idp-v102-isolated-gate-rehearsal.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact isolated release and original security controls
+        run: |
+          git fetch --depth=2 origin 59a029690883528e03ca4c0cf14d87863c344090
+          git worktree add --detach /tmp/ffl-v102-gate FETCH_HEAD
+          cd /tmp/ffl-v102-gate
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {spawnSync,execFileSync} from 'node:child_process';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          const release='59a029690883528e03ca4c0cf14d87863c344090';
+          const parent='79f2fe5fde33778bbb56f1549f5ee70262531205';
+          const branch='release/idp-v102-isolated-live-source-20261204';
+          const site='a516be3b-6c65-4f54-a9fb-23c5361bf3d2';
+          assert.equal(git('rev-parse','HEAD'),release);
+          assert.equal(git('log','-1','--format=%P'),parent);
+          assert.equal(git('diff-tree','--no-commit-id','--name-only','-r','HEAD'),'netlify.toml');
+          const toml=fs.readFileSync('netlify.toml','utf8');
+          const old=git('show',parent+':netlify.toml');
+          const command=x=>JSON.parse(x.split('\n').find(l=>/^\s*ignore = /.test(l)).trim().slice('ignore = '.length));
+          const oldCmd=command(old),newCmd=command(toml);
+          const run=(cmd,e)=>spawnSync('bash',['-c',cmd],{env:{...process.env,SITE_ID:'',SITE_NAME:'',CONTEXT:'',BRANCH:'',REVIEW_ID:'',...e},encoding:'utf8'}).status;
+          const prod={SITE_ID:site,CONTEXT:'production',BRANCH:branch};
+          assert.equal(run(oldCmd,prod),0);
+          assert.equal(run(newCmd,prod),1);
+          const denied=[
+            {...prod,CONTEXT:'branch-deploy'},
+            {...prod,CONTEXT:'deploy-preview',REVIEW_ID:'663'},
+            {...prod,BRANCH:'main'},
+            {...prod,BRANCH:branch+'-other'},
+            {...prod,SITE_ID:'not-the-production-site'},
+            {...prod,CONTEXT:'dev'}
+          ];
+          for(const e of denied)assert.equal(run(newCmd,e),0,JSON.stringify(e));
+          for(const id of ['563','660','663','999']) {
+            const e={SITE_ID:site,CONTEXT:'deploy-preview',REVIEW_ID:id};
+            assert.equal(run(newCmd,e),run(oldCmd,e));
+          }
+          assert.equal(toml.slice(toml.indexOf('[functions]')),old.slice(old.indexOf('[functions]')));
+          git('-c','user.name=Rehearsal','-c','user.email=rehearsal@example.invalid','commit','--allow-empty','-m','Release FFL isolated V102 once 2026-12-04');
+          assert.equal(run(newCmd,prod),0,'later commit rejected');
+          console.log('V102_GATE_ACCEPTED: exact release only; wrong site, branch, context, preview and later commit rejected; original preview rules and security config unchanged');
+          JS

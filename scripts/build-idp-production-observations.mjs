@@ -21,7 +21,14 @@ const take=(s,a,b)=>{const x=s.indexOf(a),y=s.indexOf(b,x);assert.ok(x>=0&&y>x,a
 const s21=source('valuation-idp-v21.js'),s25=source('scripts/candidates/valuation-idp-v25-perf-l2.js');
 const playerName=id=>players[id]?.full_name||String(id);
 const groupPos=x=>{const p=players[String(x?.id)]||{},positions=[...(p.fantasy_positions||[]),p.position].map(v=>String(v||'').toUpperCase());return ['QB','RB','WR','TE'].find(k=>positions.includes(k))||'IDP';};
-const context={state:{stats:{},players,league:{scoring_settings:manifest.currentLeagueScoringSettings},sleeperHistory:{},consensusComposite:{}},scoring:{},playerName,groupPos};
+// Match the browser's actual default-scoring object, including insertion
+// order: activeScoring24 spreads league overrides into these defaults.
+// Different summation order can move an exactly tied PPG by one ULP,
+// changing the empirical percentile even though all raw stats match.
+const defaultDeclaration=source('index.html').match(/\bconst scoring=\{[^\r\n]+\};/g);
+assert.equal(defaultDeclaration?.length,1,'canonical default scoring declaration');
+const scoring=vm.runInNewContext(defaultDeclaration[0]+'scoring;');
+const context={state:{stats:{},players,league:{scoring_settings:manifest.currentLeagueScoringSettings},sleeperHistory:{},consensusComposite:{}},scoring,playerName,groupPos};
 vm.createContext(context);
 vm.runInContext(take(s21,'const clamp24=','function percentile24('),context);
 vm.runInContext(`const priorAudit25=id=>{

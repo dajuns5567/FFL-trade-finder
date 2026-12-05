@@ -1,0 +1,131 @@
+name: V102 isolated public asset and historian parity
+on:
+  push:
+    branches: [audit/idp-v102-cross-base-parity-20261204]
+    paths:
+      - '.github/workflows/idp-v102-cross-base-parity.yml'
+      - 'scripts/check-idp-v102-live-source.mjs'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIVE_SOURCE: 279244e00b5050856f64057b69aebb91830dca1e
+      TESTED_V102_SOURCE: 03c5fad195686d44b432047f60c452124e5ce34b
+      PUBLIC_SITE_STATIC_ROOT: .public-site
+      V100_CONSENSUS_FIXTURE_FILE: /tmp/v102-frozen-consensus.json
+      VALUE_HISTORY_CANDIDATE_MODEL: idp-v102-sample-maturity-v101-role-growth-lineage
+      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+      V100_SLEEPER_SOURCE_SHA: 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+      VALUE_HISTORY_SNAPSHOT_FILE: /tmp/v102-live-scope/snapshot.json
+      ALL_TIME_HIGHS_SCHEDULED_FILE: /tmp/v102-live-scope/highs.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construct disposable exact live-source checkout
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "$LIVE_SOURCE" "$TESTED_V102_SOURCE"
+          git worktree add --detach /tmp/ffl-live-v102 "$LIVE_SOURCE"
+          mkdir -p /tmp/v102-live-scope
+          cp scripts/check-idp-v102-live-source.mjs /tmp/check-idp-v102-live-source.mjs
+      - name: Install and build unchanged currently deployed source
+        working-directory: /tmp/ffl-live-v102
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/build-public-site.mjs
+          cp -a .public-site /tmp/v102-public-baseline
+      - name: Overlay only the three audited runtime files
+        working-directory: /tmp/ffl-live-v102
+        run: |
+          set -euo pipefail
+          for f in valuation-idp-v25-perf.js value-history-v276.js netlify/functions/lib/league-all-time-highs.mjs; do
+            git show "$TESTED_V102_SOURCE:$f" > "$f"
+          done
+          node scripts/build-public-site.mjs
+          node /tmp/check-idp-v102-live-source.mjs /tmp/v102-public-baseline .public-site /tmp/v102-live-scope
+          # Commit only the three source changes locally in the disposable worktree
+          # so capture provenance refers to the exact runtime, not staging main.
+          git add valuation-idp-v25-perf.js value-history-v276.js netlify/functions/lib/league-all-time-highs.mjs
+          git -c user.name='V102 read-only rehearsal' -c user.email='rehearsal@example.invalid' commit -m 'Local isolated V102 runtime audit'
+          echo "VALUE_HISTORY_SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git rev-parse HEAD > /tmp/v102-live-scope/local-runtime-commit.txt
+      - name: Attach read-only test harness outside the public asset closure
+        env:
+          V100_CONSENSUS_FIXTURE_MODE: record
+        working-directory: /tmp/ffl-live-v102
+        run: |
+          set -euo pipefail
+          for f in scripts/value-history-headless-refresh.mjs scripts/idp-v102-release-contract.mjs scripts/build-idp-v102-shadow.mjs scripts/candidates/valuation-idp-v25-perf-l2.js; do
+            mkdir -p "$(dirname "$f")"
+            git show "$TESTED_V102_SOURCE:$f" > "$f"
+          done
+          node scripts/build-idp-v102-shadow.mjs
+          node --check scripts/.idp-v102-shadow.generated.mjs
+          node scripts/.idp-v102-shadow.generated.mjs
+      - name: Verify isolated runtime canonical parity and candidate-only provenance
+        working-directory: /tmp/ffl-live-v102
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const snap=JSON.parse(fs.readFileSync(process.env.VALUE_HISTORY_SNAPSHOT_FILE,'utf8'));
+          const high=JSON.parse(fs.readFileSync(process.env.ALL_TIME_HIGHS_SCHEDULED_FILE,'utf8'));
+          assert.equal(snap.valuation_model,process.env.VALUE_HISTORY_CANDIDATE_MODEL);
+          assert.equal(snap.valuation_contract,'precision-idp-runtime-v102-candidate-readonly-20261204');
+          assert.equal(snap.provenance.candidate_read_only,true);
+          assert.equal(snap.provenance.canonical_parity,'exact');
+          assert.ok(snap.provenance.consensus_sources>=7);
+          assert.ok(snap.rows.length>=1000);
+          assert.equal(snap.teams.length,32);
+          assert.equal(high.canonical_fingerprint,snap.fingerprint);
+          assert.equal(high.model_used,snap.valuation_model);
+          assert.equal(high.source_commit,snap.provenance.git_commit);
+          console.log('V102_LIVE_SCOPE_ACCEPTED '+JSON.stringify({players:snap.rows.length,picks:snap.picks.length,teams:snap.teams.length,awards:high.observations.length,model:snap.valuation_model,parity:snap.provenance.canonical_parity}));
+          JS
+      - name: Preserve isolated shadow for same-fixture comparison
+        run: |
+          mv /tmp/v102-live-scope/snapshot.json /tmp/v102-live-scope/isolated-snapshot.json
+          mv /tmp/v102-live-scope/highs.json /tmp/v102-live-scope/isolated-highs.json
+      - name: Rehearse current-main V102 historian using the identical publisher payload
+        env:
+          V100_CONSENSUS_FIXTURE_MODE: replay
+          VALUE_HISTORY_SOURCE_COMMIT: 03c5fad195686d44b432047f60c452124e5ce34b
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "$TESTED_V102_SOURCE"
+          git worktree add --detach /tmp/ffl-main-v102 "$TESTED_V102_SOURCE"
+          cd /tmp/ffl-main-v102
+          ln -s /tmp/ffl-live-v102/node_modules node_modules
+          node scripts/build-public-site.mjs
+          node scripts/build-idp-v102-shadow.mjs
+          node scripts/.idp-v102-shadow.generated.mjs
+      - name: Assert exact prices and ranks between isolated public runtime and staged historian
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read=f=>JSON.parse(fs.readFileSync('/tmp/v102-live-scope/'+f,'utf8'));
+          const a=read('isolated-snapshot.json'),b=read('snapshot.json');
+          for(const x of [a,b]){
+           assert.equal(x.provenance.candidate_read_only,true);
+           assert.equal(x.provenance.canonical_parity,'exact');
+           assert.equal(x.valuation_model,process.env.VALUE_HISTORY_CANDIDATE_MODEL);
+          }
+          assert.deepEqual(a.provenance.source_manifest,b.provenance.source_manifest);
+          assert.deepEqual(a.rows,b.rows,'isolated public and historian player ranks/values differ');
+          assert.deepEqual(a.picks,b.picks,'isolated public and historian pick prices differ');
+          assert.deepEqual(a.teams,b.teams,'isolated public and historian team values differ');
+          assert.equal(a.fingerprint,b.fingerprint);
+          console.log('V102_CROSS_BASE_PARITY '+JSON.stringify({players:a.rows.length,picks:a.picks.length,teams:a.teams.length,exactFingerprint:a.fingerprint,publicStaticRoot:process.env.PUBLIC_SITE_STATIC_ROOT,sourceManifest:'exact',durableWrites:0}));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v102-live-source-readonly-audit
+          path: /tmp/v102-live-scope/

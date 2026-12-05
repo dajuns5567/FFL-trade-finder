@@ -34,7 +34,7 @@ let instrumented=one(runtime,'const legacyPpg=samples.reduce((total,row)=>total+
  let evidenceConfidence=clamp25(0,Number(a.confidence||0),1);
  // No-game veteran confidence uses the original preseason historical
  // weights for actual qualifying historical years, not the shrunken in-season bucket.
- if(variant!=='V101'&&historicalWeight>0){
+ if(variant!=='V101'&&state.sleeperHistory?.weightPlan?.mode==='in-season'&&samples.some(s=>!s.currentSeason&&Number(s.games)>=8)){
   const historical=samples.filter(s=>!s.currentSeason&&Number(s.games)>=8);
   const y=Number(state.sleeperHistory?.currentSeason);
   const histCoverage=historical.reduce((sum,s)=>sum+({1:.60,2:.30,3:.10}[y-Number(s.season)]||0),0);

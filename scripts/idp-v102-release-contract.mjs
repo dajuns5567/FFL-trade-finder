@@ -44,7 +44,7 @@ export function assertNoV102ScheduledRollback(items,incoming){
  const first=[...(items||[]),...(incoming||[])].filter(x=>x?.source==='scheduled'&&x.valuation_model===V102_MODEL&&x.valuation_contract===V102_CONTRACT&&Number.isFinite(Date.parse(x.t))).sort((a,b)=>Date.parse(a.t)-Date.parse(b.t))[0];
  if(!first)return;
  for(const s of incoming||[]){
-  if(s?.source==='scheduled'&&Date.parse(s.t)>=Date.parse(first.t)&&s.valuation_model!==V102_MODEL)
+  if(s?.source==='scheduled'&&Date.parse(s.t)>=Date.parse(first.t)&&s.valuation_model!==V102_MODEL&&!(s.valuation_model==='idp-v103-production-smoothing-v102-historical-lineage'&&s.valuation_contract==='precision-idp-runtime-v103-20261205'))
    throw Error('VALUE_HISTORY_MODEL_ROLLBACK: older scheduled model after V102 cutover');
  }
 }

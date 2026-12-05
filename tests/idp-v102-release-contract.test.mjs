@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime,validV102Snapshot,assertV102Archive,assertV102AwardPair} from '../scripts/idp-v102-release-contract.mjs';
+import {V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime,validV102Snapshot,assertV102Archive,assertV102AwardPair,assertNoV102ScheduledRollback} from '../scripts/idp-v102-release-contract.mjs';
 const commit='73821571e33ddd5e4df44402c5541cffaa735f81';
 const approved={VALUE_HISTORY_SCHEDULED_MODEL:V102_MODEL,VALUE_HISTORY_V102_APPROVED:'1',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'schedule'};
 const source=fs.readFileSync(new URL('../valuation-idp-v25-perf.js',import.meta.url));
@@ -94,4 +94,15 @@ test('V102 market era excludes the migration jump while preserving genuine histo
  assert.equal(market.comparable_snapshot_count,2);
  assert.equal(market.marketRows.find(x=>x.id==='11667').deltaAll,125);
  assert.equal(ctx.pointsFromSnapshots(rows,'11667').length,4);
+});
+
+test('archive prevents scheduled rollback after V102 including the first mixed import batch',()=>{
+ const first=snapshot(),prior={...first,t:'2026-12-03T21:00:00Z',valuation_model:V101,valuation_contract:'precision-idp-runtime-v101-20261119'};
+ const rollback={...prior,t:'2026-12-05T00:00:00Z'};
+ assert.doesNotThrow(()=>assertNoV102ScheduledRollback([first],[prior]));
+ assert.doesNotThrow(()=>assertNoV102ScheduledRollback([first],[{...first,t:rollback.t}]));
+ assert.throws(()=>assertNoV102ScheduledRollback([first],[rollback]),/MODEL_ROLLBACK/);
+ assert.throws(()=>assertNoV102ScheduledRollback([prior],[first,rollback]),/MODEL_ROLLBACK/);
+ assert.doesNotThrow(()=>assertNoV102ScheduledRollback([prior],[first]));
+ assert.match(writer,/assertNoV102ScheduledRollback\(index\.items,incoming\);/);
 });

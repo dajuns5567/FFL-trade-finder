@@ -1,0 +1,32 @@
+name: IDP causal short-window role retention research
+on:
+  push:
+    branches: [audit/idp-v101-maintained-role-20261204]
+    paths:
+      - 'scripts/replay-idp-causal-role-retention-n.mjs'
+      - '.github/workflows/idp-causal-role-retention-n-research.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Replay immutable finalized Sleeper data
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+          mkdir -p /tmp/ffl-retention/2026
+          for f in manifest.json players.json offense-history.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/ffl-retention/$f"
+          done
+          node scripts/replay-idp-causal-role-retention-n.mjs /tmp/ffl-retention | tee /tmp/ffl-retention/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: idp-causal-role-retention-n-screen
+          path: /tmp/ffl-retention/report.json

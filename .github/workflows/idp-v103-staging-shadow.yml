@@ -1,0 +1,86 @@
+name: V103 read-only canonical history and award shadow
+on:
+  push:
+    branches: [release/idp-yw3-v103-staged-20261205]
+    paths:
+      - 'scripts/idp-v103-release-contract.mjs'
+      - 'scripts/build-idp-v103-shadow.mjs'
+      - 'scripts/value-history-headless-refresh.mjs'
+      - 'scripts/archive-value-history.mjs'
+      - 'scripts/archive-league-all-time-highs.mjs'
+      - 'value-history-v276.js'
+      - 'tests/idp-v103-release-contract.test.mjs'
+      - '.github/workflows/idp-v103-staging-shadow.yml'
+permissions:
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VALUE_HISTORY_CANDIDATE_MODEL: idp-v103-production-smoothing-v102-historical-lineage
+      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+      V100_SLEEPER_SOURCE_SHA: 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+      VALUE_HISTORY_SNAPSHOT_FILE: /tmp/ffl-v103/snapshot.json
+      ALL_TIME_HIGHS_SCHEDULED_FILE: /tmp/ffl-v103/highs.json
+      IDP_SMOOTHING_COMPACT: /tmp/ffl-v103/smoothed-history.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Contract tests and exact candidate assets
+        run: |
+          set -euo pipefail
+          node --test tests/idp-v103-release-contract.test.mjs
+          git fetch --depth=1 origin 7ebfacc7ee09249d869c95b368b7d9c5eea524a6
+          mkdir -p /tmp/ffl-v103/2026
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/ffl-v103/$f"
+          done
+          test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
+          node scripts/build-idp-smoothing-compact.mjs /tmp/ffl-v103 "$IDP_SMOOTHING_COMPACT"
+          node scripts/verify-idp-smoothing-compact.mjs /tmp/ffl-v103/offense-history.json "$IDP_SMOOTHING_COMPACT"
+          cp scripts/candidates/valuation-idp-v25-perf-yw3.js valuation-idp-v25-perf.js
+          cp scripts/candidates/sleeper-history-client-v22-yw3.js sleeper-history-client-v22.js
+          node --check valuation-idp-v25-perf.js
+          node --check value-history-v276.js
+          node scripts/build-idp-v103-shadow.mjs
+          node --check scripts/.idp-v103-shadow.generated.mjs
+      - name: Install isolated browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Actual staged browser and canonical read-only capture
+        run: node scripts/.idp-v103-shadow.generated.mjs
+      - name: Verify complete evidence and reject durable candidate writes
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {V103_MODEL,V103_BLOB,validV103EvidenceHealth,validV103Snapshot,assertV103Archive} from './scripts/idp-v103-release-contract.mjs';
+          import {validateScheduledHighs} from './scripts/archive-league-all-time-highs.mjs';
+          const snap=JSON.parse(fs.readFileSync(process.env.VALUE_HISTORY_SNAPSHOT_FILE,'utf8'));
+          assert.equal(snap.valuation_model,V103_MODEL);
+          assert.equal(snap.valuation_contract,'precision-idp-runtime-v103-candidate-readonly-20261205');
+          assert.equal(snap.provenance.candidate_read_only,true);
+          assert.equal(snap.provenance.canonical_parity,'exact');
+          assert.equal(snap.provenance.model_blob_sha,V103_BLOB);
+          assert.ok(validV103EvidenceHealth(snap.provenance.idp_smoothing_evidence));
+          assert.equal(validV103Snapshot(snap),false);
+          assert.throws(()=>assertV103Archive(snap,process.env),/MODEL_GUARD/);
+          const high=JSON.parse(fs.readFileSync(process.env.ALL_TIME_HIGHS_SCHEDULED_FILE,'utf8'));
+          assert.equal(high.model_used,V103_MODEL);
+          assert.equal(high.canonical_fingerprint,snap.fingerprint);
+          assert.equal(high.source_commit,snap.provenance.git_commit);
+          assert.throws(()=>validateScheduledHighs(high),/AWARD_ARCHIVE_INCOMPLETE/);
+          console.log('V103_SHADOW_ACCEPTED '+JSON.stringify({players:snap.rows.length,picks:snap.picks.length,teams:snap.teams.length,sources:snap.provenance.consensus_sources,model:snap.valuation_model,evidence:snap.provenance.idp_smoothing_evidence,canonicalParity:snap.provenance.canonical_parity,awardObservations:high.observations.length,durableWrites:0}));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v103-readonly-shadow
+          path: |
+            /tmp/ffl-v103/snapshot.json
+            /tmp/ffl-v103/highs.json

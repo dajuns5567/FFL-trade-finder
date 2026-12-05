@@ -76,7 +76,11 @@ for(let week=1;week<=last;week++){
    if(!rs.samples.some(x=>x.currentSeason)||!rs.historicalSeasons)continue;
    const a=qualify(id,rs);
    const v=context.historyMetrics25(a,id);
-   context.state.auditEvidence[id]={previous:(previousSupports[id]||[]).slice(-3),recent:(recent[id]||[]).slice(-3)};
+   const last=track[id]?.at(-1);
+   const advanced=!last||rs.samples.find(x=>x.currentSeason).games>last.games;
+   const past=(previousSupports[id]||[]);
+   // A bye or nonqualifying week must not shift the evidence window.
+   context.state.auditEvidence[id]={previous:(advanced?past:past.slice(0,-1)).slice(-3),recent:(recent[id]||[]).slice(-3)};
    const currentSample=rs.samples.find(x=>x.currentSeason);
    const metric=m=>({ppg:m.ppg,support:m.verifiedRoleGrowthSupport,weight:m.currentSeasonWeight});
    const metrics={V102:metric(v)};

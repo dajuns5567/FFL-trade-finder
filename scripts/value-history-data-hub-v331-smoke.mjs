@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { extractKtcSuperflexRankings } from '../netlify/functions/ktc-adapter.mjs';
 import { emptyMonthBundle, parseMonthBundleText } from './value-history-archive-utils.mjs';
+import { auditedDraftResultsForLeague, resolveHistoricalTradePick } from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 
 const backendSource=fs.readFileSync('netlify/functions/value-history.mjs','utf8');
 const pureSource=backendSource.replace(/^import .*$/gm,'').replace(/export \{[^}]+\};/,'').split('export default async')[0];
-const context={console,Response,URL,setTimeout,clearTimeout};context.globalThis=context;vm.createContext(context);
+const context={console,Response,URL,setTimeout,clearTimeout,resolveHistoricalTradePick};context.globalThis=context;vm.createContext(context);
 vm.runInContext(pureSource+`;globalThis.__vh={marketFromSnapshots,monthKey,baselineFor,leagueScore,weeklyPlayerRow,normalizeCompletedTrade};`,context,{filename:'value-history-pure.mjs'});
 const {marketFromSnapshots,monthKey,baselineFor,leagueScore,weeklyPlayerRow,normalizeCompletedTrade}=context.__vh;
 
@@ -61,6 +62,11 @@ assert(tradeSample.sides.find(x=>x.roster_id==='1')?.player_ids?.[0]==='p1','tra
 assert(tradeSample.sides.find(x=>x.roster_id==='1')?.picks?.[0]?.season==='2028','trade pick receiver mapping failed');
 assert(tradeSample.sides.find(x=>x.roster_id==='1')?.picks?.[0]?.drafted_player_id==='rookie1','exact Sleeper draft-result mapping failed');
 assert(tradeSample.team_names?.['1']==='Alpha','historical Sleeper team name mapping failed');
+// Exercise actual normalized trade output, not just the isolated resolver.
+const auditedDraftResults=auditedDraftResultsForLeague({league_id:'1180251688940855296',season:'2025'});
+const evansTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'1244091805729824768',status_updated:Date.parse('2025-06-01T12:00:00Z'),roster_ids:[13,14],adds:{2216:14},draft_picks:[{season:'2025',round:1,roster_id:14,owner_id:13,previous_owner_id:14}]},1,2025,{'13':'Denver Doncos'},auditedDraftResults);
+const evansPick=evansTrade.sides.find(x=>x.roster_id==='13')?.picks?.[0];
+assert(evansPick?.original_roster_id==='14'&&evansPick.drafted_player_id==='12504'&&evansPick.draft_slot===9&&evansPick.pick_no===9,'actual normalized Evans trade must preserve original roster and resolve Kaleb Johnson at 1.09');
 const ktcPlayers=Array.from({length:320},(_,i)=>({playerName:`Player ${i+1}`,position:['QB','RB','WR','TE'][i%4],superflexValues:{value:10000-i,rank:i+1}}));
 const ktcParsed=extractKtcSuperflexRankings(`<script type="application/json" id="ktc-players">${JSON.stringify(ktcPlayers)}</script><script>var playersArray = JSON.parse(document.getElementById('ktc-players').textContent);</script>`);
 assert(ktcParsed.rows.length===320,'KTC embedded JSON parser must recover the complete player universe');

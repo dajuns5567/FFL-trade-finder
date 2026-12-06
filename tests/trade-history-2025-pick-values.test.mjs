@@ -53,3 +53,20 @@ test('non-2025 original picks remain delegated to legacy model and current valua
  assert.equal(legacyCalls,1);
  assert.equal(ctx.tradeHistoryEvaluatorValue({type:'player',id:'42',owner:1},{sides:[{roster_id:1}]}),1234);
 });
+
+test('verified fixed draft board applies only after audited 2025 draft begins',()=>{
+ const a=ui.indexOf('function historicalPickProjectionEvidence('),b=ui.indexOf('function historicalPickProjectedSlot(',a);
+ assert(a>=0&&b>a);
+ ctx.historicalPickSnapshotRow=()=>null;
+ vm.runInContext(ui.slice(a,b),ctx);
+ const p={season:2025,draft_slot:9,draft_id:'1180251688940855297',draft_result_source:'Sleeper completed draft + independent postdraft ownership reconstruction; verified audit 47593302038'};
+ const evaluate=(date,pick=p)=>ctx.historicalPickProjectionEvidence({},pick,{season:2025,created:new Date(date).toISOString()});
+ const before=evaluate(1750976139500),during=evaluate(1750976139501);
+ assert.equal(before.slot,null);
+ assert.equal(during.slot,9);assert.equal(during.source,'verified-draft-in-progress-2025');
+ assert.equal(evaluate(1751416487304).slot,null);
+ assert.equal(evaluate(1750976139501,{...p,draft_result_source:'unverified'}).slot,null);
+ assert.equal(evaluate(1750976139501,{...p,settlement_status:'post_draft_no_player_transfer'}).slot,null);
+ const v=value(asset(1,{historyProjectedSlot:during.slot,historyProjectionSource:during.source}));
+ assert(v>value(asset(1))&&v<=7000);
+});

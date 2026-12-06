@@ -21,7 +21,11 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin ed261127b27dc13b947e3eae0dc7b130bd36f750
-          diff -u <(printf '%s\n' .github/workflows/startup-trade-priority-v104.yml tests/startup-trade-priority-v104.test.mjs value-history-v276.js | sort) <(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)
+          if grep -q 'command = "node scripts/build-startup-priority-preview-673.mjs"' netlify.toml; then
+            node scripts/audit-startup-priority-preview-673-scope.mjs
+          else
+            diff -u <(printf '%s\n' .github/workflows/startup-trade-priority-v104.yml tests/startup-trade-priority-v104.test.mjs value-history-v276.js | sort) <(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)
+          fi
           test "$(git hash-object sleeper-history-client-v22.js)" = 72623117bd5dede550a70c7c9d1c2466ff7d94f0
           test "$(git hash-object team-context-v90.js)" = fa0241bd99ba16442dd1e47f8b58091ebf45764a
           test "$(git hash-object team-context-owner-map-v368.js)" = 52b80732f0df22d7085ca7e112977f448e1ca354

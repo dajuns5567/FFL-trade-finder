@@ -15,9 +15,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run trade identity and existing historical trade regressions
+        run: |
+          node --check netlify/functions/value-history.mjs
+          node --test tests/trade-history-draft-lineage.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs
       - name: Read original Sleeper transactions, draft selections and traded pick lineage
         run: |
           node --input-type=module <<'JS'
+          import {resolveCompletedDraftResults,resolveHistoricalTradePick,tradePickKey} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
+          import assert from 'node:assert/strict';
           const api='https://api.sleeper.app/v1';
           const get=async path=>{
             const r=await fetch(api+path,{signal:AbortSignal.timeout(30000)});
@@ -25,7 +31,7 @@ jobs:
             return r.json();
           };
           const leagues=['1113982138841436160','1180251688940855296','1316867686394769408'];
-          const selected=[];
+          const selected=[],allTrades=[];
           for(const id of leagues){
             const [league,drafts]=await Promise.all([get('/league/'+id),get('/league/'+id+'/drafts')]);
             console.log('DRAFT_LIST '+JSON.stringify({id,season:league.season,drafts:drafts.map(d=>({id:d.draft_id,season:d.season,type:d.type,status:d.status,settings:d.settings}))}));
@@ -34,11 +40,42 @@ jobs:
               console.log('DRAFT_META '+JSON.stringify({id:m.draft_id,season:d.season,status:d.status,type:d.type,settings:d.settings,slots:d.slot_to_roster_id,order:d.draft_order,metadata:d.metadata,traded:t}));
               if(d.status==='complete'){
                 console.log('DRAFT_PICKS '+JSON.stringify({id:m.draft_id,season:d.season,picks:p.map(x=>({pick_no:x.pick_no,round:x.round,draft_slot:x.draft_slot,roster_id:x.roster_id,picked_by:x.picked_by,player_id:x.player_id,name:[x.metadata?.first_name,x.metadata?.last_name].filter(Boolean).join(' '),is_keeper:x.is_keeper,metadata:x.metadata?.team}))}));
-                selected.push({draft:d,picks:p,traded:t});
+                selected.push({draft:d,draftId:m.draft_id,picks:p,tradedPicks:t});
               }
             }
             const rounds=await Promise.all(Array.from({length:18},(_,i)=>get('/league/'+id+'/transactions/'+(i+1))));
             const txs=rounds.flat().filter(t=>t.type==='trade'&&t.status==='complete');
+            allTrades.push(...txs);
             console.log('TRADE_PICK_SOURCE '+JSON.stringify({id,season:league.season,tradeCount:txs.length,transactions:txs.filter(t=>t.draft_picks?.length||Object.hasOwn(t.adds||{},'2216')).map(t=>({id:t.transaction_id,created:t.created,status_updated:t.status_updated,roster_ids:t.roster_ids,adds:t.adds,drops:t.drops,draft_picks:t.draft_picks}))}));
           }
+          const maps=new Map(),old=new Map();
+          for(const d of selected){
+            if(d.draft.season==='2024')continue;
+            const mapped=resolveCompletedDraftResults(d);
+            for(const [key,v] of mapped)maps.set(key,v);
+            for(const [column,roster] of Object.entries(d.draft.slot_to_roster_id||{})){
+              if(!roster)continue;
+              for(const p of d.picks.filter(p=>Number(p.draft_slot)===Number(column))){
+                old.set(tradePickKey(d.draft.season,p.round,roster),{player_id:String(p.player_id),draft_slot:Number(column),pick_no:Number(p.pick_no)});
+              }
+            }
+          }
+          let checked=0,unchanged=0;
+          const changes=[],unresolved=[];
+          for(const t of allTrades)for(const p of t.draft_picks||[]){
+            if(!['2025','2026'].includes(String(p.season)))continue;
+            checked++;
+            const key=tradePickKey(p.season,p.round,p.roster_id),before=old.get(key),after=resolveHistoricalTradePick(t,p,maps);
+            if(!after)unresolved.push({id:t.transaction_id,key,previouslyResolved:!!before});
+            else if(before?.player_id!==after.player_id||before?.draft_slot!==after.draft_slot||before?.pick_no!==after.pick_no)changes.push({id:t.transaction_id,key,before,after});
+            else unchanged++;
+          }
+          console.log('LINEAGE_ACCEPTANCE '+JSON.stringify({completedTrades:allTrades.length,checked,unchanged,changes,unresolved}));
+          assert.ok(checked>=359,'all previously checked completed draft transfers must be present');
+          assert.equal(changes.length,1,'only explicitly confirmed correction should change current board results');
+          assert.equal(changes[0].id,'1244091805729824768');
+          assert.equal(changes[0].after.player_id,'12504');
+          assert.equal(changes[0].after.draft_slot,9);
+          assert.ok(unresolved.every(x=>!x.previouslyResolved),'no formerly resolved pick may disappear');
+          assert.deepEqual(unresolved.map(x=>x.id).sort(),['1244096719323406336','1245519734019993600'].sort());
           JS

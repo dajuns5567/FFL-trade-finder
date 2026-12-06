@@ -6162,28 +6162,6 @@
     "tm_off_snp": 1012,
     "tm_st_snp": 429
   },
-  "4771": {
-    "gp": 17,
-    "_ppr_native_weeks": 1,
-    "_ppr_reconstructed_weeks": 0,
-    "gs": 17,
-    "off_snp": 1025,
-    "pos_rank_half_ppr": 16983,
-    "pos_rank_ppr": 16983,
-    "pos_rank_std": 16983,
-    "st_snp": 63,
-    "tm_def_snp": 1133,
-    "tm_off_snp": 1046,
-    "tm_st_snp": 434,
-    "fum": 1,
-    "fum_lost": 1,
-    "pts_half_ppr": -1.5,
-    "pts_ppr": -1.5,
-    "pts_std": -1.5,
-    "rec_yar": 5,
-    "rec_yd": 5,
-    "rush_rec_yd": 5
-  },
   "4866": {
     "gp": 14,
     "_ppr_native_weeks": 14,

@@ -5236,24 +5236,6 @@
     "kr_yd": 12,
     "kr_ypa": 12
   },
-  "4771": {
-    "gp": 17,
-    "_ppr_native_weeks": 0,
-    "_ppr_reconstructed_weeks": 0,
-    "gs": 17,
-    "off_snp": 1125,
-    "penalty": 4,
-    "penalty_yd": 29,
-    "pos_rank_half_ppr": 16983,
-    "pos_rank_ppr": 16983,
-    "pos_rank_std": 16983,
-    "st_snp": 36,
-    "tm_def_snp": 1094,
-    "tm_off_snp": 1125,
-    "tm_st_snp": 442,
-    "idp_tkl": 1,
-    "idp_tkl_ast": 1
-  },
   "4866": {
     "gp": 16,
     "_ppr_native_weeks": 16,

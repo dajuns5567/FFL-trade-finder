@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {selectArchiveProductionSite} from '../scripts/select-archive-production-site.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const legacy=read('.github/workflows/value-history-archive.yml');
+const native=read('.github/workflows/value-history-headless-refresh.yml');
+const awards=read('.github/workflows/league-all-time-highs-independent-capture.yml');
+const site='a516be3b-6c65-4f54-a9fb-23c5361bf3d2';
+const repository='dajuns5567/FFL-trade-finder';
+test('legacy ingestion is explicitly opted in, manual and main-only',()=>{
+ assert.doesNotMatch(legacy,/^\s*(?:schedule:|cron:)/m);
+ assert.match(legacy,/confirm_legacy_ingestion:[\s\S]*?type: boolean[\s\S]*?default: false/);
+ assert.match(legacy,/if: github.ref == 'refs\/heads\/main' && github.event_name == 'workflow_dispatch' && inputs.confirm_legacy_ingestion == true/);
+ assert.ok(legacy.includes("VALUE_HISTORY_PRODUCTION_SITE_ID: '"+site+"'"));
+ assert.match(legacy,/if: steps.active_site.outputs.matched_target_sha == 'true'/);
+ assert.match(legacy,/run: node scripts\/resolve-active-netlify-site.mjs/);
+});
+test('canonical schedule, independent awards and shared writer serialization retained',()=>{
+ assert.match(native,/cron: '17 \* \* \* \*'/);
+ assert.match(native,/cron: '47 \* \* \* \*'/);
+ assert.match(native,/VALUE_HISTORY_DUE_MINUTES: '165'/);
+ assert.match(native,/VALUE_HISTORY_STALE_MINUTES: '240'/);
+ assert.match(native,/run: node scripts\/archive-value-history.mjs/);
+ assert.match(native,/run: node scripts\/archive-scheduled-award-records.mjs/);
+ assert.match(awards,/cron: '27 5 \* \* \*'/);
+ for(const source of [legacy,native,awards])assert.match(source,/group: value-history-durable-write\s*\n\s*cancel-in-progress: false/);
+});
+test('explicit verified site and exact deployment SHA remain required for ingestion',()=>{
+ const sha='a'.repeat(40);
+ const source={id:site,ssl_url:'https://animated-dasik-3de74a.netlify.app',build_settings:{repo_path:repository}};
+ const deploy={id:'verified',state:'ready',context:'production',branch:'main',commit_ref:sha};
+ const opts={repository,expectedSiteId:site,targetSha:sha};
+ const select=(s=source,d=deploy,o=opts)=>selectArchiveProductionSite([s],{[site]:[d]},o);
+ assert.equal(select().matched_target_sha,true);
+ assert.equal(select(source,deploy,{...opts,targetSha:'b'.repeat(40)}).matched_target_sha,false);
+ assert.throws(()=>select({...source,id:'wrong'}),/GUARD/);
+ assert.throws(()=>select({...source,build_settings:{repo_path:'wrong/repository'}}),/linkage mismatch/);
+ assert.throws(()=>select(source,{...deploy,context:'deploy-preview'}),/GUARD/);
+ assert.throws(()=>select({...source,ssl_url:'http://example.com'}),/GUARD/);
+});

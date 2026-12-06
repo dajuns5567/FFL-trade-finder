@@ -46,6 +46,10 @@ jobs:
             console.log('Week 12 isolated preview only; production authorization unchanged.');
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='perf/startup-priority-v104-20261205'){
+            execFileSync(process.execPath,['scripts/audit-startup-priority-preview-673-scope.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           // Production candidate uses its own exact projection and checks,
           // never the old six-file V101 allowlist.
           if(process.env.GITHUB_HEAD_REF==='release/v104-trade-history-20261205'){

@@ -1,0 +1,38 @@
+name: Legacy archive scheduling boundary (read-only)
+on:
+  push:
+    branches: [fix/legacy-archive-schedule-20261205]
+  pull_request:
+    paths:
+      - '.github/workflows/value-history-archive.yml'
+      - '.github/workflows/value-history-headless-refresh.yml'
+      - '.github/workflows/league-all-time-highs-independent-capture.yml'
+      - 'tests/legacy-archive-schedule-boundary.test.mjs'
+      - 'scripts/audit-full-recovery-cutover.mjs'
+      - 'scripts/value-history-data-hub-v331-smoke.mjs'
+      - '.github/workflows/legacy-archive-schedule-boundary.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inventory references to historical ingestion and scheduler
+        run: |
+          git grep -nE 'value-history-archive[.]yml|Archive Value History|2e556797-6f35-4037-aa5a-1338724eb71d' -- .github/workflows tests scripts
+      - name: Verify original writer and native schedule unchanged for this isolated repair
+        if: github.head_ref == 'fix/legacy-archive-schedule-20261205' || github.ref == 'refs/heads/fix/legacy-archive-schedule-20261205'
+        run: |
+          git diff --exit-code c497640c898fb9d8842f9512fc5fa43dac16ed47 HEAD -- scripts/archive-value-history.mjs scripts/resolve-active-netlify-site.mjs scripts/select-archive-production-site.mjs scripts/value-history-headless-refresh.mjs scripts/value-history-scheduled-due.mjs scripts/archive-scheduled-award-records.mjs scripts/archive-league-all-time-highs.mjs .github/workflows/value-history-headless-refresh.yml .github/workflows/league-all-time-highs-independent-capture.yml netlify.toml valuation-idp-v25-perf.js
+      - name: Check legacy recovery, pinned source and current architecture
+        run: |
+          node --test tests/legacy-archive-schedule-boundary.test.mjs tests/select-archive-production-site.test.mjs
+          node scripts/audit-full-recovery-cutover.mjs

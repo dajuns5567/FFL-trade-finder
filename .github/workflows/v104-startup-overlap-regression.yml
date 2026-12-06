@@ -1,0 +1,31 @@
+name: V104 startup request overlap regression (read-only)
+on:
+  push:
+    branches: [audit/v104-startup-performance-20261205]
+permissions:
+  contents: read
+jobs:
+  timing-and-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact startup-only changes and fixture parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD
+          test "$(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)" = "$(printf '%s\n' .github/workflows/v104-startup-performance-audit.yml .github/workflows/v104-startup-overlap-regression.yml sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js tests/startup-overlap-v104.test.mjs | sort)"
+          for f in sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js; do node --check "$f"; done
+          node --test tests/startup-overlap-v104.test.mjs
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          test "$(git hash-object netlify/functions/value-history.mjs)" = bdf138b18bf9948c36786ec85bac52064837b3d9
+          test "$(git hash-object value-history-v276.js)" = 611a7b1ecf65006ec89522886c77657bb445076c
+          echo 'STARTUP_OVERLAP_SOURCE_PARITY_PASS'

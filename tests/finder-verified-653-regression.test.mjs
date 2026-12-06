@@ -180,10 +180,15 @@ const pinned=[
 const git=(...args)=>execFileSync('git',args,{maxBuffer:16*1024*1024});
 test('verified Finder checkpoint remains available and exact',()=>{
  assert.equal(git('ls-remote','origin','refs/heads/'+archive).toString().trim().split(/\s+/)[0],frozen,'Owner-tested Finder archive moved or disappeared');
- if(process.env.GITHUB_HEAD_REF==='release/v105-performance-20261206'){
+ // Preserve the accepted successor after its exact release merge, not
+ // only in the temporary release PR. Every dependency remains byte-pinned.
+ const acceptedV105='195c57a79c66e879db78e8ddb3198464e19fa49f';
+ let successorMerged=false;
+ try{git('merge-base','--is-ancestor',acceptedV105,'HEAD');successorMerged=true}catch{}
+ if(successorMerged||process.env.GITHUB_HEAD_REF==='release/v105-performance-20261206'){
   // The immutable owner-tested baseline remains intact. Only the exact
   // reviewed successor may introduce these three dependency changes.
-  execFileSync(process.execPath,['scripts/audit-v105-release-scope.mjs'],{stdio:'inherit'});
+  if(!successorMerged)execFileSync(process.execPath,['scripts/audit-v105-release-scope.mjs'],{stdio:'inherit'});
   const successor={
     'draft-pick-rankings-v527.js':'5de742bd7888808431e195747a9c71d82019b083',
     'nonblocking-consensus-v277.js':'1bb2abe15584c17ad1866758675d0e4cd0cf70dd',

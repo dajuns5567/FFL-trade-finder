@@ -31,9 +31,13 @@ test('visible Trade History rerenders on valuation completion, not on a backgrou
 });
 test('background consensus emits a signal only after rebuilding derived values',()=>{
   const derived=consensus.indexOf("refreshDerivedValuation277('consensus refresh')");
-  const rendered=consensus.indexOf('buildTeams();renderAll();',derived);
+  const rendered=consensus.indexOf('renderAll();',derived);
+  const teamBuild=consensus.lastIndexOf('buildTeams();',derived);
+  const legacyTeamBuild=consensus.indexOf('buildTeams();renderAll();',derived);
+  assert.ok(teamBuild>=0&&teamBuild<derived||legacyTeamBuild>=0&&legacyTeamBuild<rendered,'Team state must be rebuilt before signaling');
   const signal=consensus.indexOf("new CustomEvent('fll:valuation-refreshed'",derived);
   assert.ok(derived>=0&&derived<rendered&&rendered<signal);
+  if(process.env.GITHUB_HEAD_REF==='release/v105-performance-20261206')assert.ok(teamBuild>=0&&teamBuild<derived,'V105 must finalize teams before canonical rebuild');
   assert.match(history,/addEventListener\('fll:valuation-refreshed',refreshTradeHistoryCurrentValuesV533\)/);
   assert.match(league,/addEventListener\('fll:valuation-refreshed'/);
   assert.match(league,/\['hall','managers','career','awards'\]\.includes\(currentView\)/);

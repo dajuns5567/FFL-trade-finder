@@ -80,6 +80,18 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
   execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
   execFileSync(process.execPath,['scripts/audit-verified-preview-653-continuation.mjs'],{stdio:'inherit'});
+ }else if(activePR==='682'&&process.env.GITHUB_HEAD_REF==='preview/2025-historical-pick-values-v105'){
+  assert.ok(!ids.includes(activePR),'Historical pick preview must not be enabled on the old site');
+  assert.ok(toml.includes("const historicalPickPreview=e.SITE_ID==='226ade73-7e75-4e48-86b1-dc98684a5c36'&&e.CONTEXT==='deploy-preview'&&String(e.REVIEW_ID)==='682';"));
+  assert.match(toml,/\|\|historicalPickPreview\|\|v105new\?1:0/);
+  const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
+  execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
+  execFileSync(process.execPath,['scripts/audit-v105-historical-pick-preview-scope.mjs'],{stdio:'inherit'});
+ }else if(activePR&&process.env.GITHUB_HEAD_REF==='release/v106-historical-picks-20261206'){
+  assert.ok(!ids.includes(activePR),'Production release must not authorize a new preview');
+  const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
+  execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
+  execFileSync(process.execPath,['scripts/audit-v106-historical-pick-release-scope.mjs'],{stdio:'inherit'});
  }else if(activePR&&process.env.GITHUB_HEAD_REF==='release/v105-new-netlify-cutover-20261206'){
   assert.ok(!ids.includes(activePR),'production authorization PR must not create a new preview');
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';

@@ -138,6 +138,12 @@ export function verifyLocalBadgeIntegration(){
   if(Object.entries(trade669).every(([file,hash])=>{
    try{return git('hash-object',file).trim()===hash}catch{return false}
   }))return verifyPinnedIntegration(file=>Object.hasOwn(trade669,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
+  // Exact audited historical 2025 pick successor; all other producer/consumer
+  // and lineage hashes remain pinned to the already accepted Trade History variant.
+  const historical2025={...trade669,'value-history-v276.js':'53d6abf7dfb85e6621027106ab9401650f444f71'};
+  if(Object.entries(historical2025).every(([file,hash])=>{
+   try{return git('hash-object',file).trim()===hash}catch{return false}
+  }))return verifyPinnedIntegration(file=>Object.hasOwn(historical2025,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
   return original;
  }
  return verifyCombinedBadgeProvenance(

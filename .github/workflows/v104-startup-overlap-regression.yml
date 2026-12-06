@@ -1,0 +1,73 @@
+name: V104 startup request overlap regression (read-only)
+on:
+  push:
+    branches: [audit/v104-startup-performance-20261205]
+permissions:
+  contents: read
+jobs:
+  timing-and-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact startup-only changes and fixture parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD
+          if grep -q 'command = "node scripts/build-startup-preview-672.mjs"' netlify.toml; then
+            node scripts/audit-startup-preview-672-scope.mjs
+          else
+            test "$(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)" = "$(printf '%s\n' .github/workflows/v104-startup-performance-audit.yml .github/workflows/v104-startup-overlap-regression.yml sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js tests/startup-overlap-v104.test.mjs | sort)"
+          fi
+          for f in sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js; do node --check "$f"; done
+          node --test tests/startup-overlap-v104.test.mjs
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          test "$(git hash-object netlify/functions/value-history.mjs)" = bdf138b18bf9948c36786ec85bac52064837b3d9
+          test "$(git hash-object value-history-v276.js)" = 611a7b1ecf65006ec89522886c77657bb445076c
+          echo 'STARTUP_OVERLAP_SOURCE_PARITY_PASS'
+
+      - name: Check out exact V103 deployed application for V104 and candidate projection
+        uses: actions/checkout@v4
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: isolated-v104
+          persist-credentials: false
+      - name: Verify isolated application differs only by three startup files
+        shell: bash
+        run: |
+          set -euo pipefail
+          trade=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js)
+          startup=(sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js)
+          for f in "${trade[@]}"; do
+            mkdir -p "isolated-v104/$(dirname "$f")"
+            cp "$f" "isolated-v104/$f"
+          done
+          git -C isolated-v104 add -- "${trade[@]}"
+          diff -u <(printf '%s\n' "${trade[@]}" | sort) <(git -C isolated-v104 diff --cached --name-only | sort)
+          git -C isolated-v104 -c user.name=Audit -c user.email=audit@example.invalid commit -m 'Exact V104 application projection'
+          for f in "${startup[@]}"; do cp "$f" "isolated-v104/$f"; done
+          git -C isolated-v104 add -- "${startup[@]}"
+          diff -u <(printf '%s\n' "${startup[@]}" | sort) <(git -C isolated-v104 diff --cached --name-only | sort)
+          git -C isolated-v104 diff --exit-code
+          cd isolated-v104
+          node scripts/build-public-site.mjs
+          for f in "${startup[@]}"; do cmp "$f" ".public-site/$f"; done
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          test "$(git hash-object netlify/functions/value-history.mjs)" = bdf138b18bf9948c36786ec85bac52064837b3d9
+          test "$(git hash-object value-history-v276.js)" = 611a7b1ecf65006ec89522886c77657bb445076c
+          node --test tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs
+          echo 'ISOLATED_V104_STARTUP_PROJECTION_PASS'
+      - name: Full original desktop and mobile browser regression
+        shell: bash
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/rehearse-full-original-app-browser.mjs isolated-v104 --draft-lineage

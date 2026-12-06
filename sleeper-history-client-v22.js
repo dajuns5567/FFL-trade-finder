@@ -51,10 +51,13 @@ function mergeScoringHistory22(stats,currentSeason,qualifiedCurrentStats){
   }
   state.stats=merged;
 }
-async function hydrateImportedOffense22(){
+async function fetchImportedHistory22(){
   const r=await fetch(`${SNAPSHOT_URL}?ts=${Date.now()}`,{cache:'no-store',headers:{accept:'application/json'}});
   if(!r.ok)throw Error(`Sleeper importer snapshot ${r.status}`);
-  const j=await r.json();
+  return r.json();
+}
+async function hydrateImportedOffense22(prefetched=null){
+  const j=prefetched?await prefetched:await fetchImportedHistory22();
   if(!j?.ok||j?.source!=='Sleeper importer snapshot'||!j?.complete||!j?.weightPlan?.yearWeights||!j?.stats)throw Error('Sleeper importer compact artifact failed validation');
   const years=Object.keys(j.weightPlan.yearWeights).map(Number).filter(Number.isFinite),available=(j.availableYears||[]).map(Number),currentSeason=Number(j.currentSeason),inSeason=j.weightPlan?.mode==='in-season';
   if(years.length<3||available.length!==years.length||!years.every(y=>y===currentSeason&&inSeason?usableCurrentSeason22(j.qualifiedCurrentStats):usableSeason22(j.stats?.[y])))throw Error('Sleeper importer compact artifact is incomplete for scoring history');
@@ -89,9 +92,14 @@ window.refreshImportedOffenseHistory=hydrateImportedOffense22;
 
 if(priorLoadCore22){
   loadCore=async function(){
+    // Download in parallel with core; apply only after player metadata and
+    // qualified production are ready. A failed download retains the old fallback.
+    const pending=fetchImportedHistory22().then(value=>({value}),error=>({error}));
     await priorLoadCore22();
     try{
-      await hydrateImportedOffense22();
+      const result=await pending;
+      if(result.error)throw result.error;
+      await hydrateImportedOffense22(Promise.resolve(result.value));
       if(typeof renderAll==='function')renderAll();
     }catch(e){
       console.error('Verified Sleeper offensive importer snapshot could not be applied.',e);

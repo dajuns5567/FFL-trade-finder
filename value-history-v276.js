@@ -1042,7 +1042,7 @@ function historicalTradeTeamName(trade,id){const archived=String(trade?.team_nam
 function tradePickAsset(p,receiver){
   const original=Number(p?.original_roster_id)||0,season=Number(p?.season)||0,round=Number(p?.round)||0;
   if(!season||!round||!original)return null;
-  return{type:'pick',id:`pick-${season}-${round}-${original}`,season,round,owner:Number(receiver)||0,original_owner:original,name:`${season} R${round}`,source:'sleeper-history',historyPick:{drafted_player_id:p?.drafted_player_id||null,draft_slot:p?.draft_slot||null,pick_no:p?.pick_no||null,draft_id:p?.draft_id||null,drafted_by_roster_id:p?.drafted_by_roster_id||null,drafted_by_team_name:p?.drafted_by_team_name||null,received_by_roster_id:p?.received_by_roster_id||null}};
+  return{type:'pick',id:`pick-${season}-${round}-${original}`,season,round,owner:Number(receiver)||0,original_owner:original,name:`${season} R${round}`,source:'sleeper-history',historyPick:{drafted_player_id:p?.drafted_player_id||null,draft_slot:p?.draft_slot||null,pick_no:p?.pick_no||null,draft_id:p?.draft_id||null,drafted_by_roster_id:p?.drafted_by_roster_id||null,drafted_by_team_name:p?.drafted_by_team_name||null,received_by_roster_id:p?.received_by_roster_id||null,settlement_status:p?.settlement_status||null}};
 }
 function tradePlayerAsset(id,receiver){return{type:'player',id:String(id),owner:Number(receiver)||0,name:playerName(id)}}
 function currentEvaluatorValue(asset){
@@ -1188,7 +1188,8 @@ function historicalPickSelectionLabel(p){
 }
 function historicalPickOutcomeLabel(p){
   const selection=historicalPickSelectionLabel(p),receiver=String(p?.received_by_roster_id||''),drafter=String(p?.drafted_by_roster_id||'');
-  return receiver&&drafter&&receiver!==drafter?`${selection} • Different from pick recipient`:selection;
+  const label=receiver&&drafter&&receiver!==drafter?`${selection} • Different from pick recipient`:selection;
+  return p?.settlement_status==='post_draft_transfer_unverified'?`${label} • Post-draft transfer unverified`:label;
 }
 function tradePickLabel(p,trade){
   const original=p.original_roster_id?historicalTradeTeamName(trade,p.original_roster_id):'Unknown original team';
@@ -1209,7 +1210,7 @@ function sideValueModel(side,trade){
     const ownership=historicalPickOwnershipLabel(p,trade),slotLabel=historicalDraftSlotLabel(p),projection=historicalPickProjectionEvidence(side,p,trade),projectedAtTradeText=originalPickProjectionText(p.round,projection.slot,projection.source);
     atTradeItems.push({label:`Draft pick: ${p.season} R${p.round}`,meta:`${projectedAtTradeText} • ${ownership}`,kind:'pick',value:then});
     if(p.drafted_player_id){
-      const drafted=tradePlayerAsset(p.drafted_player_id,side.roster_id),now=currentEvaluatorValue(drafted);if(now==null)currentComplete=false;
+      const drafted=tradePlayerAsset(p.drafted_player_id,side.roster_id),now=p.settlement_status==='post_draft_transfer_unverified'?null:currentEvaluatorValue(drafted);if(now==null)currentComplete=false;
       currentItems.push({label:playerName(p.drafted_player_id),meta:`From ${slotLabel||`${p.season} R${p.round}`} • ${ownership} • ${historicalPickOutcomeLabel(p)}`,kind:'drafted-player',value:now});
     }else{
       const now=currentEvaluatorValue(pickAsset);if(now==null)currentComplete=false;
@@ -1221,7 +1222,7 @@ function sideValueModel(side,trade){
 }
 function tradeOutcomeAssets(side){
   const out=(side.player_ids||[]).map(id=>tradePlayerAsset(id,side.roster_id));
-  for(const p of side.picks||[]){if(p.drafted_player_id)out.push(tradePlayerAsset(p.drafted_player_id,side.roster_id));else{const pick=tradePickAsset(p,side.roster_id);if(pick)out.push(pick)}}
+  for(const p of side.picks||[]){if(p.drafted_player_id&&p.settlement_status!=='post_draft_transfer_unverified')out.push(tradePlayerAsset(p.drafted_player_id,side.roster_id));else{const pick=tradePickAsset(p,side.roster_id);if(pick)out.push(pick)}}
   return out;
 }
 function tradeOriginalAssets(side,trade){
@@ -1262,7 +1263,7 @@ function tradeHindsightAssets(side){
   for(const p of side?.picks||[]){
     if(p?.drafted_player_id){
       const a=tradePlayerAsset(p.drafted_player_id,side.roster_id);
-      a.hindsightFromPick={season:Number(p.season)||null,round:Number(p.round)||null,original_roster_id:Number(p.original_roster_id)||null,draft_slot:Number(p.draft_slot)||null,pick_no:Number(p.pick_no)||null,drafted_by_roster_id:p.drafted_by_roster_id||null,drafted_by_team_name:p.drafted_by_team_name||null,received_by_roster_id:p.received_by_roster_id||null};
+      a.hindsightFromPick={season:Number(p.season)||null,round:Number(p.round)||null,original_roster_id:Number(p.original_roster_id)||null,draft_slot:Number(p.draft_slot)||null,pick_no:Number(p.pick_no)||null,drafted_by_roster_id:p.drafted_by_roster_id||null,drafted_by_team_name:p.drafted_by_team_name||null,received_by_roster_id:p.received_by_roster_id||null,settlement_status:p.settlement_status||null};
       out.push(a);
     }else{
       const a=tradePickAsset(p,side.roster_id);if(a)out.push(a);
@@ -1275,7 +1276,7 @@ function completedHistoricalPick(asset){
   return asset?.type==='pick'&&Number.isFinite(nearest)&&Number.isFinite(season)&&season<nearest;
 }
 function hindsightValue(asset,trade){
-  if(!asset)return null;
+  if(!asset||asset.hindsightFromPick?.settlement_status==='post_draft_transfer_unverified'||asset.historyPick?.settlement_status==='post_draft_transfer_unverified')return null;
   if(asset.type==='pick'&&completedHistoricalPick(asset))return retroactiveTradeHistoryPickValue(asset,trade);
   return currentEvaluatorValue(asset);
 }
@@ -1304,6 +1305,8 @@ function hindsightAnalysis(trade){
   if(typeof window.tradeValueNormalizationV130?.canonicalValue!=='function')return{available:false,reason:'Current evaluator runtime is not available yet.'};
   try{
     const sideA=trade.sides[0],sideB=trade.sides[1],aAssets=tradeHindsightAssets(sideA),bAssets=tradeHindsightAssets(sideB);
+    const uncertain=[...aAssets,...bAssets].find(x=>x.hindsightFromPick?.settlement_status==='post_draft_transfer_unverified');
+    if(uncertain){const p=uncertain.hindsightFromPick;return{available:false,reason:`${playerName(uncertain.id)} at ${historicalDraftSlotLabel(p)} • ${historicalPickOutcomeLabel(p)}. No current outcome grade is inferred.`}}
     if([...aAssets,...bAssets].some(x=>hindsightValue(x,trade)==null))return{available:false,reason:'At least one current outcome asset is unavailable to the evaluator.'};
     const f=hindsightFair(bAssets,aAssets,trade),score=Math.max(1,Math.min(100,Number(f?.score)||1)),label=f?.rejected?'Fleeced!':String(f?.status||'Trade');
     return{available:true,score,label,aAssets,bAssets,f,teamAName:historicalTradeTeamName(trade,sideA.roster_id),teamBName:historicalTradeTeamName(trade,sideB.roster_id)};

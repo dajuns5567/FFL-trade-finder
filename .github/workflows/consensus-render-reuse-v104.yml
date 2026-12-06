@@ -21,7 +21,11 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin 13c68a06818a20536e7cc0ba81e51882a0529cad
-          diff -u <(printf '%s\n' .github/workflows/consensus-render-reuse-v104.yml nonblocking-consensus-v277.js tests/consensus-render-reuse-v104.test.mjs | sort) <(git diff --name-only 13c68a06818a20536e7cc0ba81e51882a0529cad HEAD | sort)
+          if grep -q 'command = "node scripts/build-consensus-reuse-preview-675.mjs"' netlify.toml; then
+            node scripts/audit-consensus-reuse-preview-675-scope.mjs
+          else
+            diff -u <(printf '%s\n' .github/workflows/consensus-render-reuse-v104.yml nonblocking-consensus-v277.js tests/consensus-render-reuse-v104.test.mjs | sort) <(git diff --name-only 13c68a06818a20536e7cc0ba81e51882a0529cad HEAD | sort)
+          fi
           test "$(git hash-object ui-player-values-v139.js)" = 9b3dbf6078ecf21f475e396473647997d5099165
           test "$(git hash-object modeled-player-values-v319.js)" = e208dbc6847eae1ea94b4f7419899aa290e7ed69
           test "$(git hash-object sleeper-history-client-v22.js)" = 72623117bd5dede550a70c7c9d1c2466ff7d94f0

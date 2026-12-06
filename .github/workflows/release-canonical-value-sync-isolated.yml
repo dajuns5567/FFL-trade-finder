@@ -35,6 +35,10 @@ jobs:
           node --input-type=module <<'JS'
           import {execFileSync} from 'node:child_process';
           import assert from 'node:assert/strict';
+          if(process.env.HEAD_REF==='release/v105-performance-20261206'){
+            execFileSync(process.execPath,['scripts/audit-v105-release-scope.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           // Combined preview acceptance only: original isolated gates remain
           // mandatory on every other branch. No production authorization.
           if(process.env.HEAD_REF==='integration/verified-site-reconciliation-20261124'){

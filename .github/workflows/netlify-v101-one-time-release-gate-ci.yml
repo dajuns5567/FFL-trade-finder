@@ -50,6 +50,10 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-team-stage-render-reuse-preview-678-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='preview/2025-historical-pick-values-v105'){
+            execFileSync(process.execPath,['scripts/audit-v105-historical-pick-preview-scope.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='release/v105-new-netlify-cutover-20261206'){
             execFileSync(process.execPath,['scripts/audit-v105-new-site-release-scope.mjs'],{stdio:'inherit'});
             process.exit(0);

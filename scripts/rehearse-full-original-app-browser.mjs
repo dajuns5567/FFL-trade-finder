@@ -46,7 +46,8 @@ try{
   return route.continue();
  });
  const page=await context.newPage();
- const failedResponses=[];
+ const failedResponses=[],pageErrors=[];
+ page.on('pageerror',error=>pageErrors.push(String(error.stack||error)));
  page.on('response',response=>{if(response.status()>=400&&/\.(js|css)(\?|$)/.test(response.url()))failedResponses.push({status:response.status(),url:new URL(response.url()).pathname})});
  await page.goto('http://127.0.0.1:'+port+'/',{waitUntil:'domcontentloaded',timeout:30000});
  await page.waitForTimeout(2500);
@@ -198,8 +199,15 @@ try{
    {id:'1384371029907890176',created:'2026-07-19T12:00:00Z',season:2026,roster_ids:['7','9'],team_names:{'7':'Cleveland Browns','9':'Houston Texans'},sides:[
     {roster_id:'7',player_ids:[],picks:[{season:2026,round:3,original_roster_id:'6',drafted_player_id:'13504',draft_slot:29,pick_no:93,drafted_by_roster_id:'9',drafted_by_team_name:'Houston Texans',received_by_roster_id:'7',settlement_status:'post_draft_transfer_unverified'}],then_picks:[{id:'pick-2026-3-6',value:1000}],then_players:[]},
     {roster_id:'9',player_ids:[],picks:[{season:2028,round:3,original_roster_id:'7',received_by_roster_id:'9'}],then_picks:[{id:'pick-2028-3-7',value:1000}],then_players:[]}]}];
+  const tradePayload={trades:fixtures,live_trade_feed:{state:'current'}};
+  await page.route('**/.netlify/functions/value-history?**',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin==='http://127.0.0.1:'+port&&route.request().method()==='GET'&&url.searchParams.get('trades')==='1')return route.fulfill({json:tradePayload});
+   return route.fallback();
+  });
   await page.evaluate(fixtures=>{
    const players={'12504':{full_name:'Kaleb Johnson',position:'RB',team:'PIT'},'12641':{full_name:'Jaylin Lane',position:'WR',team:'WAS'},'13504':{full_name:'Darrell Jackson',position:'DL'},'2216':{full_name:'Mike Evans',position:'WR'},'5086':{full_name:'Fixture counterparty',position:'RB'}};
+   for(const p of Object.values(players))p.fantasy_positions=[p.position];
    state.players={...state.players,...players};
    state.teams=[{id:13,name:'Denver Doncos'},{id:14,name:'Roster 14'},{id:2,name:'Miami Dolphins'},{id:7,name:'Cleveland Browns'},{id:9,name:'Houston Texans'},{id:6,name:'Roster 6'}];
    state.allAssets=Object.keys(players).map(id=>({id,type:'player',owner:2,name:players[id].full_name}));
@@ -210,6 +218,14 @@ try{
   },fixtures);
   const tab=page.locator('.tabs button[data-tab="tradeHistory"]');
   await tab.click({timeout:15000});
+  await page.waitForFunction(()=>document.getElementById('tradeHistory')&&!document.getElementById('tradeHistory').hidden);
+  // Re-prime after navigation, then exercise the actual public render path.
+  // Startup API checks and tab handlers must not race the offline fixture.
+  await page.evaluate(payload=>{
+   if(!window.primeTradeHistoryCacheV515(payload))throw Error('Trade History fixture rejected');
+   window.openTradeHistoryTeamV455('');
+  },tradePayload);
+  console.log('TRADE_BROWSER_START '+JSON.stringify(await page.evaluate(()=>({hidden:document.getElementById('tradeHistory')?.hidden,display:getComputedStyle(document.getElementById('tradeHistory')).display,content:document.getElementById('tradeHistoryContent')?.innerText.slice(0,1800),cards:document.querySelectorAll('[data-vh-trade-card-id]').length}))));
   const checks=[
    {id:fixtures[0].id,player:'Kaleb Johnson',slot:'2025 1.09',team:'Denver Doncos'},
    {id:fixtures[1].id,player:'Jaylin Lane',slot:'2025 3.09',team:'Miami Dolphins'},
@@ -219,7 +235,10 @@ try{
    await page.setViewportSize(viewport);
    for(const c of checks){
     const card=page.locator('[data-vh-trade-card-id="'+c.id+'"]');
-    await card.waitFor({state:'visible',timeout:15000});
+    try{await card.waitFor({state:'visible',timeout:15000});}catch(error){
+     console.error('TRADE_BROWSER_FAILURE '+JSON.stringify({id:c.id,viewport,pageErrors,dom:await page.evaluate(()=>({hidden:document.getElementById('tradeHistory')?.hidden,display:getComputedStyle(document.getElementById('tradeHistory')).display,content:document.getElementById('tradeHistoryContent')?.innerText.slice(0,4000),cards:[...document.querySelectorAll('[data-vh-trade-card-id]')].map(el=>({id:el.dataset.vhTradeCardId,rects:el.getClientRects().length}))}))}));
+     throw error;
+    }
     const verify=async(loc,section)=>{
      const content=await loc.innerText({timeout:15000});
      assert(content.includes(c.player)&&content.includes(c.slot)&&content.includes('Drafted by '+c.team),section+' incorrect draft identity: '+content);

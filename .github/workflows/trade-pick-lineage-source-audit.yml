@@ -37,7 +37,7 @@ jobs:
             console.log('DRAFT_LIST '+JSON.stringify({id,season:league.season,drafts:drafts.map(d=>({id:d.draft_id,season:d.season,type:d.type,status:d.status,settings:d.settings}))}));
             for(const m of drafts){
               const [d,p,t]=await Promise.all([get('/draft/'+m.draft_id),get('/draft/'+m.draft_id+'/picks'),get('/draft/'+m.draft_id+'/traded_picks')]);
-              console.log('DRAFT_META '+JSON.stringify({id:m.draft_id,season:d.season,status:d.status,type:d.type,settings:d.settings,slots:d.slot_to_roster_id,order:d.draft_order,metadata:d.metadata,traded:t}));
+              console.log('DRAFT_META '+JSON.stringify({id:m.draft_id,season:d.season,status:d.status,type:d.type,settings:d.settings,slots:d.slot_to_roster_id,order:d.draft_order,metadata:d.metadata,start_time:d.start_time,last_picked:d.last_picked,created:d.created,last_message_time:d.last_message_time,traded:t}));
               if(d.status==='complete'){
                 console.log('DRAFT_PICKS '+JSON.stringify({id:m.draft_id,season:d.season,picks:p.map(x=>({pick_no:x.pick_no,round:x.round,draft_slot:x.draft_slot,roster_id:x.roster_id,picked_by:x.picked_by,player_id:x.player_id,name:[x.metadata?.first_name,x.metadata?.last_name].filter(Boolean).join(' '),is_keeper:x.is_keeper,metadata:x.metadata?.team}))}));
                 selected.push({draft:d,draftId:m.draft_id,picks:p,tradedPicks:t});
@@ -78,4 +78,46 @@ jobs:
           assert.equal(changes[0].after.draft_slot,9);
           assert.ok(unresolved.every(x=>!x.previouslyResolved),'no formerly resolved pick may disappear');
           assert.deepEqual(unresolved.map(x=>x.id).sort(),['1244096719323406336','1245519734019993600'].sort());
+          JS
+      - name: Cross-check historical player ownership without relying on draft slot map
+        run: |
+          node --input-type=module <<'JS'
+          const api='https://api.sleeper.app/v1';
+          const get=async url=>{
+            const r=await fetch(url,{signal:AbortSignal.timeout(30000)});
+            if(!r.ok)throw Error(url+' '+r.status);
+            return r.json();
+          };
+          const root='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/sleeper-data/data/sleeper';
+          const manifest=await get(root+'/manifest.json');
+          console.log('AUDIT_MANIFEST '+JSON.stringify({generatedAt:manifest.generatedAt,linkedLeagueSeasons:manifest.linkedLeagueSeasons}));
+          for(const [year,league,draftId] of [[2025,'1180251688940855296','1180251688940855297'],[2026,'1316867686394769408','1316867686407356416']]){
+            const [draft,picks,traded,archivedRosters,archivedTx,liveRosters,...liveWeeks]=await Promise.all([
+              get(api+'/draft/'+draftId),get(api+'/draft/'+draftId+'/picks'),get(api+'/draft/'+draftId+'/traded_picks'),
+              get(root+'/league-audit/'+year+'/rosters.json'),get(root+'/league-audit/'+year+'/transactions.json'),get(api+'/league/'+league+'/rosters'),
+              ...Array.from({length:18},(_,i)=>get(api+'/league/'+league+'/transactions/'+(i+1)))
+            ]);
+            const draftEnd=Number(draft.last_picked);
+            console.log('DRAFT_TIMING '+JSON.stringify({year,draftId,start:draft.start_time,last_picked:draft.last_picked,status:draft.status}));
+            if(!Number.isFinite(draftEnd)||draftEnd<=0)throw Error('missing actual draft completion timestamp');
+            const txs=rows=>[...new Map(rows.filter(t=>t.status==='complete'&&Number(t.status_updated||t.created)>draftEnd).map(t=>[String(t.transaction_id),t])).values()].sort((a,b)=>Number(a.status_updated||a.created)-Number(b.status_updated||b.created));
+            const archived=txs(Object.values(archivedTx).flat()),live=txs(liveWeeks.flat());
+            const ownerAtDraft=(p,rs,tx)=>{
+              const id=String(p.player_id),owners=rs.filter(r=>r.players?.includes(id)).map(r=>r.roster_id);
+              const events=tx.filter(t=>Object.hasOwn(t.drops||{},id)||Object.hasOwn(t.adds||{},id));
+              const first=events[0],firstDrop=first?.drops?.[id]??null;
+              // Compare the earliest postdraft departure with later moves and roster snapshots.
+              let owner=first?firstDrop:owners.length===1?owners[0]:null;
+              let cursor=owner,chain=true;
+              for(const e of events){
+                const from=e.drops?.[id]??null,to=e.adds?.[id]??null;
+                if(cursor!==from)chain=false;
+                cursor=to;
+              }
+              if(owners.length>1||(owners[0]??null)!==cursor)chain=false;
+              return {owner,source:first?'first-postdraft-transaction':'unchanged-roster',first:first?{id:first.transaction_id,created:first.status_updated||first.created,type:first.type,from:firstDrop,to:first.adds?.[id]??null}:null,events:events.length,end:owners,chain};
+            };
+            const rows=picks.map(p=>({round:p.round,column:p.draft_slot,pick_no:p.pick_no,player_id:p.player_id,name:[p.metadata?.first_name,p.metadata?.last_name].filter(Boolean).join(' '),apiOwner:p.roster_id,archive:ownerAtDraft(p,archivedRosters,archived),live:ownerAtDraft(p,liveRosters,live)}));
+            console.log('OWNERSHIP_EVIDENCE '+JSON.stringify({year,draftId,rows,traded,slots:draft.slot_to_roster_id,archivedTransactions:archived.length,liveTransactions:live.length}));
+          }
           JS

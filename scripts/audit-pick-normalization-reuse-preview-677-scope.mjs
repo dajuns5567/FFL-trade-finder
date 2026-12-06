@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+const base='ed261127b27dc13b947e3eae0dc7b130bd36f750';
+const tested='dc1a36b08f4b6ff26d0ecfa6b36a7185ab7a249e';
+assert.equal(git('rev-parse','origin/main'),base,'main moved: re-audit');
+git('merge-base','--is-ancestor',tested,'HEAD');
+const scope=['.github/workflows/netlify-v101-one-time-release-gate-ci.yml','.github/workflows/pick-normalization-reuse-v104.yml','netlify.toml','scripts/audit-pick-normalization-reuse-preview-677-scope.mjs','scripts/build-pick-normalization-reuse-preview-677.mjs'].sort();
+assert.deepEqual(git('diff','--name-only',tested,'HEAD').split('\n').filter(Boolean).sort(),scope);
+assert.equal(git('rev-parse','HEAD:scripts/build-pick-normalization-reuse-preview-677.mjs'),'cd078639455fa63d0725cad1199ab032a7b3e310');
+const old=git('show',base+':netlify.toml');
+const command='command = "node scripts/build-v104-trade-history-release.mjs 909abf8dc0d4051c80a866c5df4bc29d49822c7d c497640c898fb9d8842f9512fc5fa43dac16ed47"';
+const allow="'661','669'].includes(String(e.REVIEW_ID))";
+assert.ok(old.includes(command)&&old.includes(allow));
+assert.equal(git('show','HEAD:netlify.toml'),old.replace(command,'command = "node scripts/build-pick-normalization-reuse-preview-677.mjs"').replace(allow,"'661','669','677'].includes(String(e.REVIEW_ID))"));
+console.log('PICK_NORMALIZATION_REUSE_PREVIEW_677_SCOPE_PASS exact tested runtime; production gate unchanged');

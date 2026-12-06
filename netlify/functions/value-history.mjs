@@ -3,6 +3,7 @@ import {snapshotsThroughEdition} from './lib/inquirer-market-window.mjs';
 import {playerWeeklyMilestoneAwards} from './lib/player-weekly-milestone-awards.mjs';
 import {verifiedSleeperCompletedAwardWeek} from './lib/league-award-completion-fallback.mjs';
 import {liveTradeWeekLimit,mergeCompletedTradeAuditWeeks} from './lib/trade-history-live-source.mjs';
+import {resolveCompletedDraftResults,resolveHistoricalTradePick} from './lib/trade-history-draft-lineage.mjs';
 import {getPickOrder5050,postCutoverTrade} from './lib/pick-order-5050.mjs';
 import { getStore } from '@netlify/blobs';
 
@@ -1277,24 +1278,17 @@ async function exactDraftResultMap(league){
   const drafts=await tradeJson(`${SCORING_API}/league/${leagueId}/drafts`).catch(()=>[]),out=new Map(),ambiguous=new Set();
   for(const meta of Array.isArray(drafts)?drafts:[]){
     const draftId=String(meta?.draft_id||'');if(!draftId)continue;
-    const [draft,picks]=await Promise.all([
+    const [draft,picks,tradedPicks]=await Promise.all([
       tradeJson(`${SCORING_API}/draft/${draftId}`).catch(()=>null),
-      tradeJson(`${SCORING_API}/draft/${draftId}/picks`).catch(()=>[])
+      tradeJson(`${SCORING_API}/draft/${draftId}/picks`).catch(()=>null),
+      tradeJson(`${SCORING_API}/draft/${draftId}/traded_picks`).catch(()=>null)
     ]);
-    const season=String(draft?.season||meta?.season||'');if(!season||!draft?.slot_to_roster_id||!Array.isArray(picks)||!picks.length)continue;
-    const rosterToSlot=new Map();
-    for(const [slot,rid] of Object.entries(draft.slot_to_roster_id||{})){const r=String(rid||'');if(r)rosterToSlot.set(r,Number(slot))}
-    for(const [rid,slot] of rosterToSlot){
-      if(!Number.isFinite(slot))continue;
-      for(const pick of picks){
-        if(Number(pick?.draft_slot)!==slot)continue;
-        const round=Number(pick?.round),playerId=String(pick?.player_id||'');if(!round||!playerId)continue;
-        const key=`${season}|${round}|${rid}`,mapped={player_id:playerId,draft_slot:slot,pick_no:Number(pick?.pick_no)||null,draft_id:draftId,source:'Sleeper draft result + slot_to_roster_id'};
-        if(out.has(key)&&out.get(key)?.player_id!==playerId){ambiguous.add(key);out.delete(key)}else if(!ambiguous.has(key))out.set(key,mapped);
-      }
+    const mapped=resolveCompletedDraftResults({draft,draftId,picks,tradedPicks});
+    for(const [key,result] of mapped){
+      if(out.has(key)&&(out.get(key)?.player_id!==result.player_id||out.get(key)?.draft_id!==result.draft_id||out.get(key)?.pick_no!==result.pick_no)){ambiguous.add(key);out.delete(key)}
+      else if(!ambiguous.has(key))out.set(key,result);
     }
   }
-  for(const key of ambiguous)out.delete(key);
   return out;
 }
 function normalizeCompletedTrade(tx,week,season,teamNames,draftResults){
@@ -1306,7 +1300,7 @@ function normalizeCompletedTrade(tx,week,season,teamNames,draftResults){
     roster_id:rosterId,
     player_ids:Object.entries(adds).filter(([,rid])=>String(rid)===rosterId).map(([id])=>String(id)),
     picks:picks.filter(p=>String(p?.owner_id||'')===rosterId).map(p=>{
-      const pickSeason=String(p?.season||''),round=Number(p?.round)||null,original=p?.roster_id==null?null:String(p.roster_id),mapped=pickSeason&&round&&original?draftResults.get(`${pickSeason}|${round}|${original}`):null;
+      const pickSeason=String(p?.season||''),round=Number(p?.round)||null,original=p?.roster_id==null?null:String(p.roster_id),mapped=resolveHistoricalTradePick(tx,p,draftResults);
       return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null};
     })
   }));
@@ -1360,7 +1354,7 @@ async function importedCompletedTrades({forceLive=false}={}){
   for(const bundle of seasonBundles){
     const draftResults=await exactDraftResultMap(bundle.league);
     for(const [key,mapped] of draftResults){
-      if(combinedDraftResults.has(key)&&combinedDraftResults.get(key)?.player_id!==mapped?.player_id){ambiguous.add(key);combinedDraftResults.delete(key)}
+      if(combinedDraftResults.has(key)&&(combinedDraftResults.get(key)?.player_id!==mapped?.player_id||combinedDraftResults.get(key)?.draft_id!==mapped?.draft_id||combinedDraftResults.get(key)?.pick_no!==mapped?.pick_no)){ambiguous.add(key);combinedDraftResults.delete(key)}
       else if(!ambiguous.has(key))combinedDraftResults.set(key,mapped);
     }
   }

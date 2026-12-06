@@ -1,0 +1,96 @@
+name: V103 vs V104 startup performance comparison (read-only)
+on:
+  push:
+    branches: [audit/v104-startup-performance-20261205]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: baseline-v103
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare exact deployed browser startup with no external traffic
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C baseline-v103 rev-parse HEAD)" = cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          cp -a baseline-v103 /tmp/ffl-v104
+          for f in netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js; do
+            mkdir -p "/tmp/ffl-v104/$(dirname "$f")"
+            cp "$f" "/tmp/ffl-v104/$f"
+          done
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createServer} from 'node:http';
+          import {readFile} from 'node:fs/promises';
+          import {performance} from 'node:perf_hooks';
+          import path from 'node:path';
+          import {pathToFileURL} from 'node:url';
+          import {chromium} from 'playwright';
+          const roots={V103:path.resolve('baseline-v103'),V104:'/tmp/ffl-v104'};
+          const versions={};
+          for(const [name,root] of Object.entries(roots)){
+            const {default:render}=await import(pathToFileURL(path.join(root,'netlify/functions/site-v29.mjs')).href);
+            const start=performance.now();
+            const response=await render();
+            assert.equal(response.status,200);
+            versions[name]={root,html:await response.text(),rendererMs:Math.round(performance.now()-start)};
+          }
+          assert.equal(versions.V103.html,versions.V104.html,'Initial HTML changed');
+          const mime=f=>f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.json')?'application/json':f.endsWith('.svg')?'image/svg+xml':'application/octet-stream';
+          const server=createServer(async(req,res)=>{
+            try{
+              const url=new URL(req.url,'http://127.0.0.1');
+              const version=url.pathname.split('/')[1],v=versions[version];
+              if(req.method!=='GET'||!v){res.writeHead(403);res.end();return}
+              const rest=url.pathname.slice(version.length+1);
+              if(rest==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(v.html);return}
+              if(rest.startsWith('/api/')||rest.startsWith('/.netlify/')){res.writeHead(403);res.end();return}
+              const target=path.resolve(v.root,'.'+decodeURIComponent(rest));
+              if(!target.startsWith(v.root+path.sep)){res.writeHead(403);res.end();return}
+              const bytes=await readFile(target);res.writeHead(200,{'content-type':mime(target),'cache-control':'no-store'});res.end(bytes);
+            }catch{res.writeHead(404);res.end()}
+          });
+          await new Promise(r=>server.listen(0,'127.0.0.1',r));
+          const origin='http://127.0.0.1:'+server.address().port;
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+          const samples=[];
+          try{
+            for(const name of ['V103','V104','V104','V103','V103','V104']){
+              const ctx=await browser.newContext({serviceWorkers:'block'});
+              const requests=[],failed=[];
+              await ctx.route('**/*',route=>{
+                const req=route.request(),u=new URL(req.url());
+                requests.push({path:u.pathname,type:req.resourceType(),method:req.method(),external:u.origin!==origin});
+                if(u.origin!==origin||req.method()!=='GET')return route.abort();
+                if(!u.pathname.startsWith('/'+name+'/'))u.pathname='/'+name+u.pathname;
+                return route.continue({url:u.href});
+              });
+              const page=await ctx.newPage();
+              page.on('response',r=>{if(r.status()>=400&&/\.(js|css)(\?|$)/.test(r.url()))failed.push(r.url())});
+              await page.goto(origin+'/'+name+'/',{waitUntil:'load',timeout:30000});
+              await page.waitForTimeout(2000);
+              const timing=await page.evaluate(()=>{
+                const n=performance.getEntriesByType('navigation')[0];
+                return {domContentLoaded:Math.round(n.domContentLoadedEventEnd),load:Math.round(n.loadEventEnd),responseEnd:Math.round(n.responseEnd),scripts:document.querySelectorAll('script[src]').length,apiRequests:performance.getEntriesByType('resource').filter(r=>/\.netlify\/functions|\/api\//.test(r.name)).map(r=>({path:new URL(r.name).pathname,duration:Math.round(r.duration)}))};
+              });
+              assert.deepEqual(failed,[]);
+              samples.push({name,...timing,tradeRequests:requests.filter(r=>/value-history/.test(r.path)&&r.type==='fetch').length,external:requests.filter(r=>r.external).length});
+              await ctx.close();
+            }
+            console.log('V104_STARTUP_AUDIT '+JSON.stringify({renderers:Object.fromEntries(Object.entries(versions).map(([k,v])=>[k,{ms:v.rendererMs,htmlBytes:Buffer.byteLength(v.html)}])),samples,limitation:'Local browser only; external/API traffic blocked; not a live production speed measurement'}));
+          }finally{await browser.close();server.close()}
+          JS

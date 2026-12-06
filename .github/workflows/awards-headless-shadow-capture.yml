@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/awards-headless-shadow-capture.yml'
       - 'scripts/value-history-headless-refresh.mjs'
+      - 'scripts/current-model-ci-*.mjs'
       - 'scripts/verify-scheduled-all-time-highs.mjs'
       - 'scripts/archive-league-all-time-highs.mjs'
       - 'netlify/functions/lib/league-all-time-highs.mjs'
@@ -24,11 +25,6 @@ jobs:
     env:
       VALUE_HISTORY_SNAPSHOT_FILE: .tmp/awards-shadow-value-history.json
       ALL_TIME_HIGHS_SCHEDULED_FILE: .tmp/awards-shadow-all-time-highs.json
-      VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
-      VALUE_HISTORY_V101_APPROVED: '0'
-      # Test the audited preview runtime without enabling scheduled promotion.
-      VALUE_HISTORY_CANDIDATE_MODEL: idp-v101-verified-role-growth-v100-source-free-lineage
-      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,12 +36,10 @@ jobs:
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
           npx playwright install --with-deps chromium
       - name: Capture actual source-grounded 32-team Awards locally (NO publication)
-        run: node scripts/value-history-headless-refresh.mjs
-      - name: Validate shadow capture model, source, recency and all 20 categories
-        run: node scripts/verify-scheduled-all-time-highs.mjs
+        run: node scripts/current-model-ci-capture.mjs capture
       - name: Validate the complete period and draft archive without writes
         run: |
-          node --test tests/public-release-award-records.test.mjs
+          node --test tests/public-release-award-records.test.mjs tests/draft-observation-ledger.test.mjs
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import {nextAwardRecords} from './netlify/functions/lib/award-records-durable.mjs';

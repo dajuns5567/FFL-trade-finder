@@ -7,14 +7,28 @@ function teamPower(t){
   const w=Number(t?.roster?.settings?.wins)||0,l=Number(t?.roster?.settings?.losses)||0,pct=(w+l)?w/(w+l):.5;
   return top+depth*.30+picks*.06+pct*350;
 }
+// A league table requests one stage per team. Within that synchronous
+// render the inputs are identical, so compute the full ranking once.
+// Never persist this cache across rendering or interactive valuations.
+let stageRenderContext=null;
 teamStage=function(teamId){
   const teams=state.teams||[],target=teams.find(t=>Number(t.id)===Number(teamId));if(!target)return{label:"Unknown",score:0};
-  const ranked=teams.map(t=>({id:Number(t.id),score:teamPower(t)})).sort((a,b)=>b.score-a.score);
+  const ranked=stageRenderContext?.ranked||teams.map(t=>({id:Number(t.id),score:teamPower(t)})).sort((a,b)=>b.score-a.score);
+  if(stageRenderContext)stageRenderContext.ranked=ranked;
   const idx=ranked.findIndex(x=>x.id===Number(teamId)),n=Math.max(1,ranked.length),pct=idx/(n-1||1),score=ranked[idx]?.score||0;
   if(pct<=.24)return{label:"Contender",score};
   if(pct>=.76)return{label:"Rebuilder",score};
   return{label:"Competitive / transitional",score};
 };
+const priorLeagueRender=typeof renderLeague==='function'?renderLeague:null;
+if(priorLeagueRender){
+  renderLeague=function(){
+    const previous=stageRenderContext;
+    stageRenderContext={ranked:null};
+    try{return priorLeagueRender.apply(this,arguments)}
+    finally{stageRenderContext=previous}
+  };
+}
 
 function evaluatorAssets(side){
   const team=Number(document.getElementById("eval"+side)?.value);if(!team)return[];

@@ -37,9 +37,13 @@ function pickScale(){const a=sourceAnchor();return a>0?ELITE_FIRST/a:1}
 // This avoids double-discounting an already-conservative source while keeping
 // the verified 50/50 projected slot and original pick ownership intact.
 const FUTURE_PICK_YEAR_MULTIPLIER=.88;
-function pickValue(a){
+// Reuse only within one synchronous calculation. Never keep a normalized
+// scale across calls: a fresh standings/projection/ownership update must take
+// effect immediately, including same-week corrections and source fallback.
+function pickValue(a){return normalizedPickValue(a,{})}
+function normalizedPickValue(a,context){
  const raw=sourceValue(a);if(!(raw>0))return MIN;
- const scale=pickScale(),year=Number(a?.season),near=nearestSeason();
+ const scale=context.scale??(context.scale=pickScale()),year=Number(a?.season),near=nearestSeason();
  let value=raw*scale;
  if(Number.isInteger(year)&&Number.isInteger(near)&&year>near){
   const distance=year-near,roster=originalRoster(a),round=Number(a?.round);
@@ -55,13 +59,13 @@ function pickValue(a){
   const previous=assets().find(x=>x?.type==='pick'&&Number(x.season)===year-1&&
     Number(x.round)===round&&originalRoster(x)===roster);
   if(previous&&sourceValue(previous)>0)
-   value=Math.min(value,pickValue(previous)*FUTURE_PICK_YEAR_MULTIPLIER);
+   value=Math.min(value,normalizedPickValue(previous,context)*FUTURE_PICK_YEAR_MULTIPLIER);
  }
  return round5(Math.max(MIN,value));
 }
 function canonicalValue(a){if(a?.type==='player')return playerValue(a);if(a?.type==='pick')return pickValue(a);try{const v=Number(originalBaseValue?.(a));return Number.isFinite(v)&&v>0?v:0}catch(_){return 0}}
 function canonicalPackageValue(items){return (items||[]).reduce((s,a)=>s+canonicalValue(a),0)}
-function pickContext(a){let p={};try{p=sourceProjectionFn()?.(a)||{}}catch(_){}const rid=originalRoster(a);return{...p,originalRoster:rid,originalTeam:p.originalTeam||teamName(rid),currentOwner:Number(a?.owner)||0,currentOwnerTeam:p.currentOwnerTeam||teamName(Number(a?.owner)),projectedSlot:Number(p.projectedSlot)||16,value:pickValue(a),sourceValue:sourceValue(a),displayScale:pickScale(),source:p.source||'existing draft-pick valuation source'}}
+function pickContext(a){let p={};try{p=sourceProjectionFn()?.(a)||{}}catch(_){}const rid=originalRoster(a),context={};return{...p,originalRoster:rid,originalTeam:p.originalTeam||teamName(rid),currentOwner:Number(a?.owner)||0,currentOwnerTeam:p.currentOwnerTeam||teamName(Number(a?.owner)),projectedSlot:Number(p.projectedSlot)||16,value:normalizedPickValue(a,context),sourceValue:sourceValue(a),displayScale:context.scale??pickScale(),source:p.source||'existing draft-pick valuation source'}}
 function install(){
  if(installed)return true;installed=true;
  window.baseValue=a=>canonicalValue(a);

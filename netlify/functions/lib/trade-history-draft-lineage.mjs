@@ -44,7 +44,7 @@ export function resolveCompletedDraftResults({draft,draftId,picks,tradedPicks}){
      if(!player||!roundPick||numberCounts.get(pickNo)!==1)continue;
      const actualOwner=validSlot(p?.roster_id,teams),expected=finalOwners.get(key)??original;
      if(actualOwner!==expected)continue;
-     const mapped={player_id:player,draft_slot:roundPick,pick_no:pickNo,draft_id:id(draftId),drafted_by_roster_id:String(actualOwner),source:'Sleeper completed draft selection + original slot + final traded-pick ownership'};
+     const mapped={player_id:player,draft_slot:roundPick,pick_no:pickNo,draft_id:id(draftId),drafted_by_roster_id:String(actualOwner),draft_completed_at:positive(draft.last_picked),source:'Sleeper completed draft selection + original slot + final traded-pick ownership'};
      if(out.has(key))ambiguous.add(key);
      else out.set(key,mapped);
    }
@@ -93,7 +93,7 @@ export function reconstructAuditedDraft(season,evidence){
    const column=candidates[0];used.add(column);
    for(let round=1;round<=rounds;round++){
      const p=actual.get(column+'|'+round);
-     out.set(tradePickKey(y,round,original),{player_id:id(p.player_id),draft_slot:column,pick_no:p.pick_no,draft_id:id(evidence.draft_id),drafted_by_roster_id:String(p.owner),source:'Sleeper completed draft + independent postdraft ownership reconstruction; verified audit '+evidence.source_run});
+     out.set(tradePickKey(y,round,original),{player_id:id(p.player_id),draft_slot:column,pick_no:p.pick_no,draft_id:id(evidence.draft_id),drafted_by_roster_id:String(p.owner),draft_completed_at:positive(evidence.draft_completed_at),source:'Sleeper completed draft + independent postdraft ownership reconstruction; verified audit '+evidence.source_run});
    }
  }
  if(used.size!==teams||out.size!==teams*rounds)fail();
@@ -109,5 +109,12 @@ export function auditedDraftResultsForLeague(league){
 export function resolveHistoricalTradePick(tx,pick,results){
  const season=id(pick?.season),round=positive(pick?.round),original=id(pick?.roster_id);
  if(!season||!round||!original)return null;
- return results.get(tradePickKey(season,round,original))||null;
+ const result=results.get(tradePickKey(season,round,original));
+ if(!result)return null;
+ // A completed pick transfer after the actual final selection is not proof
+ // that the selected player changed hands. Keep the verified selection but
+ // do not credit its value to a recipient without verified settlement.
+ const completed=positive(tx?.status_updated),draftEnd=positive(result.draft_completed_at);
+ const postDraft=!!(completed&&draftEnd&&completed>draftEnd);
+ return postDraft?{...result,settlement_status:'post_draft_transfer_unverified'}:result;
 }

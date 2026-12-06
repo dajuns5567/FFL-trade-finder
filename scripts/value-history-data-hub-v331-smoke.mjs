@@ -75,7 +75,7 @@ assert(crossSeasonTrade.team_names['2']==='Previous team label'&&crossSeasonTrad
 assert(lanePick?.original_roster_id==='14'&&lanePick.drafted_player_id==='12641'&&lanePick.draft_slot===9&&lanePick.drafted_by_roster_id==='2'&&lanePick.drafted_by_team_name==='Miami Dolphins','Jaylin Lane must never be described as drafted by roster 14');
 const lateTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'1384371029907890176',status_updated:1784423674496,roster_ids:[7,9],draft_picks:[{season:'2026',round:3,roster_id:6,owner_id:7,previous_owner_id:9}]},1,2026,{'7':'Cleveland Browns','9':'Houston Texans'},auditedDraftResultsForLeague({league_id:'1316867686394769408',season:'2026'}));
 const latePick=lateTrade.sides.find(x=>x.roster_id==='7')?.picks?.[0];
-assert(latePick?.received_by_roster_id==='7'&&latePick.drafted_by_roster_id==='9'&&latePick.drafted_by_team_name==='Houston Texans'&&latePick.settlement_status==='post_draft_transfer_unverified'&&latePick.draft_completed_at===1784423622788,'late trade must not attribute the selection or unverified player transfer to the pick recipient');
+assert(latePick?.received_by_roster_id==='7'&&latePick.drafted_by_roster_id==='9'&&latePick.drafted_by_team_name==='Houston Texans'&&latePick.settlement_status==='post_draft_no_player_transfer'&&latePick.draft_completed_at===1784423622788,'late trade must not attribute the selection or nonexistent player transfer to the pick recipient');
 assert(!evansPick.settlement_status&&!lanePick.settlement_status,'pre-draft trades must retain their existing outcome treatment');
 const ktcPlayers=Array.from({length:320},(_,i)=>({playerName:`Player ${i+1}`,position:['QB','RB','WR','TE'][i%4],superflexValues:{value:10000-i,rank:i+1}}));
 const ktcParsed=extractKtcSuperflexRankings(`<script type="application/json" id="ktc-players">${JSON.stringify(ktcPlayers)}</script><script>var playersArray = JSON.parse(document.getElementById('ktc-players').textContent);</script>`);
@@ -92,7 +92,7 @@ const labelStart=ui.indexOf('function historicalPickSelectionLabel(p){'),labelEn
 assert(labelStart>=0&&labelEnd>labelStart,'historical pick selection labels missing');
 vm.runInContext(ui.slice(labelStart,labelEnd)+';globalThis.label=historicalPickOutcomeLabel;',labelContext);
 assert(labelContext.label(lanePick)==='Drafted by Miami Dolphins','Lane display must identify Miami as the drafting team');
-assert(labelContext.label(latePick)==='Drafted by Houston Texans • Different from pick recipient • Post-draft transfer unverified','display must distinguish the drafting team from an onward recipient');
+assert(labelContext.label(latePick)==='Drafted by Houston Texans • Different from pick recipient • No player transfer in this trade','display must distinguish the drafting team from an onward recipient');
 assert(labelContext.label({})==='Drafting team unverified','legacy missing evidence must not guess a drafting team');
 for(const needle of [
   "['1D','7D','30D','90D','1Y','ALL']",

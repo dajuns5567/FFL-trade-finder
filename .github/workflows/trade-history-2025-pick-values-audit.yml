@@ -1,7 +1,7 @@
 name: Historical 2025 pick valuation audit (read-only)
 on:
   push:
-    branches: [fix/trade-history-2025-pick-values-20261206]
+    branches: [fix/trade-history-2025-pick-values-20261206, preview/2025-historical-pick-values-v105]
 permissions:
   contents: read
 jobs:
@@ -59,3 +59,12 @@ jobs:
           const groups=[1,2,3].map(round=>({round,count:rows.filter(r=>r.round===round).length,min:Math.min(...rows.filter(r=>r.round===round).map(r=>r.value)),max:Math.max(...rows.filter(r=>r.round===round).map(r=>r.value))}));
           console.log('HISTORICAL_2025_PICK_AUDIT '+JSON.stringify({transfers:rows.length,trades:new Set(rows.map(r=>r.id)).size,groups,bySource:rows.reduce((a,r)=>(a[r.source]=(a[r.source]||0)+1,a),{}),over7000:rows.filter(r=>r.value>7000).length}));
           NODE
+
+      - name: Verify private preview projection and deny unauthorized contexts
+        if: github.ref_name == 'preview/2025-historical-pick-values-v105'
+        run: |
+          export SITE_ID=226ade73-7e75-4e48-86b1-dc98684a5c36 NETLIFY=true COMMIT_REF="$(git rev-parse HEAD)"
+          if CONTEXT=production REVIEW_ID=682 node scripts/build-v105-historical-pick-preview.mjs; then exit 1; fi
+          if CONTEXT=deploy-preview REVIEW_ID=680 node scripts/build-v105-historical-pick-preview.mjs; then exit 1; fi
+          if SITE_ID=wrong CONTEXT=deploy-preview REVIEW_ID=682 node scripts/build-v105-historical-pick-preview.mjs; then exit 1; fi
+          CONTEXT=deploy-preview REVIEW_ID=682 node scripts/build-v105-historical-pick-preview.mjs

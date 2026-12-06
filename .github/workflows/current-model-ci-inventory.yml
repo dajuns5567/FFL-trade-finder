@@ -26,3 +26,27 @@ jobs:
           git grep -nE 'VALUE_HISTORY_CANDIDATE_MODEL|acceptedValuationModel|V101_APPROVED_MODEL_BLOB|VALUE_HISTORY_V103_APPROVED' -- scripts tests
           echo '=== SOURCE-BOUND TEST FILES ==='
           git grep -lE 'frozen baseline|reviewed PR|approved files|exact.*file inventory|pinned.*source' -- tests
+  current-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [capture, navigation]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install disposable browser and restrict public assets
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+          npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/build-public-site.mjs
+      - name: Verify real V103 capture and canonical read-only consumers
+        env:
+          PUBLIC_SITE_STATIC_ROOT: .public-site
+        run: node scripts/current-model-ci-capture.mjs ${{ matrix.mode }}

@@ -46,6 +46,20 @@ test('systemic 2025 roster 14 and 26 correction covers all six rounds, not one t
  assert.equal(resolveHistoricalTradePick(tx,pick,map).player_id,'12504');
  assert.equal(JSON.stringify({tx,pick}),raw);
 });
+test('manager departures and replacements cannot change frozen historical draft identities',()=>{
+ const source={league_id:'1180251688940855296',season:'2025'};
+ const expected=[...auditedDraftResultsForLeague(source)];
+ for(const metadata of [
+   {rosters:[{roster_id:14,owner_id:null},{roster_id:26,owner_id:null}],users:[]},
+   {rosters:[{roster_id:14,owner_id:'new-manager'},{roster_id:26,owner_id:'another-manager'}],users:[{user_id:'new-manager'}]},
+   {slot_to_roster_id:{9:null,14:14,'':26},draft_order:{}}
+ ]){
+   assert.deepEqual([...auditedDraftResultsForLeague({...source,...metadata})],expected);
+ }
+ const e=structuredClone(auditedDraftEvidence['2025']);
+ e.original_slot_map={};
+ assert.deepEqual([...reconstructAuditedDraft('2025',e)],expected);
+});
 test('audited ownership is fail-closed on incomplete, contradictory, or nonunique evidence',()=>{
  const e=structuredClone(auditedDraftEvidence['2025']);
  assert.throws(()=>reconstructAuditedDraft('2025',{...e,selections:e.selections.slice(1)}),/LINEAGE/);

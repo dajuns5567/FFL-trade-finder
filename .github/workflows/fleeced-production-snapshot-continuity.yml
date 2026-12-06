@@ -24,6 +24,7 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - name: Compare real upstream production Blobs and durable archive without writes
         env:
-          NETLIFY_BLOBS_TOKEN: ${{ secrets.NETLIFY_BLOBS_TOKEN }}
+          NETLIFY_BLOBS_TOKEN: ${{ secrets.NETLIFY_V105_ARCHIVE_TOKEN }}
+          VALUE_HISTORY_PRODUCTION_SITE_ID: '226ade73-7e75-4e48-86b1-dc98684a5c36'
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/diagnose-production-archive-continuity.mjs

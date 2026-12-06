@@ -44,7 +44,7 @@ export async function verifyGithubInquirerReadback({
 
 // Independently read the actual public site, not a mocked Netlify function.
  // The browser obtains these two exact endpoints, in this order.
-export async function verifyLiveInquirerSite({archiveRoot,site='https://animated-dasik-3de74a.netlify.app',
+export async function verifyLiveInquirerSite({archiveRoot,site='https://ffl-trade-finder.netlify.app',
  fetcher=fetch,attempts=5,pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
  if(!archiveRoot)throw Error('Local verified publication ledger required');
  const ledger=JSON.parse(await fs.readFile(path.join(archiveRoot,'forward/index.json'),'utf8'));

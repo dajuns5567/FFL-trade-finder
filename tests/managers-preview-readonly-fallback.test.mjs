@@ -80,6 +80,11 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
   execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
   execFileSync(process.execPath,['scripts/audit-verified-preview-653-continuation.mjs'],{stdio:'inherit'});
+ }else if(activePR&&process.env.GITHUB_HEAD_REF==='release/v105-new-netlify-cutover-20261206'){
+  assert.ok(!ids.includes(activePR),'production authorization PR must not create a new preview');
+  const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
+  execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
+  execFileSync(process.execPath,['scripts/audit-v105-new-site-release-scope.mjs'],{stdio:'inherit'});
  }else if(activePR&&process.env.GITHUB_HEAD_REF==='release/v105-performance-20261206'){
   assert.ok(!ids.includes(activePR),'production authorization PR must not create a new preview');
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';

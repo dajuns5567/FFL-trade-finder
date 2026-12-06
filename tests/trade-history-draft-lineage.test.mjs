@@ -27,6 +27,7 @@ test('all 192 completed selections have unique independently reconciled original
   assert.equal(map.size,96);
   assert.equal(new Set([...map.values()].map(p=>p.pick_no)).size,96);
   assert.equal(new Set([...map.values()].map(p=>p.player_id)).size,96);
+  for(const p of map.values())assert.equal(p.drafted_by_roster_id,String(auditedDraftEvidence[y].selections.find(x=>x.pick_no===p.pick_no).owner));
  }
 });
 test('systemic 2025 roster 14 and 26 correction covers all six rounds, not one transaction',()=>{
@@ -104,4 +105,17 @@ test('runtime applies result to all trade views through shared normalized source
  assert.match(ui,/if\(p\?\.drafted_player_id\)\{/);
  assert.match(ui,/hindsightFromPick=\{season:Number\(p.season\)/);
  assert.match(ui,/historicalDraftSlotLabel\(p\)/);
+});
+
+test('original pick owner, actual drafting roster and subsequent player owner are different identities',()=>{
+ const map=auditedDraftResultsForLeague({league_id:'1180251688940855296',season:'2025'});
+ const examples=[[14,1,'12504','13'],[14,2,'6911','14'],[14,3,'12641','2'],[26,1,'12509','22'],[26,2,'12510','26'],[26,3,'12544','22']];
+ for(const [original,round,player,drafter] of examples){
+  const p={season:'2025',round,roster_id:original,owner_id:22};
+  const r=resolveHistoricalTradePick({},p,map);
+  assert.equal(r.player_id,player);assert.equal(r.drafted_by_roster_id,drafter);
+ }
+ const late=auditedDraftResultsForLeague({league_id:'1316867686394769408',season:'2026'}).get('2026|3|6');
+ assert.equal(late.player_id,'13504');assert.equal(late.drafted_by_roster_id,'9');
+ assert.equal(result().get('2025|1|5').drafted_by_roster_id,'13');
 });

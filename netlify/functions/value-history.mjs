@@ -1304,7 +1304,7 @@ function normalizeCompletedTrade(tx,week,season,teamNames,draftResults,draftSeas
     picks:picks.filter(p=>String(p?.owner_id||'')===rosterId).map(p=>{
       const pickSeason=String(p?.season||''),round=Number(p?.round)||null,original=p?.roster_id==null?null:String(p.roster_id),mapped=resolveHistoricalTradePick(tx,p,draftResults);
       const selectingRoster=mapped?.drafted_by_roster_id||null,selectionNames=draftSeasonTeamNames[pickSeason]||(String(season)===pickSeason?teamNames:{});
-      return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null,received_by_roster_id:rosterId,drafted_by_roster_id:selectingRoster,drafted_by_team_name:selectingRoster?selectionNames?.[selectingRoster]||null:null};
+      return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null,draft_completed_at:mapped?.draft_completed_at||null,settlement_status:mapped?.settlement_status||null,received_by_roster_id:rosterId,drafted_by_roster_id:selectingRoster,drafted_by_team_name:selectingRoster?selectionNames?.[selectingRoster]||null:null};
     })
   }));
   return{id:String(tx.transaction_id||''),created,season:Number(season)||null,week:Number(week)||null,roster_ids:rosterIds,team_names:teamNames||{},sides};

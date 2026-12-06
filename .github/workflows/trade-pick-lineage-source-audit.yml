@@ -114,6 +114,8 @@ jobs:
       - name: Cross-check historical player ownership without relying on draft slot map
         run: |
           node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {auditedDraftResultsForLeague} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
           const api='https://api.sleeper.app/v1';
           const get=async url=>{
             const r=await fetch(url,{signal:AbortSignal.timeout(30000)});
@@ -151,5 +153,18 @@ jobs:
             };
             const rows=picks.map(p=>({round:p.round,column:p.draft_slot,pick_no:p.pick_no,player_id:p.player_id,name:[p.metadata?.first_name,p.metadata?.last_name].filter(Boolean).join(' '),apiOwner:p.roster_id,archive:ownerAtDraft(p,archivedRosters,archived),live:ownerAtDraft(p,liveRosters,live)}));
             console.log('OWNERSHIP_EVIDENCE '+JSON.stringify({year,draftId,rows,traded,slots:draft.slot_to_roster_id,archivedTransactions:archived.length,liveTransactions:live.length}));
+            const verified=auditedDraftResultsForLeague({league_id:league,season:String(year)});
+            const bySelection=new Map([...verified.values()].map(p=>[p.pick_no,p]));
+            assert.equal(rows.length,96,'complete three-round source draft required');
+            assert.equal(bySelection.size,96);
+            for(const row of rows){
+              const actual=bySelection.get(row.pick_no);
+              assert.equal(actual?.player_id,String(row.player_id),'selection player mismatch '+year+' #'+row.pick_no);
+              assert.equal(row.archive.chain,true,'archived ownership chain mismatch '+year+' #'+row.pick_no);
+              assert.equal(row.live.chain,true,'live ownership chain mismatch '+year+' #'+row.pick_no);
+              assert.equal(actual.drafted_by_roster_id,String(row.archive.owner),'archived drafting roster mismatch '+year+' #'+row.pick_no);
+              assert.equal(actual.drafted_by_roster_id,String(row.live.owner),'live drafting roster mismatch '+year+' #'+row.pick_no);
+            }
+            console.log('DRAFTING_ROSTER_ACCEPTANCE '+JSON.stringify({year,verifiedSelections:rows.length}));
           }
           JS

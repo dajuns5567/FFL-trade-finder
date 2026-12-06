@@ -1,0 +1,44 @@
+name: Read-only completed trade and draft identity audit
+on:
+  push:
+    branches: [audit/trade-pick-lineage-20261205]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read original Sleeper transactions, draft selections and traded pick lineage
+        run: |
+          node --input-type=module <<'JS'
+          const api='https://api.sleeper.app/v1';
+          const get=async path=>{
+            const r=await fetch(api+path,{signal:AbortSignal.timeout(30000)});
+            if(!r.ok)throw Error(path+' '+r.status);
+            return r.json();
+          };
+          const leagues=['1113982138841436160','1180251688940855296','1316867686394769408'];
+          const selected=[];
+          for(const id of leagues){
+            const [league,drafts]=await Promise.all([get('/league/'+id),get('/league/'+id+'/drafts')]);
+            console.log('DRAFT_LIST '+JSON.stringify({id,season:league.season,drafts:drafts.map(d=>({id:d.draft_id,season:d.season,type:d.type,status:d.status,settings:d.settings}))}));
+            for(const m of drafts){
+              const [d,p,t]=await Promise.all([get('/draft/'+m.draft_id),get('/draft/'+m.draft_id+'/picks'),get('/draft/'+m.draft_id+'/traded_picks')]);
+              console.log('DRAFT_META '+JSON.stringify({id:m.draft_id,season:d.season,status:d.status,type:d.type,settings:d.settings,slots:d.slot_to_roster_id,order:d.draft_order,metadata:d.metadata,traded:t}));
+              if(d.status==='complete'){
+                console.log('DRAFT_PICKS '+JSON.stringify({id:m.draft_id,season:d.season,picks:p.map(x=>({pick_no:x.pick_no,round:x.round,draft_slot:x.draft_slot,roster_id:x.roster_id,picked_by:x.picked_by,player_id:x.player_id,name:[x.metadata?.first_name,x.metadata?.last_name].filter(Boolean).join(' '),is_keeper:x.is_keeper,metadata:x.metadata?.team}))}));
+                selected.push({draft:d,picks:p,traded:t});
+              }
+            }
+            const rounds=await Promise.all(Array.from({length:18},(_,i)=>get('/league/'+id+'/transactions/'+(i+1))));
+            const txs=rounds.flat().filter(t=>t.type==='trade'&&t.status==='complete');
+            console.log('TRADE_PICK_SOURCE '+JSON.stringify({id,season:league.season,tradeCount:txs.length,transactions:txs.filter(t=>t.draft_picks?.length||Object.hasOwn(t.adds||{},'2216')).map(t=>({id:t.transaction_id,created:t.created,status_updated:t.status_updated,roster_ids:t.roster_ids,adds:t.adds,drops:t.drops,draft_picks:t.draft_picks}))}));
+          }
+          JS

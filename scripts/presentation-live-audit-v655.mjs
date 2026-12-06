@@ -48,7 +48,24 @@ export async function auditLivePresentation(page){
   await nav('valueHistory','Market Dashboard');await page.locator('#vhMarketMovers').waitFor({state:'visible'});await page.locator('#vhMarketReversals').waitFor({state:'visible',timeout:90000});await inspect(mode,'Market Dashboard','valueHistory');
   // Capture individual repeated dashboard regions rather than a misleading full-page screenshot.
   for(const id of ['vhMarketMovers','vhPositionIndexes','vhMarketHeat','vhCategoryLeaders','vhMarketHighLow','vhMomentumLeaders','vhOpportunityWatch','vhMarketReversals','vhMarketVolatility']){
-   const el=page.locator('#'+id);if(await el.count()){await el.scrollIntoViewIfNeeded();await page.screenshot({path:dir+'/'+mode+'-'+id+'.png',fullPage:false,timeout:30000})}
+   const el=page.locator('#'+id);
+   if(await el.count()){
+    // The dashboard replaces its nodes during completed-week signal hydration.
+    // Resolve the live element anew on each attempt; never skip a failing
+    // region or suppress errors other than the transient detach itself.
+    for(let attempt=0;;attempt++){
+     try{
+      await el.waitFor({state:'visible',timeout:45000});
+      await el.scrollIntoViewIfNeeded({timeout:45000});
+      await page.screenshot({path:dir+'/'+mode+'-'+id+'.png',fullPage:false,timeout:30000});
+      break;
+     }catch(error){
+      if(attempt>=3||!/not attached to the DOM|element was detached|element is detached/i.test(String(error.message)))throw error;
+      console.log('PRESENTATION_LIVE_REATTACH '+JSON.stringify({mode,id,attempt:attempt+1}));
+      await settle();
+     }
+    }
+   }
   }
   await nav('valueHistory','Full Market Value History');const full=await table('#vhMarketTable .vh-table');assert.equal(full.columns.length,14);await inspect(mode,'Full Market Value History','valueHistory');
   await nav('valueHistory','Player Value History');const team=await chooseTeam('[data-vh-player-history-team]');const roster=await table('#vhPlayerHistoryTeam .vh-table');await inspect(mode,'Player Value History roster','valueHistory');

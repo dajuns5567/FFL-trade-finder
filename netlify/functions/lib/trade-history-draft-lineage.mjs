@@ -1,3 +1,4 @@
+import {auditedDraftEvidence} from './trade-history-audited-draft-evidence.mjs';
 // Historical trade pick identity is (season, round, original roster).
 // Draft-board column, actual round pick number, and selecting roster are
 // different fields. Never substitute a roster number for a draft position.
@@ -52,21 +53,61 @@ export function resolveCompletedDraftResults({draft,draftId,picks,tradedPicks}){
  return out;
 }
 
-// Explicit, narrowly scoped league-owner confirmation from Sleeper's draft
-// history, 2026-12-05. Independent read-only source audit 47592428233 verified
-// the actual 2025 board's 1.09 / player 12504. Its public API currently has a
-// null owner at 1.09 and assigns roster 14 to another column. Preserve the
-// raw transaction and record that discrepancy, not a fabricated API match.
-// This exception must never be generalized to other rounds or roster IDs.
+// Reconstruct every original roster's draft column from its full vector
+// of final pick owners and independently reconstructed player ownership.
+// No roster ID is a draft position, and no individual trade is special.
+export function reconstructAuditedDraft(season,evidence){
+ const y=id(season),teams=positive(evidence?.teams),rounds=positive(evidence?.rounds);
+ const fail=()=>{throw Error('TRADE_DRAFT_LINEAGE: invalid or ambiguous audited draft '+y)};
+ if(!teams||!rounds||!id(evidence?.draft_id)||evidence?.selections?.length!==teams*rounds||!Array.isArray(evidence?.traded_picks))fail();
+ const actual=new Map(),final=new Map(),playerIds=new Set(),pickNumbers=new Set();
+ for(const p of evidence.traded_picks){
+   const r=positive(p.round),original=validSlot(p.roster_id,teams),owner=validSlot(p.owner_id,teams);
+   if(id(p.season)!==y||!r||r>rounds||!original||!owner)fail();
+   const k=tradePickKey(y,r,original);
+   if(final.has(k))fail();
+   final.set(k,owner);
+ }
+ for(const p of evidence.selections){
+   const column=validSlot(p.column,teams),round=positive(p.round),owner=validSlot(p.owner,teams),n=positive(p.pick_no),player=id(p.player_id);
+   if(!column||!round||round>rounds||!owner||!player||n!==(round-1)*teams+column||
+      p.archive?.chain!==true||p.live?.chain!==true||p.archive.owner!==owner||p.live.owner!==owner||
+      playerIds.has(player)||pickNumbers.has(n))fail();
+   playerIds.add(player);pickNumbers.add(n);
+   const k=column+'|'+round;
+   if(actual.has(k))fail();
+   actual.set(k,p);
+ }
+ const out=new Map(),used=new Set();
+ for(let original=1;original<=teams;original++){
+   const candidates=[];
+   for(let column=1;column<=teams;column++){
+     let match=true;
+     for(let round=1;round<=rounds;round++){
+       const owner=final.get(tradePickKey(y,round,original))??original;
+       if(actual.get(column+'|'+round)?.owner!==owner){match=false;break}
+     }
+     if(match)candidates.push(column);
+   }
+   if(candidates.length!==1||used.has(candidates[0]))fail();
+   const column=candidates[0];used.add(column);
+   for(let round=1;round<=rounds;round++){
+     const p=actual.get(column+'|'+round);
+     out.set(tradePickKey(y,round,original),{player_id:id(p.player_id),draft_slot:column,pick_no:p.pick_no,draft_id:id(evidence.draft_id),source:'Sleeper completed draft + independent postdraft ownership reconstruction; verified audit '+evidence.source_run});
+   }
+ }
+ if(used.size!==teams||out.size!==teams*rounds)fail();
+ return out;
+}
+const auditedLeagues={'1180251688940855296':'2025','1316867686394769408':'2026'};
+export function auditedDraftResultsForLeague(league){
+ const season=auditedLeagues[id(league?.league_id)];
+ if(!season)return null;
+ if(id(league?.season)!==season)throw Error('TRADE_DRAFT_LINEAGE: historical league season mismatch');
+ return reconstructAuditedDraft(season,auditedDraftEvidence[season]);
+}
 export function resolveHistoricalTradePick(tx,pick,results){
  const season=id(pick?.season),round=positive(pick?.round),original=id(pick?.roster_id);
- if(id(tx?.transaction_id)==='1244091805729824768'&&tx?.type==='trade'&&tx?.status==='complete'&&
-    season==='2025'&&round===1&&original==='14'&&id(pick?.owner_id)==='13'&&id(pick?.previous_owner_id)==='14'&&
-    id(tx?.adds?.['2216'])==='14'&&id(tx?.drops?.['2216'])==='13'&&
-    Array.isArray(tx?.roster_ids)&&tx.roster_ids.length===2&&tx.roster_ids.map(id).includes('13')&&tx.roster_ids.map(id).includes('14')){
-   return {player_id:'12504',draft_slot:9,pick_no:9,draft_id:'1180251688940855297',
-     source:'League owner confirmed Sleeper draft history; 1.09 selection verified in Sleeper API audit 47592428233; public ownership mapping disputed'};
- }
  if(!season||!round||!original)return null;
  return results.get(tradePickKey(season,round,original))||null;
 }

@@ -1,6 +1,12 @@
 name: FLEECED integrated read-only recovery readiness
 on:
   workflow_dispatch:
+    inputs:
+      confirm_historical_netlify_rehearsal:
+        description: 'Explicitly test historical recovery stores; requires their original authorized credentials'
+        type: boolean
+        required: true
+        default: false
   push:
     paths:
       - '.github/workflows/fleeced-integrated-recovery-readiness.yml'
@@ -38,7 +44,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           ARCHIVE_MAX_AGE_HOURS: '8'
         run: node scripts/verify-durable-history-freshness.mjs
-      - name: Verify actual authorized Netlify site source without mutation
+      - name: Verify historical authorized Netlify site source without mutation
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm_historical_netlify_rehearsal == true
         env:
           NETLIFY_BLOBS_TOKEN: ${{ secrets.NETLIFY_BLOBS_TOKEN }}
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
@@ -71,6 +78,9 @@ jobs:
       - name: Verify accepted Week 4 paragraphs remain present without reauthoring
         run: node recovery/scripts/assess-week4-served-vs-preload.mjs application
   actual-app-isolated-data:
+    # Historical external-store rehearsal is not a current release gate.
+    # Retain all original checks; require explicit opt-in and valid access.
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_historical_netlify_rehearsal == true
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

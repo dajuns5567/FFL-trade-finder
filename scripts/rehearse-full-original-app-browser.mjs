@@ -183,6 +183,62 @@ try{
  assert(fullRecommendation.count>0,'No complete recommendations generated from controlled rosters and fairness contract');
  assert(fullRecommendation.validOwners,'Recommendation crossed asset or partner ownership boundaries');
  assert(fullRecommendation.nonempty&&fullRecommendation.finite,'Recommendation missing packages or finite fairness metrics');
+
+ // Optional regression for the trade-history identity repair. The actual
+ // application renders controlled historical fixtures, not live API data.
+ // Values are synthetic solely to exercise the existing analysis UI.
+ if(process.argv.includes('--draft-lineage')){
+  const fixtures=[
+   {id:'1244091805729824768',created:'2025-06-01T12:00:00Z',season:2025,roster_ids:['13','14'],team_names:{'13':'Denver Doncos','14':'Roster 14'},sides:[
+    {roster_id:'13',player_ids:[],picks:[{season:2025,round:1,original_roster_id:'14',drafted_player_id:'12504',draft_slot:9,pick_no:9,drafted_by_roster_id:'13',drafted_by_team_name:'Denver Doncos',received_by_roster_id:'13'}],then_picks:[{id:'pick-2025-1-14',value:4000}],then_players:[]},
+    {roster_id:'14',player_ids:['2216'],picks:[],then_players:[{id:'2216',value:4000}],then_picks:[]}]},
+   {id:'1245775460558708736',created:'2025-06-06T12:00:00Z',season:2025,roster_ids:['2','14'],team_names:{'2':'Miami Dolphins','14':'Roster 14'},sides:[
+    {roster_id:'2',player_ids:[],picks:[{season:2025,round:3,original_roster_id:'14',drafted_player_id:'12641',draft_slot:9,pick_no:73,drafted_by_roster_id:'2',drafted_by_team_name:'Miami Dolphins',received_by_roster_id:'2'}],then_picks:[{id:'pick-2025-3-14',value:1000}],then_players:[]},
+    {roster_id:'14',player_ids:['5086'],picks:[],then_players:[{id:'5086',value:1000}],then_picks:[]}]},
+   {id:'1384371029907890176',created:'2026-07-19T12:00:00Z',season:2026,roster_ids:['7','9'],team_names:{'7':'Cleveland Browns','9':'Houston Texans'},sides:[
+    {roster_id:'7',player_ids:[],picks:[{season:2026,round:3,original_roster_id:'6',drafted_player_id:'13504',draft_slot:29,pick_no:93,drafted_by_roster_id:'9',drafted_by_team_name:'Houston Texans',received_by_roster_id:'7'}],then_picks:[{id:'pick-2026-3-6',value:1000}],then_players:[]},
+    {roster_id:'9',player_ids:[],picks:[{season:2028,round:3,original_roster_id:'7',received_by_roster_id:'9'}],then_picks:[{id:'pick-2028-3-7',value:1000}],then_players:[]}]}];
+  await page.evaluate(fixtures=>{
+   const players={'12504':{full_name:'Kaleb Johnson',position:'RB',team:'PIT'},'12641':{full_name:'Jaylin Lane',position:'WR',team:'WAS'},'13504':{full_name:'Darrell Jackson',position:'DL'},'2216':{full_name:'Mike Evans',position:'WR'},'5086':{full_name:'Fixture counterparty',position:'RB'}};
+   state.players={...state.players,...players};
+   state.teams=[{id:13,name:'Denver Doncos'},{id:14,name:'Roster 14'},{id:2,name:'Miami Dolphins'},{id:7,name:'Cleveland Browns'},{id:9,name:'Houston Texans'},{id:6,name:'Roster 6'}];
+   state.allAssets=Object.keys(players).map(id=>({id,type:'player',owner:2,name:players[id].full_name}));
+   state.allAssets.push({id:'pick-2028-3-7',type:'pick',season:2028,round:3,original_owner:7,owner:9});
+   const real=window.tradeValueNormalizationV130;
+   window.tradeValueNormalizationV130={...real,canonicalValue:a=>a?.type==='pick'?1000:2000};
+   window.primeTradeHistoryCacheV515({trades:fixtures,live_trade_feed:{state:'current'}});
+  },fixtures);
+  const tab=page.locator('.tabs button[data-tab="tradeHistory"]');
+  await tab.click({timeout:15000});
+  const checks=[
+   {id:fixtures[0].id,player:'Kaleb Johnson',slot:'2025 1.09',team:'Denver Doncos'},
+   {id:fixtures[1].id,player:'Jaylin Lane',slot:'2025 3.09',team:'Miami Dolphins'},
+   {id:fixtures[2].id,player:'Darrell Jackson',slot:'2026 3.29',team:'Houston Texans',different:true}];
+  const results=[];
+  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+   await page.setViewportSize(viewport);
+   for(const c of checks){
+    const card=page.locator('[data-vh-trade-card-id="'+c.id+'"]');
+    await card.waitFor({state:'visible',timeout:15000});
+    const verify=async(loc,section)=>{
+     const content=await loc.innerText({timeout:15000});
+     assert(content.includes(c.player)&&content.includes(c.slot)&&content.includes('Drafted by '+c.team),section+' incorrect draft identity: '+content);
+     if(c.different)assert(content.includes('Different from pick recipient'),section+' conflated selecting roster with trade recipient');
+     if(c.id===fixtures[0].id)assert(!content.includes('Tre Harris'),'Old incorrect Evans identity returned');
+    };
+    await verify(card.locator('.vh-compact-trade'),'compact trade');
+    const hindsight=card.locator('[data-vh-trade-toggle="hindsight"]'),original=card.locator('[data-vh-trade-toggle="original"]');
+    await hindsight.click();
+    await verify(card.locator('.vh-hindsight'),'Hindsight');
+    await original.click();
+    await verify(card.locator('.vh-history-section').filter({hasText:'Original Trade Analysis'}),'Original Trade Analysis');
+    await verify(card.locator('.vh-history-section').filter({hasText:'Historical value comparison'}),'Historical value comparison');
+    await original.click();await hindsight.click();
+    results.push({width:viewport.width,id:c.id,sections:4});
+   }
+  }
+  console.log('TRADE_LINEAGE_BROWSER_ACCEPTANCE '+JSON.stringify({checks:results,fixtureValuesOnly:true,liveApiWrites:0}));
+ }
  const result={browser:'chromium',functional,trade_intent_dom_event:intentCheck,valuation,packageCheck,recommendationFixture,fullRecommendation,root_rendered:true,body_length:body.length,script_tags:scripts,served_js_files:servedScripts.size,failed_js_css:failedResponses.length,local_asset_requests:served,external_or_write_requests_denied:denied,html_bytes:Buffer.byteLength(html),publishers_executed:0,production_credentials_used:false};
  console.log('FULL FLEECED BROWSER REHEARSAL PASS '+JSON.stringify(result));
  await context.close();

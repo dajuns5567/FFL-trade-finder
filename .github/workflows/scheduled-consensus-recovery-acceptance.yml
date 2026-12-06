@@ -5,6 +5,7 @@ on:
       - 'netlify/functions/ktc-adapter.mjs'
       - 'netlify/functions/ktc-html-pages.mjs'
       - 'scripts/value-history-headless-refresh.mjs'
+      - 'scripts/current-model-ci-*.mjs'
       - 'scripts/scheduled-consensus-retry.mjs'
       - 'tests/scheduled-consensus-retry.test.mjs'
       - 'tests/ktc-dynasty-superflex-recovery.test.mjs'
@@ -52,22 +53,18 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
           npx playwright install --with-deps chromium
-      - name: Collect real seven-source V101 observation without a durable write
+      - name: Collect real seven-source current-model observation without a durable write
         env:
-          VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
-          VALUE_HISTORY_V101_APPROVED: '0'
-          VALUE_HISTORY_CANDIDATE_MODEL: idp-v101-verified-role-growth-v100-source-free-lineage
-          VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
           VALUE_HISTORY_SNAPSHOT_FILE: .tmp/scheduled-consensus-recovery.json
         run: |
-          node scripts/value-history-headless-refresh.mjs
+          node scripts/current-model-ci-capture.mjs capture
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
           const s=JSON.parse(readFileSync('.tmp/scheduled-consensus-recovery.json','utf8'));
           assert.equal(s.provenance.candidate_read_only,true);
           assert.equal(s.provenance.canonical_parity,'exact');
-          assert.equal(s.valuation_model,'idp-v101-verified-role-growth-v100-source-free-lineage');
+          assert.equal(s.valuation_model,'idp-v103-production-smoothing-v102-historical-lineage');
           assert.ok(s.provenance.consensus_sources>=7);
           assert.equal(s.teams.length,32);
           assert.ok(s.rows.length>=100);

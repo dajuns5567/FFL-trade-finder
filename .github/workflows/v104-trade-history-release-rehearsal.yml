@@ -1,0 +1,69 @@
+name: V104 Trade History isolated release rehearsal (read-only)
+on:
+  push:
+    branches: [release/v104-trade-history-20261205]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/build-v104-trade-history-release.mjs'
+      - '.github/workflows/v104-trade-history-release-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  release-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rehearse exact synthetic merge, rejection cases and projected application
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=c497640c898fb9d8842f9512fc5fa43dac16ed47
+          pin=cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          preview=5679168d9beb5c0f61b946b64f5c53f7457544f9
+          title='Release FFL isolated V104 Trade History once 2026-12-05'
+          test "$(git rev-parse origin/main)" = "$base"
+          git fetch origin "$pin" "$preview"
+          git config user.name 'Read-only release rehearsal'
+          git config user.email 'rehearsal@example.invalid'
+          candidate=$(git rev-parse HEAD)
+          if [ "${GITHUB_EVENT_NAME}" = pull_request ]; then
+            candidate=$(git rev-parse HEAD^2)
+          fi
+          git switch --detach "$base"
+          git merge --no-ff "$candidate" -m "$title"
+          export SITE_ID=a516be3b-6c65-4f54-a9fb-23c5361bf3d2 CONTEXT=production BRANCH=main NETLIFY=true
+          export COMMIT_REF="$(git rev-parse HEAD)"
+          tree=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)
+          builder=scripts/build-v104-trade-history-release.mjs
+          test "$(git hash-object "$builder")" = 951b80e5a5eb7970fc31a7f774e434e1ec2b285f
+          node "$builder" "$tree" "$base" --check-only
+          deny() {
+            if "$@"; then echo "Unauthorized release accepted"; exit 1; fi
+          }
+          deny env SITE_ID=other node "$builder" "$tree" "$base" --check-only
+          deny env CONTEXT=deploy-preview node "$builder" "$tree" "$base" --check-only
+          deny env BRANCH=other node "$builder" "$tree" "$base" --check-only
+          deny env NETLIFY=false node "$builder" "$tree" "$base" --check-only
+          deny env COMMIT_REF="$base" node "$builder" "$tree" "$base" --check-only
+          deny node "$builder" "$tree" "$pin" --check-only
+          deny node "$builder" "$base" "$base" --check-only
+          git commit --allow-empty -m "$title"
+          deny env COMMIT_REF="$(git rev-parse HEAD)" node "$builder" "$tree" "$base" --check-only
+          git reset --hard "$COMMIT_REF"
+          node "$builder" "$tree" "$base"
+          files=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js)
+          for f in "${files[@]}"; do
+            test "$(git hash-object "$f")" = "$(git rev-parse "$preview:$f")"
+          done
+          test "$(git hash-object valuation-idp-v25-perf.js)" = "$(git rev-parse "$pin:valuation-idp-v25-perf.js")"
+          test "$(git hash-object sleeper-history-client-v22.js)" = "$(git rev-parse "$pin:sleeper-history-client-v22.js")"
+          cmp value-history-v276.js .public-site/value-history-v276.js
+          echo "V104_RELEASE_REHEARSAL_PASS exact Preview 669 runtime, existing V103 baseline, rejected unauthorized gates; no deployment"

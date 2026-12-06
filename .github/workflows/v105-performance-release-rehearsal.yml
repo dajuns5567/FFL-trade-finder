@@ -1,0 +1,92 @@
+name: V105 performance isolated release rehearsal (read-only)
+on:
+  push:
+    branches: [release/v105-performance-20261206]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/build-v105-performance-release.mjs'
+      - '.github/workflows/v105-performance-release-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  release-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rehearse exact synthetic merge, rejection cases and projected application
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=ed261127b27dc13b947e3eae0dc7b130bd36f750
+          pin=cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          preview=3329fa63387e8d78eaeb2fd10d13e471fab6e0fc
+          title='Release FFL isolated V105 performance once 2026-12-06'
+          test "$(git rev-parse origin/main)" = "$base"
+          git fetch origin "$pin" "$preview"
+          git config user.name 'Read-only release rehearsal'
+          git config user.email 'rehearsal@example.invalid'
+          candidate=$(git rev-parse HEAD)
+          if [ "${GITHUB_EVENT_NAME}" = pull_request ]; then
+            candidate=$(git rev-parse HEAD^2)
+          fi
+          git switch --detach "$base"
+          git merge --no-ff "$candidate" -m "$title"
+          export SITE_ID=a516be3b-6c65-4f54-a9fb-23c5361bf3d2 CONTEXT=production BRANCH=main NETLIFY=true
+          export COMMIT_REF="$(git rev-parse HEAD)"
+          tree=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)
+          echo "V105_AUTHORIZATION_PAYLOAD_TREE $tree"
+          # Once the config is armed, exercise the actual Netlify ignore
+          # expression, not only the inner builder's authorization.
+          if grep -q 'let v105=false' netlify.toml; then
+            node scripts/audit-v105-release-scope.mjs
+            node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          import assert from 'node:assert/strict';
+          const command=JSON.parse(readFileSync('netlify.toml','utf8').match(/^\s*ignore = (".*")$/m)[1]);
+          for(const [name,overrides,expected] of [
+            ['approved merge',{},1],['wrong site',{SITE_ID:'other'},0],
+            ['wrong context',{CONTEXT:'branch-deploy'},0],
+            ['wrong branch',{BRANCH:'other'},0],['wrong ref',{COMMIT_REF:'0'.repeat(40)},0],
+            ['wrong review',{CONTEXT:'deploy-preview',REVIEW_ID:'99999'},0],
+            ['private preview 678',{CONTEXT:'deploy-preview',REVIEW_ID:'678'},1]
+          ]){
+            const result=spawnSync('sh',['-c',command],{encoding:'utf8',env:{...process.env,...overrides}});
+            assert.equal(result.status,expected,name+' '+result.stderr);
+          }
+          console.log('V105_NETLIFY_IGNORE_ACCEPTANCE 7/7');
+          JS
+          fi
+          builder=scripts/build-v105-performance-release.mjs
+          test "$(git hash-object "$builder")" = 68daeca5ea4abccfb0d02582de87b82fe1635e6e
+          node "$builder" "$tree" "$base" --check-only
+          deny() {
+            if "$@"; then echo "Unauthorized release accepted"; exit 1; fi
+          }
+          deny env SITE_ID=other node "$builder" "$tree" "$base" --check-only
+          deny env CONTEXT=deploy-preview node "$builder" "$tree" "$base" --check-only
+          deny env BRANCH=other node "$builder" "$tree" "$base" --check-only
+          deny env NETLIFY=false node "$builder" "$tree" "$base" --check-only
+          deny env COMMIT_REF="$base" node "$builder" "$tree" "$base" --check-only
+          deny node "$builder" "$tree" "$pin" --check-only
+          deny node "$builder" "$base" "$base" --check-only
+          git commit --allow-empty -m "$title"
+          deny env COMMIT_REF="$(git rev-parse HEAD)" node "$builder" "$tree" "$base" --check-only
+          git reset --hard "$COMMIT_REF"
+          node "$builder" "$tree" "$base"
+          files=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js)
+          for f in "${files[@]}"; do
+            test "$(git hash-object "$f")" = "$(git rev-parse "$preview:$f")"
+          done
+          test "$(git hash-object valuation-idp-v25-perf.js)" = "$(git rev-parse "$pin:valuation-idp-v25-perf.js")"
+          test "$(git hash-object sleeper-history-client-v22.js)" = "$(git rev-parse "$pin:sleeper-history-client-v22.js")"
+          for f in value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js; do cmp "$f" ".public-site/$f"; done
+          echo "V105_RELEASE_REHEARSAL_PASS exact Preview 678 runtime, existing V103 baseline, rejected unauthorized gates; no deployment"

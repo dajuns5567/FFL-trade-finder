@@ -120,6 +120,12 @@ export function verifyLocalBadgeIntegration(){
   const navigation={...security,'netlify/functions/league-hub.mjs':'33bbb993ac7294d63f1f50f3bca670b46ecf39c6','league-hub-v451.js':'4e3706414988e9aee8508ee0b299ed38abcc4432','value-history-v276.js':'9c31458bd2695d7140a4013ceee80ab2050176c3'};
   if(Object.entries(navigation).every(([file,hash])=>git('hash-object',file).trim()===hash))
    return verifyPinnedIntegration(file=>Object.hasOwn(navigation,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
+  // Exact V103 production successor (isolated live source cd194f41 and
+  // verified main 9e5ab028). All six audited sources must match together.
+  // Do not weaken the earlier frozen integration contracts.
+  const v103={...navigation,'value-history-v276.js':'623edaf0995ebece76d258e7ec5c028f550a3d51'};
+  if(Object.entries(v103).every(([file,hash])=>git('hash-object',file).trim()===hash))
+   return verifyPinnedIntegration(file=>Object.hasOwn(v103,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
   return original;
  }
  return verifyCombinedBadgeProvenance(

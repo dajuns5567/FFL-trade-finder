@@ -110,6 +110,9 @@ jobs:
             ['1245775460558708736','12641',9]
           ].sort());
           assert.equal(unresolved.length,0,'all completed draft pick transfers must resolve');
+          const uncertain=allTrades.flatMap(t=>(t.draft_picks||[]).map(p=>({id:t.transaction_id,result:resolveHistoricalTradePick(t,p,maps)}))).filter(x=>x.result?.settlement_status==='post_draft_transfer_unverified');
+          assert.deepEqual(uncertain.map(x=>[x.id,x.result.player_id]),[['1384371029907890176','13504']]);
+          console.log('POST_DRAFT_SETTLEMENT_ACCEPTANCE '+JSON.stringify({unverified:uncertain.length,identities:uncertain}));
           JS
       - name: Cross-check historical player ownership without relying on draft slot map
         run: |
@@ -157,6 +160,7 @@ jobs:
             const bySelection=new Map([...verified.values()].map(p=>[p.pick_no,p]));
             assert.equal(rows.length,96,'complete three-round source draft required');
             assert.equal(bySelection.size,96);
+            assert.ok([...verified.values()].every(p=>p.draft_completed_at===draftEnd),'verified completion time must match raw Sleeper');
             for(const row of rows){
               const actual=bySelection.get(row.pick_no);
               assert.equal(actual?.player_id,String(row.player_id),'selection player mismatch '+year+' #'+row.pick_no);

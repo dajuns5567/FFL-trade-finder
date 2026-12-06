@@ -2,15 +2,24 @@ name: Historical 2025 pick valuation audit (read-only)
 on:
   push:
     branches: [fix/trade-history-2025-pick-values-20261206, preview/2025-historical-pick-values-v105]
+  pull_request:
+    paths:
+      - 'value-history-v276.js'
+      - 'scripts/build-v105-historical-pick-preview.mjs'
+      - '.github/workflows/trade-history-2025-pick-values-audit.yml'
+      - 'netlify.toml'
+      - 'tests/trade-history-2025-pick-values.test.mjs'
 permissions:
   contents: read
 jobs:
   audit:
+    if: github.event_name == 'push' || github.head_ref == 'preview/2025-historical-pick-values-v105'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +70,7 @@ jobs:
           NODE
 
       - name: Verify private preview projection and deny unauthorized contexts
-        if: github.ref_name == 'preview/2025-historical-pick-values-v105'
+        if: github.head_ref == 'preview/2025-historical-pick-values-v105' || github.ref_name == 'preview/2025-historical-pick-values-v105'
         run: |
           export SITE_ID=226ade73-7e75-4e48-86b1-dc98684a5c36 NETLIFY=true COMMIT_REF="$(git rev-parse HEAD)"
           if CONTEXT=production REVIEW_ID=682 node scripts/build-v105-historical-pick-preview.mjs; then exit 1; fi

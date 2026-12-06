@@ -168,3 +168,44 @@ jobs:
             console.log('DRAFTING_ROSTER_ACCEPTANCE '+JSON.stringify({year,verifiedSelections:rows.length}));
           }
           JS
+
+      - name: Checkout exact published V103 application source for isolated rehearsal
+        uses: actions/checkout@v4
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: isolated-v103
+          persist-credentials: false
+      - name: Verify trade-only overlay against published V103 without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C isolated-v103 rev-parse HEAD)" = cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          test "$(git -C isolated-v103 hash-object netlify/functions/value-history.mjs)" = 1ce8eb8bd6c686bcb69b1041bd7bf9aa398e86d6
+          test "$(git -C isolated-v103 hash-object value-history-v276.js)" = 623edaf0995ebece76d258e7ec5c028f550a3d51
+          test "$(git -C isolated-v103 hash-object scripts/value-history-data-hub-v331-smoke.mjs)" = 2ae61cd05999845cc7c09b52547a7b32afc94f44
+          files=(
+            netlify/functions/value-history.mjs
+            netlify/functions/lib/trade-history-draft-lineage.mjs
+            netlify/functions/lib/trade-history-audited-draft-evidence.mjs
+            value-history-v276.js
+            scripts/value-history-data-hub-v331-smoke.mjs
+            tests/trade-history-draft-lineage.test.mjs
+          )
+          for f in "${files[@]}"; do
+            mkdir -p "isolated-v103/$(dirname "$f")"
+            cp "$f" "isolated-v103/$f"
+          done
+          cd isolated-v103
+          git add -- "${files[@]}"
+          diff -u <(printf '%s\n' "${files[@]}" | sort) <(git diff --cached --name-only | sort)
+          git diff --exit-code
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          test "$(git hash-object sleeper-history-client-v22.js)" = 72623117bd5dede550a70c7c9d1c2466ff7d94f0
+          node --check netlify/functions/value-history.mjs
+          node --check value-history-v276.js
+          node --test tests/trade-history-draft-lineage.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs
+          node scripts/value-history-data-hub-v331-smoke.mjs
+          node scripts/build-public-site.mjs
+          cmp value-history-v276.js .public-site/value-history-v276.js
+          git diff --exit-code
+          echo "ISOLATED_V103_TRADE_HISTORY_ACCEPTANCE: four runtime files; two test files; no deploy, no write to canonical archives"

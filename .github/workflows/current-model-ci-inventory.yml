@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [capture, navigation]
+        mode: [capture, navigation, presentation]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,3 +50,17 @@ jobs:
         env:
           PUBLIC_SITE_STATIC_ROOT: .public-site
         run: node scripts/current-model-ci-capture.mjs ${{ matrix.mode }}
+  contract-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify current and historical contract tests
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+          node --test tests/value-history-candidate-headless-contract.test.mjs tests/value-history-v107-scheduled-promotion.test.mjs tests/public-release-*.test.mjs tests/draft-observation-ledger.test.mjs tests/scheduled-consensus-retry.test.mjs tests/navigation-read-scope-v656.test.mjs

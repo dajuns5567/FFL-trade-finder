@@ -22,7 +22,7 @@ jobs:
       - name: Read original Sleeper transactions, draft selections and traded pick lineage
         run: |
           node --input-type=module <<'JS'
-          import {resolveCompletedDraftResults,resolveHistoricalTradePick,tradePickKey} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
+          import {auditedDraftResultsForLeague,resolveCompletedDraftResults,resolveHistoricalTradePick,tradePickKey} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
           import assert from 'node:assert/strict';
           const api='https://api.sleeper.app/v1';
           const get=async path=>{
@@ -51,7 +51,7 @@ jobs:
           const maps=new Map(),old=new Map();
           for(const d of selected){
             if(d.draft.season==='2024')continue;
-            const mapped=resolveCompletedDraftResults(d);
+            const mapped=auditedDraftResultsForLeague({league_id:d.draft.season==='2025'?'1180251688940855296':'1316867686394769408',season:d.draft.season});
             for(const [key,v] of mapped)maps.set(key,v);
             for(const [column,roster] of Object.entries(d.draft.slot_to_roster_id||{})){
               if(!roster)continue;
@@ -72,12 +72,14 @@ jobs:
           }
           console.log('LINEAGE_ACCEPTANCE '+JSON.stringify({completedTrades:allTrades.length,checked,unchanged,changes,unresolved}));
           assert.ok(checked>=359,'all previously checked completed draft transfers must be present');
-          assert.equal(changes.length,1,'only explicitly confirmed correction should change current board results');
-          assert.equal(changes[0].id,'1244091805729824768');
-          assert.equal(changes[0].after.player_id,'12504');
-          assert.equal(changes[0].after.draft_slot,9);
-          assert.ok(unresolved.every(x=>!x.previouslyResolved),'no formerly resolved pick may disappear');
-          assert.deepEqual(unresolved.map(x=>x.id).sort(),['1244096719323406336','1245519734019993600'].sort());
+          assert.equal(changes.length,4,'repair both affected original roster identities');
+          assert.deepEqual(changes.map(x=>[x.id,x.after.player_id,x.after.draft_slot]).sort(),[
+            ['1244091805729824768','12504',9],
+            ['1244096719323406336','12509',14],
+            ['1245519734019993600','12544',14],
+            ['1245775460558708736','12641',9]
+          ].sort());
+          assert.equal(unresolved.length,0,'all completed draft pick transfers must resolve');
           JS
       - name: Cross-check historical player ownership without relying on draft slot map
         run: |

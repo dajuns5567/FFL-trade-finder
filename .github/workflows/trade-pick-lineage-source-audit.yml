@@ -209,3 +209,11 @@ jobs:
           cmp value-history-v276.js .public-site/value-history-v276.js
           git diff --exit-code
           echo "ISOLATED_V103_TRADE_HISTORY_ACCEPTANCE: four runtime files; two test files; no deploy, no write to canonical archives"
+
+      - name: Verify corrected labels in isolated V103 browser at desktop and phone widths
+        shell: bash
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/rehearse-full-original-app-browser.mjs isolated-v103 --draft-lineage

@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-06T08:56:08.539Z",
+  "latest_observation_at": "2026-12-06T13:28:42.177Z",
   "model_used": "idp-v103-production-smoothing-v102-historical-lineage",
   "source_commit": "ed261127b27dc13b947e3eae0dc7b130bd36f750",
-  "canonical_fingerprint": "1mmt7dh",
+  "canonical_fingerprint": "1uenqdb",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -157,9 +157,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "22",
-      "score": 0.9743623380177657,
-      "detail": "78 trades • +5,999 net edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 0.9743739529615675,
+      "detail": "78 trades • +5,996 net edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -2124,9 +2124,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "15",
-      "score": 27629.735113017377,
-      "detail": "-27,630 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 27657.810095894558,
+      "detail": "-27,658 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -2173,9 +2173,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "22",
-      "score": -5999.2129038428175,
-      "detail": "+5,999 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": -5996.495006993201,
+      "detail": "+5,996 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -4555,16 +4555,16 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "11",
-      "score": 0.37099756079041246,
-      "detail": "7 trades • -13,209 net edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 0.37128501536292957,
+      "detail": "7 trades • -13,203 net edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "12",
-      "score": 0.9712260893585601,
-      "detail": "16 trades • -1,381 net edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 0.9714161928210214,
+      "detail": "16 trades • -1,372 net edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4632,9 +4632,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "22",
-      "score": 0.9743623380177657,
-      "detail": "78 trades • +5,999 net edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 0.9743739529615675,
+      "detail": "78 trades • +5,996 net edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4653,9 +4653,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "25",
-      "score": 0.6670155374248075,
-      "detail": "7 trades • -6,993 net edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 0.6718442554143473,
+      "detail": "7 trades • -6,891 net edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4807,9 +4807,9 @@
     {
       "award_key": "best-draft",
       "roster_id": "15",
-      "score": 53284,
-      "detail": "53,284 cumulative current value from 19 drafted players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 53286,
+      "detail": "53,286 cumulative current value from 19 drafted players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "best-draft",
@@ -4954,16 +4954,16 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "4",
-      "score": 3786,
-      "detail": "Sam LaPorta • 2024 pick #48 • current value 5,716 • delta +3,786",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 3788,
+      "detail": "Sam LaPorta • 2024 pick #48 • current value 5,718 • delta +3,788",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "best-draft-pick",
       "roster_id": "5",
-      "score": 5723,
-      "detail": "Isaiah Likely • 2024 pick #283 • current value 5,908 • delta +5,723",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 5729,
+      "detail": "Isaiah Likely • 2024 pick #283 • current value 5,914 • delta +5,729",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -4982,9 +4982,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "8",
-      "score": 7199,
-      "detail": "Trey McBride • 2024 pick #87 • current value 7,814 • delta +7,199",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 7201,
+      "detail": "Trey McBride • 2024 pick #87 • current value 7,816 • delta +7,201",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5038,9 +5038,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "16",
-      "score": 8626,
-      "detail": "Drake Maye • 2024 pick #187 • current value 8,811 • delta +8,626",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 8627,
+      "detail": "Drake Maye • 2024 pick #187 • current value 8,812 • delta +8,627",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5080,9 +5080,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "22",
-      "score": 7543,
-      "detail": "Brock Bowers • 2024 pick #82 • current value 8,158 • delta +7,543",
-      "captured_at": "2026-12-05T23:11:28.634Z"
+      "score": 7544,
+      "detail": "Brock Bowers • 2024 pick #82 • current value 8,159 • delta +7,544",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5164,9 +5164,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "2",
-      "score": 7389.881107968089,
-      "detail": "7,390 largest current trade deficit",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 7393.881107968089,
+      "detail": "7,394 largest current trade deficit",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5269,9 +5269,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "17",
-      "score": 2927.25,
-      "detail": "2,927 largest current trade deficit",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 2956.25,
+      "detail": "2,956 largest current trade deficit",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5325,9 +5325,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "25",
-      "score": 3367.1000000000004,
-      "detail": "3,367 largest current trade deficit",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 3368.1000000000004,
+      "detail": "3,368 largest current trade deficit",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5381,16 +5381,16 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "1",
-      "score": 4470,
-      "detail": "+4,470 largest single trade win",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 4474,
+      "detail": "+4,474 largest single trade win",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "2",
-      "score": 6628,
-      "detail": "+6,628 largest single trade win",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 6634,
+      "detail": "+6,634 largest single trade win",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5416,9 +5416,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "6",
-      "score": 5373,
-      "detail": "+5,373 largest single trade win",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 5375,
+      "detail": "+5,375 largest single trade win",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5570,9 +5570,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "28",
-      "score": 1974,
-      "detail": "+1,974 largest single trade win",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 1975,
+      "detail": "+1,975 largest single trade win",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5584,9 +5584,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "30",
-      "score": 7389.881107968089,
-      "detail": "+7,390 largest single trade win",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 7393.881107968089,
+      "detail": "+7,394 largest single trade win",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5605,9 +5605,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "1",
-      "score": 1396,
-      "detail": "Bhayshul Tuten • 5,564 vs next asset 4,168 • crown gap +1,396",
-      "captured_at": "2026-12-05T23:47:25.657Z"
+      "score": 1410,
+      "detail": "Bhayshul Tuten • 5,563 vs next asset 4,153 • crown gap +1,410",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5633,9 +5633,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "5",
-      "score": 524,
-      "detail": "Caleb Williams • 8,682 vs next asset 8,158 • crown gap +524",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 525,
+      "detail": "Caleb Williams • 8,684 vs next asset 8,159 • crown gap +525",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5654,16 +5654,16 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "8",
-      "score": 537,
-      "detail": "Trey McBride • 7,814 vs next asset 7,277 • crown gap +537",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 539,
+      "detail": "Trey McBride • 7,816 vs next asset 7,277 • crown gap +539",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "crown-jewel",
       "roster_id": "9",
-      "score": 2399,
-      "detail": "Joe Burrow • 9,026 vs next asset 6,627 • crown gap +2,399",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 2400,
+      "detail": "Joe Burrow • 9,027 vs next asset 6,627 • crown gap +2,400",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5682,9 +5682,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "12",
-      "score": 1135,
-      "detail": "Isaiah Likely • 5,908 vs next asset 4,773 • crown gap +1,135",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 1141,
+      "detail": "Isaiah Likely • 5,914 vs next asset 4,773 • crown gap +1,141",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5724,9 +5724,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "18",
-      "score": 1802,
-      "detail": "Kenneth Walker III • 7,864 vs next asset 6,062 • crown gap +1,802",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 1805,
+      "detail": "Kenneth Walker III • 7,865 vs next asset 6,060 • crown gap +1,805",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5766,9 +5766,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "24",
-      "score": 79,
-      "detail": "Amon-Ra St. Brown • 8,474 vs next asset 8,395 • crown gap +79",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 80,
+      "detail": "Amon-Ra St. Brown • 8,475 vs next asset 8,395 • crown gap +80",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6529,9 +6529,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "5",
-      "score": 22580.091170149062,
-      "detail": "-22,580 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 22593.489809086193,
+      "detail": "-22,593 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6599,9 +6599,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "15",
-      "score": 27629.735113017377,
-      "detail": "-27,630 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 27657.810095894558,
+      "detail": "-27,658 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6613,9 +6613,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "17",
-      "score": 4635.05,
-      "detail": "-4,635 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 4663.05,
+      "detail": "-4,663 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6648,9 +6648,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "22",
-      "score": -5999.2129038428175,
-      "detail": "+5,999 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": -5996.495006993201,
+      "detail": "+5,996 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6795,16 +6795,16 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "11",
-      "score": -13209.051223401339,
-      "detail": "-13,209 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": -13203.014677378478,
+      "detail": "-13,203 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "12",
-      "score": -1381.1477107891114,
-      "detail": "-1,381 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": -1372.0227445909713,
+      "detail": "-1,372 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -6858,9 +6858,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "20",
-      "score": 13571.711676638732,
-      "detail": "+13,572 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 13593.061950751235,
+      "detail": "+13,593 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -6886,16 +6886,16 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "24",
-      "score": 29007.69218641754,
-      "detail": "+29,008 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 29025.323658146026,
+      "detail": "+29,025 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "25",
-      "score": -6992.673714079043,
-      "detail": "-6,993 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": -6891.2706362987055,
+      "detail": "-6,891 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -6907,9 +6907,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "27",
-      "score": 2633.6237992006427,
-      "detail": "+2,634 cumulative trade edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 2642.861210646018,
+      "detail": "+2,643 cumulative trade edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -7411,9 +7411,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "3",
-      "score": 30994,
-      "detail": "30,994 combined value across top 5 players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 30998,
+      "detail": "30,998 combined value across top 5 players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "powerhouse",
@@ -7446,9 +7446,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "8",
-      "score": 31568,
-      "detail": "31,568 combined value across top 5 players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 31570,
+      "detail": "31,570 combined value across top 5 players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "powerhouse",
@@ -7474,16 +7474,16 @@
     {
       "award_key": "powerhouse",
       "roster_id": "12",
-      "score": 23588,
-      "detail": "23,588 combined value across top 5 players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 23595,
+      "detail": "23,595 combined value across top 5 players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "powerhouse",
       "roster_id": "13",
-      "score": 31781,
-      "detail": "31,781 combined value across top 5 players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 31785,
+      "detail": "31,785 combined value across top 5 players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "powerhouse",
@@ -7502,9 +7502,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "16",
-      "score": 33877,
-      "detail": "33,877 combined value across top 5 players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 33883,
+      "detail": "33,883 combined value across top 5 players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "powerhouse",
@@ -7523,9 +7523,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "19",
-      "score": 27356,
-      "detail": "27,356 combined value across top 5 players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 27358,
+      "detail": "27,358 combined value across top 5 players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "powerhouse",
@@ -7565,9 +7565,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "25",
-      "score": 17715,
-      "detail": "17,715 combined value across top 5 players",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 17745,
+      "detail": "17,745 combined value across top 5 players",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "powerhouse",
@@ -7978,9 +7978,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "20",
-      "score": 45724,
-      "detail": "45,724 current player value",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 45727,
+      "detail": "45,727 current player value",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "roster-value",
@@ -8013,9 +8013,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "25",
-      "score": 38434,
-      "detail": "38,434 current player value",
-      "captured_at": "2026-12-05T23:47:25.657Z"
+      "score": 38444,
+      "detail": "38,444 current player value",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "roster-value",
@@ -8139,16 +8139,16 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "11",
-      "score": -1887.0073176287626,
-      "detail": "-1,887 average value edge per trade across 7 trades",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": -1886.1449539112111,
+      "detail": "-1,886 average value edge per trade across 7 trades",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "12",
-      "score": -86.32173192431947,
+      "score": -85.75142153693571,
       "detail": "-86 average value edge per trade across 16 trades",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -8202,9 +8202,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "20",
-      "score": 1357.1711676638731,
-      "detail": "+1,357 average value edge per trade across 10 trades",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 1359.3061950751235,
+      "detail": "+1,359 average value edge per trade across 10 trades",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -8223,16 +8223,16 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "24",
-      "score": 1261.2040081051105,
-      "detail": "+1,261 average value edge per trade across 23 trades",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 1261.970593832436,
+      "detail": "+1,262 average value edge per trade across 23 trades",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "25",
-      "score": -998.9533877255775,
-      "detail": "-999 average value edge per trade across 7 trades",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": -984.467233756958,
+      "detail": "-984 average value edge per trade across 7 trades",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -8244,9 +8244,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "27",
-      "score": 175.5749199467095,
+      "score": 176.19074737640122,
       "detail": "+176 average value edge per trade across 15 trades",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -8580,16 +8580,16 @@
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "11",
-      "score": 286790.94877659867,
-      "detail": "3 wins • -13,209 edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 286796.98532262153,
+      "detail": "3 wins • -13,203 edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "12",
-      "score": 698618.8522892109,
-      "detail": "7 wins • -1,381 edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 698627.977255409,
+      "detail": "7 wins • -1,372 edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",
@@ -8643,9 +8643,9 @@
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "20",
-      "score": 613571.7116766387,
-      "detail": "6 wins • +13,572 edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 613593.0619507512,
+      "detail": "6 wins • +13,593 edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",
@@ -8671,16 +8671,16 @@
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "24",
-      "score": 1429007.6921864175,
-      "detail": "14 wins • +29,008 edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 1429025.323658146,
+      "detail": "14 wins • +29,025 edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "25",
-      "score": 93007.32628592095,
-      "detail": "1 wins • -6,993 edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 93108.72936370129,
+      "detail": "1 wins • -6,891 edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",
@@ -8692,9 +8692,9 @@
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "27",
-      "score": 702633.6237992006,
-      "detail": "7 wins • +2,634 edge",
-      "captured_at": "2026-12-06T08:54:36.997Z"
+      "score": 702642.861210646,
+      "detail": "7 wins • +2,643 edge",
+      "captured_at": "2026-12-06T13:28:42.177Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",

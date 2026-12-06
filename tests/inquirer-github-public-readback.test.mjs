@@ -76,7 +76,7 @@ test('a valid but empty forward ledger does not fabricate an issue',async()=>{
   const read=(week=10,body=edition)=>async url=>{calls.push(url);return new Response(JSON.stringify(url.includes('broadcast_archive=1')?{reports:[{season:2026,week}]}:body))};
   const result=await verifyLiveInquirerSite({archiveRoot:f.dir,fetcher:read(),attempts:1});
   assert.equal(result.state,'site-visible');assert.equal(result.week,10);assert.equal(calls.length,2);
-  assert(calls.every(u=>u.startsWith('https://animated-dasik-3de74a.netlify.app/.netlify/functions/league-hub?')));
+  assert(calls.every(u=>u.startsWith('https://ffl-trade-finder.netlify.app/.netlify/functions/league-hub?')));
   await assert.rejects(()=>verifyLiveInquirerSite({archiveRoot:f.dir,fetcher:read(9),attempts:1}),/latest week differs/);
   await assert.rejects(()=>verifyLiveInquirerSite({archiveRoot:f.dir,fetcher:read(10,{...edition,league_overview:{headline:'Different'}}),attempts:1}),/exact verified edition/);
  }finally{await fs.rm(f.dir,{recursive:true,force:true})}

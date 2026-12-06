@@ -1,4 +1,4 @@
-name: Current-model CI contract inventory
+name: Current-model CI maintenance acceptance (read-only)
 on:
   push:
     branches: [fix/current-model-ci-contracts-20261205]
@@ -64,3 +64,29 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund --package-lock=false
           node --test tests/value-history-candidate-headless-contract.test.mjs tests/value-history-v107-scheduled-promotion.test.mjs tests/public-release-*.test.mjs tests/draft-observation-ledger.test.mjs tests/scheduled-consensus-retry.test.mjs tests/navigation-read-scope-v656.test.mjs
+  release-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assert production deployment and scheduled archive code remain identical
+        run: |
+          git diff --exit-code 9e5ab028a71728e0edcd9bdbaf2f738aed390000 HEAD -- netlify.toml netlify/functions valuation-idp-v25-perf.js value-history-v276.js league-hub-v451.js scripts/build-public-site.mjs scripts/build-v102-isolated-release.mjs scripts/build-v103-isolated-release.mjs scripts/value-history-headless-refresh.mjs scripts/archive-value-history.mjs scripts/archive-scheduled-award-records.mjs scripts/archive-league-all-time-highs.mjs scripts/draft-observation-ledger.mjs .github/workflows/value-history-headless-refresh.yml .github/workflows/league-all-time-highs-independent-capture.yml
+      - name: Install existing dependencies without package hooks
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Verify exact current and historical deploy gates and six-source badge provenance
+        run: |
+          node --test tests/netlify-third-account-preview-build.test.mjs tests/netlify-v101-one-time-release.test.mjs tests/netlify-v103-current-gate.test.mjs tests/audit-combined-weekly-badge-provenance.test.mjs
+          node scripts/audit-combined-weekly-badge-provenance.mjs
+      - name: Verify original functional tests independently of historical release file inventory
+        run: |
+          node --test tests/value-history-team-trade-linkage-v112.test.mjs tests/value-history-model-era-v90.test.mjs tests/trade-history-live-sleeper.test.mjs tests/value-history-ui-isolated-v108.test.mjs tests/canonical-live-values-refresh-isolated.test.mjs
+          node --test tests/trade-history-original-pick-projection-v114.test.mjs tests/draft-pick-order-5050.test.mjs tests/trade-history-hindsight-live-sync.test.mjs
+          node --test tests/market-period-canonical-parity-v116.test.mjs tests/market-intelligence-original-recovery.test.mjs tests/value-history-era-market-backend-isolated.test.mjs tests/assess-archive-continuity.test.mjs
+          node scripts/value-history-data-hub-v331-smoke.mjs

@@ -29,6 +29,11 @@ assert.ok(s.provenance.consensus_sources>=7);
 assert.ok(s.rows.length>=1000);
 assert.ok(s.picks.length>=96);
 assert.equal(s.teams.length,32);
+assert.ok(s.provenance.source_manifest.length>=7);
+const ids=new Set(s.rows.map(x=>String(x.id)));
+assert.equal(ids.size,s.rows.length);
+assert.ok(ids.has('12978'),'Preserve the audited ranked-player coverage');
+assert.ok(s.rows.every(x=>Number.isFinite(Number(x.value))&&Number.isFinite(Number(x.overall))));
 assertAwardsMatchCanonicalRefresh(o,s);
 // Only in-memory fixture for testing the existing scheduled validators.
 const approval={VALUE_HISTORY_SCHEDULED_MODEL:V103_MODEL,VALUE_HISTORY_V103_APPROVED:'1',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'schedule'};

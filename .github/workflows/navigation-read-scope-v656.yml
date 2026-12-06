@@ -7,6 +7,7 @@ on:
       - 'tests/navigation-read-scope-v656.test.mjs'
       - 'tests/final-navigation-v659.test.mjs'
       - 'scripts/navigation-*-v656.mjs'
+      - 'scripts/current-model-ci-*.mjs'
       - '.github/workflows/navigation-read-scope-v656.yml'
 permissions:
   contents: read
@@ -38,4 +39,4 @@ jobs:
         run: |
           node --check scripts/navigation-site-profile-v656.mjs
           node --check scripts/navigation-live-runner-v656.mjs
-          node scripts/navigation-live-runner-v656.mjs
+          node scripts/current-model-ci-capture.mjs navigation

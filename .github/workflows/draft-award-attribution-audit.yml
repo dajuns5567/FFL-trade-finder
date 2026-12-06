@@ -1,0 +1,33 @@
+name: Draft Awards selecting-roster audit (read-only)
+on:
+  push:
+    branches: [fix/draft-award-attribution-20261205]
+  pull_request:
+    paths:
+      - 'netlify/functions/lib/draft-award-attribution.mjs'
+      - 'tests/draft-award-attribution.test.mjs'
+      - '.github/workflows/draft-award-attribution-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate exact scope and all audited selections
+        run: |
+          set -euo pipefail
+          base=ed261127b27dc13b947e3eae0dc7b130bd36f750
+          git fetch origin "$base"
+          git diff --name-only "$base" HEAD
+          test "$(git diff --name-only "$base" HEAD | sort)" = "$(printf '%s\n' .github/workflows/draft-award-attribution-audit.yml netlify/functions/league-hub.mjs netlify/functions/lib/draft-award-attribution.mjs tests/draft-award-attribution.test.mjs | sort)"
+          node --check netlify/functions/league-hub.mjs
+          node --test tests/draft-award-attribution.test.mjs tests/trade-history-draft-lineage.test.mjs
+          echo 'DRAFT_AWARD_ATTRIBUTION_SOURCE_AUDIT_PASS'

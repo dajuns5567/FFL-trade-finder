@@ -1,0 +1,28 @@
+name: Current-model CI contract inventory
+on:
+  push:
+    branches: [fix/current-model-ci-contracts-20261205]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inventory historical and current CI entry points
+        run: |
+          for f in .github/workflows/*.yml .github/workflows/*.yaml; do
+            test -f "$f" || continue
+            echo "=== $f ==="
+            sed -n '1,32p' "$f"
+          done
+          echo '=== MODEL CONTRACT REFERENCES ==='
+          git grep -nE 'V101|V102|approved live valuation model contract|VALUE_HISTORY_CANDIDATE_MODEL|VALUE_HISTORY_SCHEDULED_MODEL|exact six approved files|exact six-file|Unexpected history recorder file inventory|Unreviewed historical pick release file inventory' -- .github/workflows
+      - name: Inventory reusable collectors and assertions
+        run: |
+          git grep -nE 'VALUE_HISTORY_CANDIDATE_MODEL|acceptedValuationModel|V101_APPROVED_MODEL_BLOB|VALUE_HISTORY_V103_APPROVED' -- scripts tests
+          echo '=== SOURCE-BOUND TEST FILES ==='
+          git grep -lE 'frozen baseline|reviewed PR|approved files|exact.*file inventory|pinned.*source' -- tests

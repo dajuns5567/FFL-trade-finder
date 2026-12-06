@@ -110,9 +110,10 @@ jobs:
             ['1245775460558708736','12641',9]
           ].sort());
           assert.equal(unresolved.length,0,'all completed draft pick transfers must resolve');
-          const uncertain=allTrades.flatMap(t=>(t.draft_picks||[]).map(p=>({id:t.transaction_id,result:resolveHistoricalTradePick(t,p,maps)}))).filter(x=>x.result?.settlement_status==='post_draft_transfer_unverified');
+          const uncertain=allTrades.flatMap(t=>(t.draft_picks||[]).map(p=>({id:t.transaction_id,result:resolveHistoricalTradePick(t,p,maps)}))).filter(x=>x.result?.settlement_status==='post_draft_no_player_transfer');
           assert.deepEqual(uncertain.map(x=>[x.id,x.result.player_id]),[['1384371029907890176','13504']]);
-          console.log('POST_DRAFT_SETTLEMENT_ACCEPTANCE '+JSON.stringify({unverified:uncertain.length,identities:uncertain}));
+          for(const row of uncertain){const t=allTrades.find(t=>t.transaction_id===row.id);assert.ok(t);assert.equal(Object.hasOwn(t.adds||{},row.result.player_id),false,'actual transaction has no drafted-player addition');assert.equal(Object.hasOwn(t.drops||{},row.result.player_id),false,'actual transaction has no drafted-player removal');}
+          console.log('POST_DRAFT_SETTLEMENT_ACCEPTANCE '+JSON.stringify({verifiedNoPlayerTransfer:uncertain.length,identities:uncertain}));
           JS
       - name: Cross-check historical player ownership without relying on draft slot map
         run: |

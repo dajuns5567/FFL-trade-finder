@@ -44,7 +44,7 @@ export function resolveCompletedDraftResults({draft,draftId,picks,tradedPicks}){
      if(!player||!roundPick||numberCounts.get(pickNo)!==1)continue;
      const actualOwner=validSlot(p?.roster_id,teams),expected=finalOwners.get(key)??original;
      if(actualOwner!==expected)continue;
-     const mapped={player_id:player,draft_slot:roundPick,pick_no:pickNo,draft_id:id(draftId),source:'Sleeper completed draft selection + original slot + final traded-pick ownership'};
+     const mapped={player_id:player,draft_slot:roundPick,pick_no:pickNo,draft_id:id(draftId),drafted_by_roster_id:String(actualOwner),source:'Sleeper completed draft selection + original slot + final traded-pick ownership'};
      if(out.has(key))ambiguous.add(key);
      else out.set(key,mapped);
    }
@@ -93,7 +93,7 @@ export function reconstructAuditedDraft(season,evidence){
    const column=candidates[0];used.add(column);
    for(let round=1;round<=rounds;round++){
      const p=actual.get(column+'|'+round);
-     out.set(tradePickKey(y,round,original),{player_id:id(p.player_id),draft_slot:column,pick_no:p.pick_no,draft_id:id(evidence.draft_id),source:'Sleeper completed draft + independent postdraft ownership reconstruction; verified audit '+evidence.source_run});
+     out.set(tradePickKey(y,round,original),{player_id:id(p.player_id),draft_slot:column,pick_no:p.pick_no,draft_id:id(evidence.draft_id),drafted_by_roster_id:String(p.owner),source:'Sleeper completed draft + independent postdraft ownership reconstruction; verified audit '+evidence.source_run});
    }
  }
  if(used.size!==teams||out.size!==teams*rounds)fail();

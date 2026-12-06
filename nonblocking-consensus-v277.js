@@ -27,9 +27,12 @@ async function refreshConsensusBackground277(run){
   try{
     consensusCount=await refreshConsensus(true);
     if(run!==consensusRun277)return;
+    // buildTeams invalidates the master-ranking and asset caches. Finalize
+    // the team state before the canonical rebuild, not immediately after it.
+    buildTeams();
     if(!refreshDerivedValuation277('consensus refresh'))
       throw new Error('Canonical Player Values not ready after consensus refresh');
-    buildTeams();renderAll();
+    renderAll();
     // Hindsight and historical comparison already use the current evaluator.
     // Notify their visible views after the consensus-derived caches rebuild;
     // never rewrite immutable trade-time snapshots.

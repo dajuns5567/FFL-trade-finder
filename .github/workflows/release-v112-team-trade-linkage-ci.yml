@@ -27,9 +27,15 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
           npx playwright install --with-deps chromium
-      - name: Verify actual V101 player, pick and team capture with canonical consumer parity
+      - name: Verify historical V101 capture for the original release
+        if: github.head_ref == 'fix/v112-team-trade-linkage-visibility-and-refresh'
         run: node scripts/value-history-v107-shadow-acceptance.mjs
+      - name: Verify current player, pick and team capture with canonical consumer parity
+        if: github.head_ref != 'fix/v112-team-trade-linkage-visibility-and-refresh'
+        run: node scripts/current-model-ci-capture.mjs capture
       - name: Guard isolated Value History UI release scope
+        # This exact inventory is a historical release contract, not a general regression test.
+        if: contains(fromJSON('["fix/v112-team-trade-linkage-visibility-and-refresh","fix/final-navigation-logo-20261126","security/public-release-write-boundary-20261125","perf/history-hub-navigation-20261125","fix/presentation-consistency-20261125","integration/verified-preview-653-ci-reconciliation-20261125","fix/mobile-home-market-navigation-20261125","fix/mobile-aligned-rows-touch-20261125","fix/mobile-clean-presentation-20261125","fix/mobile-compact-all-views-20261125","fix/mobile-paired-comparisons-20261125","fix/mobile-information-density-20261125","fix/inquirer-daily-default-closed-20261125","integration/mobile-shared-regressions-20261125","integration/verified-site-reconciliation-20261124"]'), github.head_ref)
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |

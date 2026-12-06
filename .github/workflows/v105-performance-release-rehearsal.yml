@@ -30,6 +30,9 @@ jobs:
           preview=3329fa63387e8d78eaeb2fd10d13e471fab6e0fc
           title='Release FFL isolated V105 performance once 2026-12-06'
           test "$(git rev-parse origin/main)" = "$base"
+          # The payload is intentionally derived before the final config-only
+          # authorization commit; the SHA is printed even before arming.
+          # Test the original immutable audit refs, not the PR merge's name.
           git fetch origin "$pin" "$preview"
           git config user.name 'Read-only release rehearsal'
           git config user.email 'rehearsal@example.invalid'

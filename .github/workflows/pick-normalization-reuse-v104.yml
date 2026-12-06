@@ -21,7 +21,11 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin 8b5840321c12b3713a86c1d48ecce90b385cddef
-          diff -u <(printf '%s\n' .github/workflows/pick-normalization-reuse-v104.yml trade-value-normalization-v139.js tests/pick-normalization-reuse-v104.test.mjs | sort) <(git diff --name-only 8b5840321c12b3713a86c1d48ecce90b385cddef HEAD | sort)
+          if grep -q 'command = "node scripts/build-pick-normalization-reuse-preview-677.mjs"' netlify.toml; then
+            node scripts/audit-pick-normalization-reuse-preview-677-scope.mjs
+          else
+            diff -u <(printf '%s\n' .github/workflows/pick-normalization-reuse-v104.yml trade-value-normalization-v139.js tests/pick-normalization-reuse-v104.test.mjs | sort) <(git diff --name-only 8b5840321c12b3713a86c1d48ecce90b385cddef HEAD | sort)
+          fi
           test "$(git hash-object ui-player-values-v139.js)" = 9b3dbf6078ecf21f475e396473647997d5099165
           test "$(git hash-object nonblocking-consensus-v277.js)" = 1bb2abe15584c17ad1866758675d0e4cd0cf70dd
           test "$(git hash-object draft-pick-rankings-v527.js)" = 5de742bd7888808431e195747a9c71d82019b083

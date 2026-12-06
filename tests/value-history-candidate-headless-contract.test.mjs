@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 const scheduled=readFileSync(new URL('../scripts/value-history-headless-refresh.mjs',import.meta.url),'utf8');
 const workflow=readFileSync(new URL('../.github/workflows/value-history-headless-refresh.yml',import.meta.url),'utf8');
 const candidateWorkflow=readFileSync(new URL('../.github/workflows/value-history-candidate-headless-acceptance.yml',import.meta.url),'utf8');
+const currentCi=readFileSync(new URL('../scripts/current-model-ci-capture.mjs',import.meta.url),'utf8');
+const currentEnv=readFileSync(new URL('../scripts/current-model-ci-env.mjs',import.meta.url),'utf8');
 const due=readFileSync(new URL('../scripts/value-history-scheduled-due.mjs',import.meta.url),'utf8');
 
 test('scheduled collector captures exactly the current verified dynasty valuation model',()=>{
@@ -17,7 +19,8 @@ test('scheduled collector captures exactly the current verified dynasty valuatio
 });
 
 test('candidate CI exercises the real local browser and never writes durable archives',()=>{
-  assert.match(candidateWorkflow,/value-history-headless-refresh\.mjs/);
+  assert.match(candidateWorkflow,/run: node scripts\/current-model-ci-capture\.mjs capture/);
+  assert.match(currentCi,/scripts\/value-history-headless-refresh\.mjs/);
   assert.match(candidateWorkflow,/VALUE_HISTORY_SNAPSHOT_FILE: \.tmp\/value-history-candidate-only\.json/);
   assert.match(candidateWorkflow,/consensus_sources/);
   assert.match(candidateWorkflow,/canonical_parity/);
@@ -37,7 +40,7 @@ test('production schedule uses durable GitHub history and runs the archive only 
   assert.match(due,/source\|\|''\)==='scheduled'/);
 });
 
-test('V106 headless candidate uses actual verified V101 prices and never forges V96 history',()=>{
+test('Current headless candidate uses exact V103 prices while preserving legacy model guards',()=>{
  const v101='idp-v101-verified-role-growth-v100-source-free-lineage';
  const v96='idp-v96-single-source-continuous-v95-evidence';
  assert.match(scheduled,/const V96_MODEL='idp-v96-single-source-continuous-v95-evidence'/);
@@ -48,9 +51,13 @@ test('V106 headless candidate uses actual verified V101 prices and never forges 
  assert.match(scheduled,/return model===V96_MODEL\?V96_MODEL:null/);
  assert.match(scheduled,/return model===candidateModel\?candidateModel:null/);
  assert.match(scheduled,/candidate_read_only:candidateModel\?true:undefined/);
- assert.match(candidateWorkflow,/VALUE_HISTORY_CANDIDATE_MODEL: 'idp-v101-verified-role-growth-v100-source-free-lineage'/);
- assert.match(candidateWorkflow,/VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'/);
- assert.match(candidateWorkflow,/assert\.equal\(s\.valuation_model,'idp-v101-verified-role-growth-v100-source-free-lineage'\)/);
+ assert.match(currentEnv,/VALUE_HISTORY_CANDIDATE_MODEL:V103_MODEL/);
+ assert.match(currentEnv,/VALUE_HISTORY_READ_ONLY_CANDIDATE:'1'/);
+ assert.match(currentEnv,/VALUE_HISTORY_V103_APPROVED:'0'/);
+ assert.match(currentEnv,/assert\.equal\(blob,V103_BLOB/);
+ assert.match(currentCi,/assert\.equal\(s\.valuation_model,V103_MODEL\)/);
+ assert.match(currentCi,/assert\.throws\(\(\)=>assertV103Archive\(s,approval\)/);
+ assert.match(candidateWorkflow,/assert\.equal\(s\.valuation_model,'idp-v103-production-smoothing-v102-historical-lineage'\)/);
  assert.match(candidateWorkflow,/assert\.equal\(s\.provenance\?\.candidate_read_only,true\)/);
  assert.doesNotMatch(candidateWorkflow,/sed -i/,'never counterfeit V101 as V96');
  assert.doesNotMatch(candidateWorkflow,/secrets\./);

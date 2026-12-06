@@ -38,6 +38,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/checkout@v4
+        if: github.head_ref == 'release/v105-performance-20261206'
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: isolated-v105
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recreate exact V105 accepted runtime
+        if: github.head_ref == 'release/v105-performance-20261206'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/audit-v105-release-scope.mjs
+          files=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js)
+          for f in "${files[@]}"; do
+            mkdir -p "isolated-v105/$(dirname "$f")"
+            cp "$f" "isolated-v105/$f"
+          done
+          cd isolated-v105
+          git add -- "${files[@]}"
+          diff -u <(printf '%s\n' "${files[@]}" | sort) <(git diff --cached --name-only | sort)
       - name: Install existing collector dependencies
         run: |
           npm install --ignore-scripts --no-audit --no-fund --package-lock=false
@@ -48,4 +69,8 @@ jobs:
           node --test tests/finder-scoped-performance-parity.test.mjs
           node --check scripts/finder-live-browser-audit.mjs
           node --check scripts/finder-live-browser-runner.mjs
-          node scripts/finder-live-browser-runner.mjs
+          if [ "$GITHUB_HEAD_REF" = release/v105-performance-20261206 ]; then
+            node scripts/run-v105-finder-contract-audit.mjs isolated-v105
+          else
+            node scripts/finder-live-browser-runner.mjs
+          fi

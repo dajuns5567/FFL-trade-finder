@@ -1,0 +1,62 @@
+name: V104 team stage render reuse audit (read-only)
+on:
+  push:
+    branches: [perf/team-stage-render-reuse-v104-20261206]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact Preview 676 runtime plus scoped team-stage reuse
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin 8b5840321c12b3713a86c1d48ecce90b385cddef
+          if grep -q 'command = "node scripts/build-team-stage-render-reuse-preview-678.mjs"' netlify.toml; then
+            node scripts/audit-team-stage-render-reuse-preview-678-scope.mjs
+          else
+            diff -u <(printf '%s\n' .github/workflows/team-stage-render-reuse-v104.yml ui-v18.js tests/team-stage-render-reuse-v104.test.mjs | sort) <(git diff --name-only 8b5840321c12b3713a86c1d48ecce90b385cddef HEAD | sort)
+          fi
+          test "$(git hash-object ui-player-values-v139.js)" = 9b3dbf6078ecf21f475e396473647997d5099165
+          test "$(git hash-object nonblocking-consensus-v277.js)" = 1bb2abe15584c17ad1866758675d0e4cd0cf70dd
+          test "$(git hash-object draft-pick-rankings-v527.js)" = 5de742bd7888808431e195747a9c71d82019b083
+          test "$(git hash-object trade-value-normalization-v139.js)" = b294f4330106a5c9cdc4cb9d1cf002b90135f250
+          test "$(git hash-object modeled-player-values-v319.js)" = e208dbc6847eae1ea94b4f7419899aa290e7ed69
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          node --check ui-v18.js
+          node --test tests/team-stage-render-reuse-v104.test.mjs tests/pick-revision-reuse-v104.test.mjs tests/consensus-render-reuse-v104.test.mjs tests/player-values-visible-render-v104.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs tests/trade-history-draft-lineage.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: isolated-v104
+          persist-credentials: false
+      - name: Build exact V104 with Preview 676 and the one new rendering optimization
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js)
+          for f in "${files[@]}"; do
+            mkdir -p "isolated-v104/$(dirname "$f")"
+            cp "$f" "isolated-v104/$f"
+          done
+          cd isolated-v104
+          git add -- "${files[@]}"
+          diff -u <(printf '%s\n' "${files[@]}" | sort) <(git diff --cached --name-only | sort)
+          node scripts/build-public-site.mjs
+          cmp ui-v18.js .public-site/ui-v18.js
+          echo 'TEAM_STAGE_RENDER_REUSE_ISOLATED_BUILD_PASS'
+      - name: Full original browser regression
+        shell: bash
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/rehearse-full-original-app-browser.mjs isolated-v104 --draft-lineage

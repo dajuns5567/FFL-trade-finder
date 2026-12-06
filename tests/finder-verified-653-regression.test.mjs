@@ -180,6 +180,21 @@ const pinned=[
 const git=(...args)=>execFileSync('git',args,{maxBuffer:16*1024*1024});
 test('verified Finder checkpoint remains available and exact',()=>{
  assert.equal(git('ls-remote','origin','refs/heads/'+archive).toString().trim().split(/\s+/)[0],frozen,'Owner-tested Finder archive moved or disappeared');
+ if(process.env.GITHUB_HEAD_REF==='release/v105-performance-20261206'){
+  // The immutable owner-tested baseline remains intact. Only the exact
+  // reviewed successor may introduce these three dependency changes.
+  execFileSync(process.execPath,['scripts/audit-v105-release-scope.mjs'],{stdio:'inherit'});
+  const successor={
+    'draft-pick-rankings-v527.js':'5de742bd7888808431e195747a9c71d82019b083',
+    'nonblocking-consensus-v277.js':'1bb2abe15584c17ad1866758675d0e4cd0cf70dd',
+    'ui-player-values-v139.js':'9b3dbf6078ecf21f475e396473647997d5099165'
+  };
+  for(const path of pinned){
+   if(successor[path])assert.equal(git('hash-object',path).toString().trim(),successor[path],path);
+   else assert.deepEqual(readFileSync(new URL('../'+path,import.meta.url)),git('show',frozen+':'+path),'Verified Finder dependency changed: '+path);
+  }
+  return;
+ }
  for(const path of pinned){
   assert.deepEqual(readFileSync(new URL('../'+path,import.meta.url)),git('show',frozen+':'+path),'Verified Finder dependency changed: '+path+'; review a separate successor and repeat the acceptance audit before changing this baseline');
  }

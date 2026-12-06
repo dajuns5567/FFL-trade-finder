@@ -9,6 +9,7 @@ const norm=window.tradeValueNormalizationV139||window.tradeValueNormalizationV13
 if(typeof prior90!=='function'||typeof prior92!=='function'||!norm||typeof norm.pickContext!=='function')return;
 const oldPickContext=norm.pickContext.bind(norm);
 let current=null,lastChecked=0,pending=null;
+let currentRevision=revision(null);
 let valueOrderCache=null,valueOrderRevision='';
 function pickOrderKey(x){return String(Number(x?.season))+'|'+String(Number(x?.round))}
 // Source curve from draft-pick-context-v92.js (NOT a new valuation model).
@@ -37,7 +38,8 @@ function orderedPickValue(x){
   // projected slots. Preserve the exact 32 values in each year/round
   // cohort; do not synthesize prices or recalculate historical trades.
   const st=siteState(),assets=(st.allAssets||[]).filter(a=>a?.type==='pick');
-  const fingerprint=revision(current)+'|'+String(current?.completed_week)+'|'+assets.length;
+  // The validated feed is replaced atomically, never edited by this reader.
+  const fingerprint=currentRevision+'|'+String(current?.completed_week)+'|'+assets.length;
   if(!valueOrderCache||valueOrderRevision!==fingerprint){
     valueOrderCache=new Map();valueOrderRevision=fingerprint;
     const groups=new Map();
@@ -76,7 +78,7 @@ function leagueId(){return String(siteState().league?.league_id||'13168676863947
 function leagueSeason(){return Number(siteState().league?.season)||2026}
 function originalRoster(x){return Number(x?.original_owner)||Number(String(x?.id||'').match(/^pick-\d+-\d+-(\d+)$/)?.[1])||0}
 function loadCached(){
-  try{const v=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(valid(v)&&String(v.league_id)===leagueId()&&Number(v.season)===leagueSeason())current=v}catch(_){}
+  try{const v=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(valid(v)&&String(v.league_id)===leagueId()&&Number(v.season)===leagueSeason()){current=v;currentRevision=revision(v)}}catch(_){}
 }
 function valid(data){
   if(data?.status!=='current'||!Array.isArray(data.teams)||data.teams.length!==32)return false;
@@ -167,11 +169,12 @@ async function refresh(force=false){
         updateStatus('importer fallback retained as standby; keeping verified live week');
         return current;
       }
+      const nextRevision=revision(data);
       const changed=!current||current.league_id!==data.league_id||
         Number(current.season)!==Number(data.season)||
         Number(current.completed_week)!==Number(data.completed_week)||
-        revision(current)!==revision(data);
-      current=data;try{localStorage.setItem(CACHE_KEY,JSON.stringify(data))}catch(_){}
+        currentRevision!==nextRevision;
+      current=data;currentRevision=nextRevision;try{localStorage.setItem(CACHE_KEY,JSON.stringify(data))}catch(_){}
       updateStatus();
       if(changed&&typeof window.renderAll==='function')window.renderAll();
     }catch(e){updateStatus(String(e?.message||e));console.warn('Draft pick order: retaining last verified 50/50 standings',e)}

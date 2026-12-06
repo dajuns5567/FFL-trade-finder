@@ -8,6 +8,8 @@ on:
       - 'tests/public-release-*.test.mjs'
       - 'scripts/build-public-site.mjs'
       - 'scripts/archive-scheduled-award-records.mjs'
+      - 'scripts/current-model-ci-*.mjs'
+      - 'scripts/navigation-live-runner-v656.mjs'
       - 'netlify.toml'
       - '.github/workflows/public-release-write-boundary.yml'
 permissions:
@@ -48,4 +50,4 @@ jobs:
       - name: Exercise accepted application with only the restricted asset directory
         env:
           PUBLIC_SITE_STATIC_ROOT: .public-site
-        run: node scripts/navigation-live-runner-v656.mjs
+        run: node scripts/current-model-ci-capture.mjs navigation

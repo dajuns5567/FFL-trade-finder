@@ -1,8 +1,9 @@
-name: V107 actual V101 scheduled shadow capture (read-only)
+name: Scheduled valuation model shadow capture (read-only)
 on:
   pull_request:
     paths:
       - 'scripts/value-history-headless-refresh.mjs'
+      - 'scripts/current-model-ci-*.mjs'
       - 'scripts/value-history-v107-shadow-acceptance.mjs'
       - 'scripts/archive-value-history.mjs'
       - '.github/workflows/value-history-v107-shadow-acceptance.yml'
@@ -10,7 +11,7 @@ on:
 permissions:
   contents: read
 jobs:
-  real-v101-shadow:
+  current-model-shadow:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -30,9 +31,7 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
           npx playwright install --with-deps chromium
-      - name: Simulate separately approved V101 scheduled collection without a write
-        run: node scripts/value-history-v107-shadow-acceptance.mjs
-      - name: Require real canonical All-Time Highs browser observation
-        run: node scripts/verify-scheduled-all-time-highs.mjs
+      - name: Verify current model and canonical Awards with candidate write rejection
+        run: node scripts/current-model-ci-capture.mjs capture
       # Do not supply a GITHUB_TOKEN, do not run any archive writer,
       # do not deploy Netlify, and do not save snapshots as artifacts.

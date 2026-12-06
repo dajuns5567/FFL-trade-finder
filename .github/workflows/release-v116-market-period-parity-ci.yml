@@ -31,6 +31,8 @@ jobs:
           node --check value-history-v276.js
           node --test tests/market-period-canonical-parity-v116.test.mjs tests/market-intelligence-original-recovery.test.mjs tests/value-history-model-era-v90.test.mjs tests/value-history-era-market-backend-isolated.test.mjs tests/canonical-live-values-refresh-isolated.test.mjs
       - name: Enforce single-market-subsystem scope
+        # This exact inventory is a historical release contract, not a general regression test.
+        if: contains(fromJSON('["fix/v116-unified-market-windows-source","fix/final-navigation-logo-20261126","security/public-release-write-boundary-20261125","perf/history-hub-navigation-20261125","fix/presentation-consistency-20261125","integration/verified-preview-653-ci-reconciliation-20261125","fix/mobile-home-market-navigation-20261125","fix/mobile-aligned-rows-touch-20261125","fix/mobile-clean-presentation-20261125","fix/mobile-compact-all-views-20261125","fix/mobile-paired-comparisons-20261125","fix/mobile-information-density-20261125","fix/inquirer-daily-default-closed-20261125","integration/mobile-shared-regressions-20261125","integration/verified-site-reconciliation-20261124"]'), github.head_ref)
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |

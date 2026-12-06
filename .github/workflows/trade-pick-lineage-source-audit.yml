@@ -60,6 +60,34 @@ jobs:
               }
             }
           }
+          // Independently replay raw historical pick transactions to the
+          // completion of each draft. A later trade does not retroactively
+          // change the team that actually made a selection.
+          for(const d of selected.filter(x=>['2025','2026'].includes(x.draft.season))){
+            const y=d.draft.season,end=Number(d.draft.last_picked),owners=new Map(),late=[];
+            assert.ok(end>0,'actual draft completion timestamp required');
+            let count=0;
+            for(const t of [...allTrades].sort((a,b)=>Number(a.status_updated||a.created)-Number(b.status_updated||b.created))){
+              for(const p of t.draft_picks||[]){
+                if(String(p.season)!==y)continue;
+                const key=tradePickKey(y,p.round,p.roster_id);
+                if(Number(t.status_updated||t.created)>end){
+                  late.push({id:t.transaction_id,key,created:t.created,completed:t.status_updated,owner:p.owner_id,previous:p.previous_owner_id});
+                  continue;
+                }
+                const prev=owners.get(key)??p.roster_id;
+                assert.equal(Number(p.previous_owner_id),Number(prev),'broken raw pick transfer chain '+key);
+                owners.set(key,p.owner_id);count++;
+              }
+            }
+            const final=new Map(d.tradedPicks.map(p=>[tradePickKey(y,p.round,p.roster_id),p.owner_id]));
+            for(let roster=1;roster<=32;roster++)for(let round=1;round<=3;round++){
+              const k=tradePickKey(y,round,roster);
+              assert.equal(Number(owners.get(k)??roster),Number(final.get(k)??roster),'raw trade history disagrees with draft-final ownership '+k);
+            }
+            console.log('TRANSACTION_CHAIN_ACCEPTANCE '+JSON.stringify({season:y,completedBeforeDraftEnd:count,verifiedKeys:96,late}));
+            assert.deepEqual(late.map(x=>x.id),y==='2026'?['1384371029907890176']:[]);
+          }
           let checked=0,unchanged=0;
           const changes=[],unresolved=[];
           for(const t of allTrades)for(const p of t.draft_picks||[]){

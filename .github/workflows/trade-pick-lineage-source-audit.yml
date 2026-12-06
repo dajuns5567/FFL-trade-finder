@@ -19,6 +19,8 @@ jobs:
         run: |
           node --check netlify/functions/value-history.mjs
           node --test tests/trade-history-draft-lineage.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs
+          node --check value-history-v276.js
+          node scripts/value-history-data-hub-v331-smoke.mjs
       - name: Read original Sleeper transactions, draft selections and traded pick lineage
         run: |
           node --input-type=module <<'JS'

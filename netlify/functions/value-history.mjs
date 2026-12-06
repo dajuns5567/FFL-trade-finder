@@ -1287,13 +1287,13 @@ async function exactDraftResultMap(league){
     ]);
     const mapped=resolveCompletedDraftResults({draft,draftId,picks,tradedPicks});
     for(const [key,result] of mapped){
-      if(out.has(key)&&(out.get(key)?.player_id!==result.player_id||out.get(key)?.draft_id!==result.draft_id||out.get(key)?.pick_no!==result.pick_no)){ambiguous.add(key);out.delete(key)}
+      if(out.has(key)&&(out.get(key)?.player_id!==result.player_id||out.get(key)?.draft_id!==result.draft_id||out.get(key)?.pick_no!==result.pick_no||out.get(key)?.drafted_by_roster_id!==result.drafted_by_roster_id)){ambiguous.add(key);out.delete(key)}
       else if(!ambiguous.has(key))out.set(key,result);
     }
   }
   return out;
 }
-function normalizeCompletedTrade(tx,week,season,teamNames,draftResults){
+function normalizeCompletedTrade(tx,week,season,teamNames,draftResults,draftSeasonTeamNames={}){
   if(tx?.type!=='trade'||tx?.status!=='complete')return null;
   const rosterIds=[...new Set((tx.roster_ids||[]).map(String).filter(Boolean))],adds=tx.adds&&typeof tx.adds==='object'?tx.adds:{},picks=Array.isArray(tx.draft_picks)?tx.draft_picks:[];
   const createdMs=Number(tx.status_updated||tx.created),created=Number.isFinite(createdMs)?new Date(createdMs).toISOString():null;
@@ -1303,7 +1303,8 @@ function normalizeCompletedTrade(tx,week,season,teamNames,draftResults){
     player_ids:Object.entries(adds).filter(([,rid])=>String(rid)===rosterId).map(([id])=>String(id)),
     picks:picks.filter(p=>String(p?.owner_id||'')===rosterId).map(p=>{
       const pickSeason=String(p?.season||''),round=Number(p?.round)||null,original=p?.roster_id==null?null:String(p.roster_id),mapped=resolveHistoricalTradePick(tx,p,draftResults);
-      return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null};
+      const selectingRoster=mapped?.drafted_by_roster_id||null,selectionNames=draftSeasonTeamNames[pickSeason]||(String(season)===pickSeason?teamNames:{});
+      return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null,received_by_roster_id:rosterId,drafted_by_roster_id:selectingRoster,drafted_by_team_name:selectingRoster?selectionNames?.[selectingRoster]||null:null};
     })
   }));
   return{id:String(tx.transaction_id||''),created,season:Number(season)||null,week:Number(week)||null,roster_ids:rosterIds,team_names:teamNames||{},sides};
@@ -1356,16 +1357,17 @@ async function importedCompletedTrades({forceLive=false}={}){
   for(const bundle of seasonBundles){
     const draftResults=await exactDraftResultMap(bundle.league);
     for(const [key,mapped] of draftResults){
-      if(combinedDraftResults.has(key)&&(combinedDraftResults.get(key)?.player_id!==mapped?.player_id||combinedDraftResults.get(key)?.draft_id!==mapped?.draft_id||combinedDraftResults.get(key)?.pick_no!==mapped?.pick_no)){ambiguous.add(key);combinedDraftResults.delete(key)}
+      if(combinedDraftResults.has(key)&&(combinedDraftResults.get(key)?.player_id!==mapped?.player_id||combinedDraftResults.get(key)?.draft_id!==mapped?.draft_id||combinedDraftResults.get(key)?.pick_no!==mapped?.pick_no||combinedDraftResults.get(key)?.drafted_by_roster_id!==mapped?.drafted_by_roster_id)){ambiguous.add(key);combinedDraftResults.delete(key)}
       else if(!ambiguous.has(key))combinedDraftResults.set(key,mapped);
     }
   }
   for(const key of ambiguous)combinedDraftResults.delete(key);
+  const draftSeasonTeamNames=Object.fromEntries(seasonBundles.map(b=>[String(b.season),b.teamNames]));
   const trades=[],seen=new Set();
   for(const bundle of seasonBundles)for(const [week,rows] of Object.entries(bundle.transactions||{}))
     for(const tx of Array.isArray(rows)?rows:[]){
       const t=normalizeCompletedTrade(tx,week,bundle.season,tx.__live_trade?
-        {...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults);
+        {...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults,draftSeasonTeamNames);
       if(!t)continue;
       const id=Number(bundle.season)+'|'+String(t.id||t.created+'|'+t.roster_ids.join(','));
       if(seen.has(id))continue;

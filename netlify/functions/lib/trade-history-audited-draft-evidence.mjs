@@ -4,6 +4,7 @@
 export const auditedDraftEvidence = {
   "2025": {
     "draft_id": "1180251688940855297",
+    "draft_completed_at": 1751416487303,
     "teams": 32,
     "rounds": 3,
     "source_run": 47593302038,
@@ -3464,6 +3465,7 @@ export const auditedDraftEvidence = {
   },
   "2026": {
     "draft_id": "1316867686407356416",
+    "draft_completed_at": 1784423622788,
     "teams": 32,
     "rounds": 3,
     "source_run": 47593302038,

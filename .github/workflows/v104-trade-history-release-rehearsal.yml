@@ -42,6 +42,29 @@ jobs:
           export SITE_ID=a516be3b-6c65-4f54-a9fb-23c5361bf3d2 CONTEXT=production BRANCH=main NETLIFY=true
           export COMMIT_REF="$(git rev-parse HEAD)"
           tree=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)
+          echo "V104_AUTHORIZATION_PAYLOAD_TREE $tree"
+          # Once the config is armed, exercise the actual Netlify ignore
+          # expression, not only the inner builder's authorization.
+          if grep -q 'let v104=false' netlify.toml; then
+            node scripts/audit-v104-release-scope.mjs
+            node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          import assert from 'node:assert/strict';
+          const command=JSON.parse(readFileSync('netlify.toml','utf8').match(/^\s*ignore = (".*")$/m)[1]);
+          for(const [name,overrides,expected] of [
+            ['approved merge',{},1],['wrong site',{SITE_ID:'other'},0],
+            ['wrong context',{CONTEXT:'branch-deploy'},0],
+            ['wrong branch',{BRANCH:'other'},0],['wrong ref',{COMMIT_REF:'0'.repeat(40)},0],
+            ['wrong review',{CONTEXT:'deploy-preview',REVIEW_ID:'99999'},0],
+            ['private preview 669',{CONTEXT:'deploy-preview',REVIEW_ID:'669'},1]
+          ]){
+            const result=spawnSync('sh',['-c',command],{encoding:'utf8',env:{...process.env,...overrides}});
+            assert.equal(result.status,expected,name+' '+result.stderr);
+          }
+          console.log('V104_NETLIFY_IGNORE_ACCEPTANCE 7/7');
+          JS
+          fi
           builder=scripts/build-v104-trade-history-release.mjs
           test "$(git hash-object "$builder")" = 951b80e5a5eb7970fc31a7f774e434e1ec2b285f
           node "$builder" "$tree" "$base" --check-only

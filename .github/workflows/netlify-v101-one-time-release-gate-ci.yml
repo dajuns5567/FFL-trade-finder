@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'netlify.toml'
+      - 'scripts/build-v103-isolated-release.mjs'
+      - 'scripts/build-v102-isolated-release.mjs'
+      - 'scripts/build-public-site.mjs'
+      - 'tests/netlify-v103-current-gate.test.mjs'
       - 'tests/netlify-third-account-preview-build.test.mjs'
       - 'tests/netlify-v101-one-time-release.test.mjs'
       - 'tests/inquirer-replacement-bootstrap.test.mjs'
@@ -22,7 +26,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test production deploy fail-closed outside exact release commit
-        run: node --test tests/netlify-third-account-preview-build.test.mjs tests/netlify-v101-one-time-release.test.mjs
+        run: node --test tests/netlify-third-account-preview-build.test.mjs tests/netlify-v101-one-time-release.test.mjs tests/netlify-v103-current-gate.test.mjs
       - name: Confirm no unauthorized files changed
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -189,6 +193,20 @@ jobs:
             'tests/presentation-copy-cleanup-v539.test.mjs'
           ]);
           const authorizedLeagueWeek=process.env.HEAD_REF==='fix/league-week-independent-of-inquirer-20261121';
+          // Historical release manifests still apply to their original branches
+          // and every PR modifying a deployment gate. Ordinary CI maintenance
+          // cannot grant a deployment: prove the gate and all builders unchanged.
+          const protectedFiles=['netlify.toml','scripts/build-v103-isolated-release.mjs','scripts/build-v102-isolated-release.mjs','scripts/build-public-site.mjs'];
+          const historical=authorizedLeagueWeek||authorizedGithubNative||authorizedReader||authorizedHostFix||authorized||process.env.HEAD_REF==='release/netlify-v101-site-one-time-deploy';
+          if(!historical&&!paths.some(p=>protectedFiles.includes(p))){
+            const base=execFileSync('git',['merge-base','origin/'+process.env.BASE_REF,'HEAD'],{encoding:'utf8'}).trim();
+            for(const p of protectedFiles){
+              const blob=ref=>execFileSync('git',['rev-parse',ref+':'+p],{encoding:'utf8'}).trim();
+              assert.equal(blob('HEAD'),blob(base),'Deployment source changed: '+p);
+            }
+            console.log('Deployment gate and builders unchanged; historical one-time release inventory not applicable.');
+            process.exit(0);
+          }
           const allowed=authorizedLeagueWeek?leagueWeek:authorizedGithubNative?githubNative:authorizedReader?week9Reader:authorizedHostFix?hostFix:authorized?release:legacy;
           assert.equal(paths.length,allowed.size,authorizedLeagueWeek?'League Hub weekly visibility must contain exactly eleven audited files':authorizedGithubNative?'GitHub Inquirer publisher must contain exactly twelve audited files':authorizedReader?'Week 9 editorial reader correction must contain exactly 11 audited files':authorizedHostFix?'V110 UUID-host correction must contain exactly six approved files':authorized?'V110 cutover must contain the exact audited Inquirer files':'Netlify deploy release must contain the exact six approved files');
           for(const path of paths)assert(allowed.has(path),'Out-of-scope file: '+path);

@@ -3,6 +3,7 @@ import {snapshotsThroughEdition} from './lib/inquirer-market-window.mjs';
 import {playerWeeklyMilestoneAwards} from './lib/player-weekly-milestone-awards.mjs';
 import {verifiedSleeperCompletedAwardWeek} from './lib/league-award-completion-fallback.mjs';
 import {liveTradeWeekLimit,mergeCompletedTradeAuditWeeks} from './lib/trade-history-live-source.mjs';
+import {auditedDraftResultsForLeague,resolveCompletedDraftResults,resolveHistoricalTradePick} from './lib/trade-history-draft-lineage.mjs';
 import {getPickOrder5050,postCutoverTrade} from './lib/pick-order-5050.mjs';
 import { getStore } from '@netlify/blobs';
 
@@ -1273,31 +1274,26 @@ function historicalTeamNames(users,rosters){
   return out;
 }
 async function exactDraftResultMap(league){
+  // Completed audited seasons use immutable reconstructed ownership, not mutable draft-board metadata.
+  const audited=auditedDraftResultsForLeague(league);if(audited)return audited;
   const leagueId=String(league?.league_id||'');if(!leagueId)return new Map();
   const drafts=await tradeJson(`${SCORING_API}/league/${leagueId}/drafts`).catch(()=>[]),out=new Map(),ambiguous=new Set();
   for(const meta of Array.isArray(drafts)?drafts:[]){
     const draftId=String(meta?.draft_id||'');if(!draftId)continue;
-    const [draft,picks]=await Promise.all([
+    const [draft,picks,tradedPicks]=await Promise.all([
       tradeJson(`${SCORING_API}/draft/${draftId}`).catch(()=>null),
-      tradeJson(`${SCORING_API}/draft/${draftId}/picks`).catch(()=>[])
+      tradeJson(`${SCORING_API}/draft/${draftId}/picks`).catch(()=>null),
+      tradeJson(`${SCORING_API}/draft/${draftId}/traded_picks`).catch(()=>null)
     ]);
-    const season=String(draft?.season||meta?.season||'');if(!season||!draft?.slot_to_roster_id||!Array.isArray(picks)||!picks.length)continue;
-    const rosterToSlot=new Map();
-    for(const [slot,rid] of Object.entries(draft.slot_to_roster_id||{})){const r=String(rid||'');if(r)rosterToSlot.set(r,Number(slot))}
-    for(const [rid,slot] of rosterToSlot){
-      if(!Number.isFinite(slot))continue;
-      for(const pick of picks){
-        if(Number(pick?.draft_slot)!==slot)continue;
-        const round=Number(pick?.round),playerId=String(pick?.player_id||'');if(!round||!playerId)continue;
-        const key=`${season}|${round}|${rid}`,mapped={player_id:playerId,draft_slot:slot,pick_no:Number(pick?.pick_no)||null,draft_id:draftId,source:'Sleeper draft result + slot_to_roster_id'};
-        if(out.has(key)&&out.get(key)?.player_id!==playerId){ambiguous.add(key);out.delete(key)}else if(!ambiguous.has(key))out.set(key,mapped);
-      }
+    const mapped=resolveCompletedDraftResults({draft,draftId,picks,tradedPicks});
+    for(const [key,result] of mapped){
+      if(out.has(key)&&(out.get(key)?.player_id!==result.player_id||out.get(key)?.draft_id!==result.draft_id||out.get(key)?.pick_no!==result.pick_no||out.get(key)?.drafted_by_roster_id!==result.drafted_by_roster_id)){ambiguous.add(key);out.delete(key)}
+      else if(!ambiguous.has(key))out.set(key,result);
     }
   }
-  for(const key of ambiguous)out.delete(key);
   return out;
 }
-function normalizeCompletedTrade(tx,week,season,teamNames,draftResults){
+function normalizeCompletedTrade(tx,week,season,teamNames,draftResults,draftSeasonTeamNames={}){
   if(tx?.type!=='trade'||tx?.status!=='complete')return null;
   const rosterIds=[...new Set((tx.roster_ids||[]).map(String).filter(Boolean))],adds=tx.adds&&typeof tx.adds==='object'?tx.adds:{},picks=Array.isArray(tx.draft_picks)?tx.draft_picks:[];
   const createdMs=Number(tx.status_updated||tx.created),created=Number.isFinite(createdMs)?new Date(createdMs).toISOString():null;
@@ -1306,8 +1302,9 @@ function normalizeCompletedTrade(tx,week,season,teamNames,draftResults){
     roster_id:rosterId,
     player_ids:Object.entries(adds).filter(([,rid])=>String(rid)===rosterId).map(([id])=>String(id)),
     picks:picks.filter(p=>String(p?.owner_id||'')===rosterId).map(p=>{
-      const pickSeason=String(p?.season||''),round=Number(p?.round)||null,original=p?.roster_id==null?null:String(p.roster_id),mapped=pickSeason&&round&&original?draftResults.get(`${pickSeason}|${round}|${original}`):null;
-      return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null};
+      const pickSeason=String(p?.season||''),round=Number(p?.round)||null,original=p?.roster_id==null?null:String(p.roster_id),mapped=resolveHistoricalTradePick(tx,p,draftResults);
+      const selectingRoster=mapped?.drafted_by_roster_id||null,selectionNames=draftSeasonTeamNames[pickSeason]||(String(season)===pickSeason?teamNames:{});
+      return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null,draft_completed_at:mapped?.draft_completed_at||null,settlement_status:mapped?.settlement_status||null,received_by_roster_id:rosterId,drafted_by_roster_id:selectingRoster,drafted_by_team_name:selectingRoster?selectionNames?.[selectingRoster]||null:null};
     })
   }));
   return{id:String(tx.transaction_id||''),created,season:Number(season)||null,week:Number(week)||null,roster_ids:rosterIds,team_names:teamNames||{},sides};
@@ -1360,16 +1357,17 @@ async function importedCompletedTrades({forceLive=false}={}){
   for(const bundle of seasonBundles){
     const draftResults=await exactDraftResultMap(bundle.league);
     for(const [key,mapped] of draftResults){
-      if(combinedDraftResults.has(key)&&combinedDraftResults.get(key)?.player_id!==mapped?.player_id){ambiguous.add(key);combinedDraftResults.delete(key)}
+      if(combinedDraftResults.has(key)&&(combinedDraftResults.get(key)?.player_id!==mapped?.player_id||combinedDraftResults.get(key)?.draft_id!==mapped?.draft_id||combinedDraftResults.get(key)?.pick_no!==mapped?.pick_no||combinedDraftResults.get(key)?.drafted_by_roster_id!==mapped?.drafted_by_roster_id)){ambiguous.add(key);combinedDraftResults.delete(key)}
       else if(!ambiguous.has(key))combinedDraftResults.set(key,mapped);
     }
   }
   for(const key of ambiguous)combinedDraftResults.delete(key);
+  const draftSeasonTeamNames=Object.fromEntries(seasonBundles.map(b=>[String(b.season),b.teamNames]));
   const trades=[],seen=new Set();
   for(const bundle of seasonBundles)for(const [week,rows] of Object.entries(bundle.transactions||{}))
     for(const tx of Array.isArray(rows)?rows:[]){
       const t=normalizeCompletedTrade(tx,week,bundle.season,tx.__live_trade?
-        {...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults);
+        {...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults,draftSeasonTeamNames);
       if(!t)continue;
       const id=Number(bundle.season)+'|'+String(t.id||t.created+'|'+t.roster_ids.join(','));
       if(seen.has(id))continue;

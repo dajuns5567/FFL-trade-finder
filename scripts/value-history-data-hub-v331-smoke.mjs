@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { extractKtcSuperflexRankings } from '../netlify/functions/ktc-adapter.mjs';
 import { emptyMonthBundle, parseMonthBundleText } from './value-history-archive-utils.mjs';
+import { auditedDraftResultsForLeague, resolveHistoricalTradePick } from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 
 const backendSource=fs.readFileSync('netlify/functions/value-history.mjs','utf8');
 const pureSource=backendSource.replace(/^import .*$/gm,'').replace(/export \{[^}]+\};/,'').split('export default async')[0];
-const context={console,Response,URL,setTimeout,clearTimeout};context.globalThis=context;vm.createContext(context);
+const context={console,Response,URL,setTimeout,clearTimeout,resolveHistoricalTradePick};context.globalThis=context;vm.createContext(context);
 vm.runInContext(pureSource+`;globalThis.__vh={marketFromSnapshots,monthKey,baselineFor,leagueScore,weeklyPlayerRow,normalizeCompletedTrade};`,context,{filename:'value-history-pure.mjs'});
 const {marketFromSnapshots,monthKey,baselineFor,leagueScore,weeklyPlayerRow,normalizeCompletedTrade}=context.__vh;
 
@@ -61,6 +62,21 @@ assert(tradeSample.sides.find(x=>x.roster_id==='1')?.player_ids?.[0]==='p1','tra
 assert(tradeSample.sides.find(x=>x.roster_id==='1')?.picks?.[0]?.season==='2028','trade pick receiver mapping failed');
 assert(tradeSample.sides.find(x=>x.roster_id==='1')?.picks?.[0]?.drafted_player_id==='rookie1','exact Sleeper draft-result mapping failed');
 assert(tradeSample.team_names?.['1']==='Alpha','historical Sleeper team name mapping failed');
+// Exercise actual normalized trade output, not just the isolated resolver.
+const auditedDraftResults=auditedDraftResultsForLeague({league_id:'1180251688940855296',season:'2025'});
+const evansTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'1244091805729824768',status_updated:Date.parse('2025-06-01T12:00:00Z'),roster_ids:[13,14],adds:{2216:14},draft_picks:[{season:'2025',round:1,roster_id:14,owner_id:13,previous_owner_id:14}]},1,2025,{'13':'Denver Doncos'},auditedDraftResults);
+const evansPick=evansTrade.sides.find(x=>x.roster_id==='13')?.picks?.[0];
+assert(evansPick?.original_roster_id==='14'&&evansPick.drafted_player_id==='12504'&&evansPick.draft_slot===9&&evansPick.pick_no===9,'actual normalized Evans trade must preserve original roster and resolve Kaleb Johnson at 1.09');
+assert(evansPick.drafted_by_roster_id==='13'&&evansPick.received_by_roster_id==='13'&&evansPick.drafted_by_team_name==='Denver Doncos','Evans trade must identify the selecting roster and transaction recipient independently');
+const laneTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'1245775460558708736',status_updated:Date.parse('2025-06-06T12:00:00Z'),roster_ids:[2,14],adds:{5086:14},draft_picks:[{season:'2025',round:3,roster_id:14,owner_id:2,previous_owner_id:14}]},1,2025,{'2':'Miami Dolphins'},auditedDraftResults);
+const lanePick=laneTrade.sides.find(x=>x.roster_id==='2')?.picks?.[0];
+const crossSeasonTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'synthetic-cross-season',status_updated:Date.parse('2024-12-01T12:00:00Z'),roster_ids:[2,14],draft_picks:[{season:'2025',round:3,roster_id:14,owner_id:2,previous_owner_id:14}]},12,2024,{'2':'Previous team label'},auditedDraftResults,{'2025':{'2':'Miami Dolphins'}});
+assert(crossSeasonTrade.team_names['2']==='Previous team label'&&crossSeasonTrade.sides.find(x=>x.roster_id==='2').picks[0].drafted_by_team_name==='Miami Dolphins','cross-season trade must preserve trade-time names and use draft-season team for the actual selection');
+assert(lanePick?.original_roster_id==='14'&&lanePick.drafted_player_id==='12641'&&lanePick.draft_slot===9&&lanePick.drafted_by_roster_id==='2'&&lanePick.drafted_by_team_name==='Miami Dolphins','Jaylin Lane must never be described as drafted by roster 14');
+const lateTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'1384371029907890176',status_updated:1784423674496,roster_ids:[7,9],draft_picks:[{season:'2026',round:3,roster_id:6,owner_id:7,previous_owner_id:9}]},1,2026,{'7':'Cleveland Browns','9':'Houston Texans'},auditedDraftResultsForLeague({league_id:'1316867686394769408',season:'2026'}));
+const latePick=lateTrade.sides.find(x=>x.roster_id==='7')?.picks?.[0];
+assert(latePick?.received_by_roster_id==='7'&&latePick.drafted_by_roster_id==='9'&&latePick.drafted_by_team_name==='Houston Texans'&&latePick.settlement_status==='post_draft_no_player_transfer'&&latePick.draft_completed_at===1784423622788,'late trade must not attribute the selection or nonexistent player transfer to the pick recipient');
+assert(!evansPick.settlement_status&&!lanePick.settlement_status,'pre-draft trades must retain their existing outcome treatment');
 const ktcPlayers=Array.from({length:320},(_,i)=>({playerName:`Player ${i+1}`,position:['QB','RB','WR','TE'][i%4],superflexValues:{value:10000-i,rank:i+1}}));
 const ktcParsed=extractKtcSuperflexRankings(`<script type="application/json" id="ktc-players">${JSON.stringify(ktcPlayers)}</script><script>var playersArray = JSON.parse(document.getElementById('ktc-players').textContent);</script>`);
 assert(ktcParsed.rows.length===320,'KTC embedded JSON parser must recover the complete player universe');
@@ -71,6 +87,13 @@ assert(rookieMarket?.delta365===1600&&rookieMarket?.delta365Available===true&&
   'new player must show only genuine first-observation-to-present movement, labelled available history, never pre-entry 365D coverage');
 
 const ui=fs.readFileSync('value-history-v276.js','utf8');
+const labelContext={};vm.createContext(labelContext);
+const labelStart=ui.indexOf('function historicalPickSelectionLabel(p){'),labelEnd=ui.indexOf('function tradePickLabel(p,trade){');
+assert(labelStart>=0&&labelEnd>labelStart,'historical pick selection labels missing');
+vm.runInContext(ui.slice(labelStart,labelEnd)+';globalThis.label=historicalPickOutcomeLabel;',labelContext);
+assert(labelContext.label(lanePick)==='Drafted by Miami Dolphins','Lane display must identify Miami as the drafting team');
+assert(labelContext.label(latePick)==='Drafted by Houston Texans • Different from pick recipient • No player transfer in this trade','display must distinguish the drafting team from an onward recipient');
+assert(labelContext.label({})==='Drafting team unverified','legacy missing evidence must not guess a drafting team');
 for(const needle of [
   "['1D','7D','30D','90D','1Y','ALL']",
   'Biggest Value Risers',
@@ -346,7 +369,7 @@ assert(ui.includes('function historicalValueComparisonSection(trade)'),'Historic
 assert(ui.includes('function historicalDraftSlotLabel(p)'),'Trade History must format completed rookie selections from Sleeper round and draft slot');
 assert(ui.includes("String(slot).padStart(2,'0')")&&ui.includes("historicalDraftSlotLabel(p)"),'completed rookie pick labels must use Sleeper round + draft_slot notation');
 assert(ui.includes('function historicalPickOwnershipLabel(p,trade)'),'Historical Value Comparison must expose draft-pick ownership/origin context');
-assert(ui.includes("meta:\`From ${slotLabel||\`${p.season} R${p.round}\`} • ${ownership}\`"),'converted picks in Historical Value Comparison must show exact rookie slot and original ownership');
+assert(ui.includes("meta:\`From ${slotLabel||\`${p.season} R${p.round}\`} • ${ownership} • ${historicalPickOutcomeLabel(p)}\`"),'converted picks in Historical Value Comparison must show exact rookie slot, original ownership and verified drafting team');
 assert(!ui.includes("${p.season}.${String(p.pick_no).padStart(2,'0')}"),'Trade History must not display Sleeper overall pick_no as year.slot');
 
 assert(ui.includes("${open.hindsight?tradeValuePresentation(trade):''}${open.original?tradeEvaluatorSection(trade):''}${anyOpen?historicalValueComparisonSection(trade):''}"),'Trade History expanded order must remain Hindsight, Original Analysis, then Historical Value Comparison');
@@ -458,10 +481,12 @@ assert(backend.includes('TRADE_AUDIT_SEASONS'),'Sleeper imported multi-season tr
 assert(backend.includes('exactDraftResultMap'),'exact Sleeper draft-result mapping missing');
 assert(backend.includes('const combinedDraftResults=new Map(),ambiguous=new Set()'),'historical Sleeper draft results must be combined across imported league seasons');
 assert(backend.includes('normalizeCompletedTrade(tx,week,bundle.season,tx.__live_trade?')&&
-  backend.includes('{...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults)'),
+  backend.includes('{...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults,draftSeasonTeamNames)')&&
+  backend.includes('const draftSeasonTeamNames=Object.fromEntries(seasonBundles.map(b=>[String(b.season),b.teamNames]))'),
   'historical and live trades must retain cross-season draft results and correct trade-time team identities');
 assert(!backend.includes('bundle.teamNames,bundle.draftResults'),'historical trade resolution must not be limited to the transaction season draft list');
-assert(backend.includes('slot_to_roster_id'),'draft-result mapping must use Sleeper slot_to_roster_id rather than inference');
+const lineageSource=fs.readFileSync('netlify/functions/lib/trade-history-draft-lineage.mjs','utf8');
+assert(backend.includes('auditedDraftResultsForLeague(league)')&&backend.includes('resolveCompletedDraftResults({draft,draftId,picks,tradedPicks})')&&lineageSource.includes('draft?.slot_to_roster_id')&&lineageSource.includes('if(actualOwner!==expected)continue')&&lineageSource.includes('p.archive.owner!==owner||p.live.owner!==owner'),'draft-result mapping must use verified original pick ownership, never roster numbers as positions or uncorroborated board metadata');
 assert(backend.includes("TRADE_AUDIT_SEASONS=[2024,2025,2026]"),'2024–2026 linked trade audit coverage missing');
 assert(backend.includes('closestSnapshotItem'),'trade history must use stored Value History snapshots rather than fabricated historical values');
 assert(backend.includes("async function getTeamNetHistory(s,playerIds,teamId='')"),'team net-value history must accept a team-specific authoritative snapshot key');

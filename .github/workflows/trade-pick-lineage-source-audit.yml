@@ -1,0 +1,224 @@
+name: Read-only completed trade and draft identity audit
+on:
+  push:
+    branches: [audit/trade-pick-lineage-20261205]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run trade identity and existing historical trade regressions
+        run: |
+          node --check netlify/functions/value-history.mjs
+          node --test tests/trade-history-draft-lineage.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs
+          node --check value-history-v276.js
+          node scripts/value-history-data-hub-v331-smoke.mjs
+      - name: Read original Sleeper transactions, draft selections and traded pick lineage
+        run: |
+          node --input-type=module <<'JS'
+          import {auditedDraftResultsForLeague,resolveCompletedDraftResults,resolveHistoricalTradePick,tradePickKey} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
+          import assert from 'node:assert/strict';
+          const api='https://api.sleeper.app/v1';
+          const get=async path=>{
+            const r=await fetch(api+path,{signal:AbortSignal.timeout(30000)});
+            if(!r.ok)throw Error(path+' '+r.status);
+            return r.json();
+          };
+          const leagues=['1113982138841436160','1180251688940855296','1316867686394769408'];
+          const selected=[],allTrades=[];
+          for(const id of leagues){
+            const [league,drafts]=await Promise.all([get('/league/'+id),get('/league/'+id+'/drafts')]);
+            console.log('DRAFT_LIST '+JSON.stringify({id,season:league.season,drafts:drafts.map(d=>({id:d.draft_id,season:d.season,type:d.type,status:d.status,settings:d.settings}))}));
+            for(const m of drafts){
+              const [d,p,t]=await Promise.all([get('/draft/'+m.draft_id),get('/draft/'+m.draft_id+'/picks'),get('/draft/'+m.draft_id+'/traded_picks')]);
+              console.log('DRAFT_META '+JSON.stringify({id:m.draft_id,season:d.season,status:d.status,type:d.type,settings:d.settings,slots:d.slot_to_roster_id,order:d.draft_order,metadata:d.metadata,start_time:d.start_time,last_picked:d.last_picked,created:d.created,last_message_time:d.last_message_time,traded:t}));
+              if(d.status==='complete'){
+                console.log('DRAFT_PICKS '+JSON.stringify({id:m.draft_id,season:d.season,picks:p.map(x=>({pick_no:x.pick_no,round:x.round,draft_slot:x.draft_slot,roster_id:x.roster_id,picked_by:x.picked_by,player_id:x.player_id,name:[x.metadata?.first_name,x.metadata?.last_name].filter(Boolean).join(' '),is_keeper:x.is_keeper,metadata:x.metadata?.team}))}));
+                selected.push({draft:d,draftId:m.draft_id,picks:p,tradedPicks:t});
+              }
+            }
+            const rounds=await Promise.all(Array.from({length:18},(_,i)=>get('/league/'+id+'/transactions/'+(i+1))));
+            const txs=rounds.flat().filter(t=>t.type==='trade'&&t.status==='complete');
+            allTrades.push(...txs);
+            console.log('TRADE_PICK_SOURCE '+JSON.stringify({id,season:league.season,tradeCount:txs.length,transactions:txs.filter(t=>t.draft_picks?.length||Object.hasOwn(t.adds||{},'2216')).map(t=>({id:t.transaction_id,created:t.created,status_updated:t.status_updated,roster_ids:t.roster_ids,adds:t.adds,drops:t.drops,draft_picks:t.draft_picks}))}));
+          }
+          const maps=new Map(),old=new Map();
+          for(const d of selected){
+            if(d.draft.season==='2024')continue;
+            const mapped=auditedDraftResultsForLeague({league_id:d.draft.season==='2025'?'1180251688940855296':'1316867686394769408',season:d.draft.season});
+            for(const [key,v] of mapped)maps.set(key,v);
+            for(const [column,roster] of Object.entries(d.draft.slot_to_roster_id||{})){
+              if(!roster)continue;
+              for(const p of d.picks.filter(p=>Number(p.draft_slot)===Number(column))){
+                old.set(tradePickKey(d.draft.season,p.round,roster),{player_id:String(p.player_id),draft_slot:Number(column),pick_no:Number(p.pick_no)});
+              }
+            }
+          }
+          // Independently replay raw historical pick transactions to the
+          // completion of each draft. A later trade does not retroactively
+          // change the team that actually made a selection.
+          for(const d of selected.filter(x=>['2025','2026'].includes(x.draft.season))){
+            const y=d.draft.season,end=Number(d.draft.last_picked),owners=new Map(),late=[];
+            assert.ok(end>0,'actual draft completion timestamp required');
+            let count=0;
+            for(const t of [...allTrades].sort((a,b)=>Number(a.status_updated||a.created)-Number(b.status_updated||b.created))){
+              for(const p of t.draft_picks||[]){
+                if(String(p.season)!==y)continue;
+                const key=tradePickKey(y,p.round,p.roster_id);
+                if(Number(t.status_updated||t.created)>end){
+                  late.push({id:t.transaction_id,key,created:t.created,completed:t.status_updated,owner:p.owner_id,previous:p.previous_owner_id});
+                  continue;
+                }
+                const prev=owners.get(key)??p.roster_id;
+                assert.equal(Number(p.previous_owner_id),Number(prev),'broken raw pick transfer chain '+key);
+                owners.set(key,p.owner_id);count++;
+              }
+            }
+            const final=new Map(d.tradedPicks.map(p=>[tradePickKey(y,p.round,p.roster_id),p.owner_id]));
+            for(let roster=1;roster<=32;roster++)for(let round=1;round<=3;round++){
+              const k=tradePickKey(y,round,roster);
+              assert.equal(Number(owners.get(k)??roster),Number(final.get(k)??roster),'raw trade history disagrees with draft-final ownership '+k);
+            }
+            console.log('TRANSACTION_CHAIN_ACCEPTANCE '+JSON.stringify({season:y,completedBeforeDraftEnd:count,verifiedKeys:96,late}));
+            assert.deepEqual(late.map(x=>x.id),y==='2026'?['1384371029907890176']:[]);
+          }
+          let checked=0,unchanged=0;
+          const changes=[],unresolved=[];
+          for(const t of allTrades)for(const p of t.draft_picks||[]){
+            if(!['2025','2026'].includes(String(p.season)))continue;
+            checked++;
+            const key=tradePickKey(p.season,p.round,p.roster_id),before=old.get(key),after=resolveHistoricalTradePick(t,p,maps);
+            if(!after)unresolved.push({id:t.transaction_id,key,previouslyResolved:!!before});
+            else if(before?.player_id!==after.player_id||before?.draft_slot!==after.draft_slot||before?.pick_no!==after.pick_no)changes.push({id:t.transaction_id,key,before,after});
+            else unchanged++;
+          }
+          console.log('LINEAGE_ACCEPTANCE '+JSON.stringify({completedTrades:allTrades.length,checked,unchanged,changes,unresolved}));
+          assert.ok(checked>=359,'all previously checked completed draft transfers must be present');
+          assert.equal(changes.length,4,'repair both affected original roster identities');
+          assert.deepEqual(changes.map(x=>[x.id,x.after.player_id,x.after.draft_slot]).sort(),[
+            ['1244091805729824768','12504',9],
+            ['1244096719323406336','12509',14],
+            ['1245519734019993600','12544',14],
+            ['1245775460558708736','12641',9]
+          ].sort());
+          assert.equal(unresolved.length,0,'all completed draft pick transfers must resolve');
+          const uncertain=allTrades.flatMap(t=>(t.draft_picks||[]).map(p=>({id:t.transaction_id,result:resolveHistoricalTradePick(t,p,maps)}))).filter(x=>x.result?.settlement_status==='post_draft_no_player_transfer');
+          assert.deepEqual(uncertain.map(x=>[x.id,x.result.player_id]),[['1384371029907890176','13504']]);
+          for(const row of uncertain){const t=allTrades.find(t=>t.transaction_id===row.id);assert.ok(t);assert.equal(Object.hasOwn(t.adds||{},row.result.player_id),false,'actual transaction has no drafted-player addition');assert.equal(Object.hasOwn(t.drops||{},row.result.player_id),false,'actual transaction has no drafted-player removal');}
+          console.log('POST_DRAFT_SETTLEMENT_ACCEPTANCE '+JSON.stringify({verifiedNoPlayerTransfer:uncertain.length,identities:uncertain}));
+          JS
+      - name: Cross-check historical player ownership without relying on draft slot map
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {auditedDraftResultsForLeague} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
+          const api='https://api.sleeper.app/v1';
+          const get=async url=>{
+            const r=await fetch(url,{signal:AbortSignal.timeout(30000)});
+            if(!r.ok)throw Error(url+' '+r.status);
+            return r.json();
+          };
+          const root='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/sleeper-data/data/sleeper';
+          const manifest=await get(root+'/manifest.json');
+          console.log('AUDIT_MANIFEST '+JSON.stringify({generatedAt:manifest.generatedAt,linkedLeagueSeasons:manifest.linkedLeagueSeasons}));
+          for(const [year,league,draftId] of [[2025,'1180251688940855296','1180251688940855297'],[2026,'1316867686394769408','1316867686407356416']]){
+            const [draft,picks,traded,archivedRosters,archivedTx,liveRosters,...liveWeeks]=await Promise.all([
+              get(api+'/draft/'+draftId),get(api+'/draft/'+draftId+'/picks'),get(api+'/draft/'+draftId+'/traded_picks'),
+              get(root+'/league-audit/'+year+'/rosters.json'),get(root+'/league-audit/'+year+'/transactions.json'),get(api+'/league/'+league+'/rosters'),
+              ...Array.from({length:18},(_,i)=>get(api+'/league/'+league+'/transactions/'+(i+1)))
+            ]);
+            const draftEnd=Number(draft.last_picked);
+            console.log('DRAFT_TIMING '+JSON.stringify({year,draftId,start:draft.start_time,last_picked:draft.last_picked,status:draft.status}));
+            if(!Number.isFinite(draftEnd)||draftEnd<=0)throw Error('missing actual draft completion timestamp');
+            const txs=rows=>[...new Map(rows.filter(t=>t.status==='complete'&&Number(t.status_updated||t.created)>draftEnd).map(t=>[String(t.transaction_id),t])).values()].sort((a,b)=>Number(a.status_updated||a.created)-Number(b.status_updated||b.created));
+            const archived=txs(Object.values(archivedTx).flat()),live=txs(liveWeeks.flat());
+            const ownerAtDraft=(p,rs,tx)=>{
+              const id=String(p.player_id),owners=rs.filter(r=>r.players?.includes(id)).map(r=>r.roster_id);
+              const events=tx.filter(t=>Object.hasOwn(t.drops||{},id)||Object.hasOwn(t.adds||{},id));
+              const first=events[0],firstDrop=first?.drops?.[id]??null;
+              // Compare the earliest postdraft departure with later moves and roster snapshots.
+              let owner=first?firstDrop:owners.length===1?owners[0]:null;
+              let cursor=owner,chain=true;
+              for(const e of events){
+                const from=e.drops?.[id]??null,to=e.adds?.[id]??null;
+                if(cursor!==from)chain=false;
+                cursor=to;
+              }
+              if(owners.length>1||(owners[0]??null)!==cursor)chain=false;
+              return {owner,source:first?'first-postdraft-transaction':'unchanged-roster',first:first?{id:first.transaction_id,created:first.status_updated||first.created,type:first.type,from:firstDrop,to:first.adds?.[id]??null}:null,events:events.length,end:owners,chain};
+            };
+            const rows=picks.map(p=>({round:p.round,column:p.draft_slot,pick_no:p.pick_no,player_id:p.player_id,name:[p.metadata?.first_name,p.metadata?.last_name].filter(Boolean).join(' '),apiOwner:p.roster_id,archive:ownerAtDraft(p,archivedRosters,archived),live:ownerAtDraft(p,liveRosters,live)}));
+            console.log('OWNERSHIP_EVIDENCE '+JSON.stringify({year,draftId,rows,traded,slots:draft.slot_to_roster_id,archivedTransactions:archived.length,liveTransactions:live.length}));
+            const verified=auditedDraftResultsForLeague({league_id:league,season:String(year)});
+            const bySelection=new Map([...verified.values()].map(p=>[p.pick_no,p]));
+            assert.equal(rows.length,96,'complete three-round source draft required');
+            assert.equal(bySelection.size,96);
+            assert.ok([...verified.values()].every(p=>p.draft_completed_at===draftEnd),'verified completion time must match raw Sleeper');
+            for(const row of rows){
+              const actual=bySelection.get(row.pick_no);
+              assert.equal(actual?.player_id,String(row.player_id),'selection player mismatch '+year+' #'+row.pick_no);
+              assert.equal(row.archive.chain,true,'archived ownership chain mismatch '+year+' #'+row.pick_no);
+              assert.equal(row.live.chain,true,'live ownership chain mismatch '+year+' #'+row.pick_no);
+              assert.equal(actual.drafted_by_roster_id,String(row.archive.owner),'archived drafting roster mismatch '+year+' #'+row.pick_no);
+              assert.equal(actual.drafted_by_roster_id,String(row.live.owner),'live drafting roster mismatch '+year+' #'+row.pick_no);
+            }
+            console.log('DRAFTING_ROSTER_ACCEPTANCE '+JSON.stringify({year,verifiedSelections:rows.length}));
+          }
+          JS
+
+      - name: Checkout exact published V103 application source for isolated rehearsal
+        uses: actions/checkout@v4
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: isolated-v103
+          persist-credentials: false
+      - name: Verify trade-only overlay against published V103 without deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C isolated-v103 rev-parse HEAD)" = cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          test "$(git -C isolated-v103 hash-object netlify/functions/value-history.mjs)" = 1ce8eb8bd6c686bcb69b1041bd7bf9aa398e86d6
+          test "$(git -C isolated-v103 hash-object value-history-v276.js)" = 623edaf0995ebece76d258e7ec5c028f550a3d51
+          test "$(git -C isolated-v103 hash-object scripts/value-history-data-hub-v331-smoke.mjs)" = 2ae61cd05999845cc7c09b52547a7b32afc94f44
+          files=(
+            netlify/functions/value-history.mjs
+            netlify/functions/lib/trade-history-draft-lineage.mjs
+            netlify/functions/lib/trade-history-audited-draft-evidence.mjs
+            value-history-v276.js
+            scripts/value-history-data-hub-v331-smoke.mjs
+            tests/trade-history-draft-lineage.test.mjs
+          )
+          for f in "${files[@]}"; do
+            mkdir -p "isolated-v103/$(dirname "$f")"
+            cp "$f" "isolated-v103/$f"
+          done
+          cd isolated-v103
+          git add -- "${files[@]}"
+          diff -u <(printf '%s\n' "${files[@]}" | sort) <(git diff --cached --name-only | sort)
+          git diff --exit-code
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          test "$(git hash-object sleeper-history-client-v22.js)" = 72623117bd5dede550a70c7c9d1c2466ff7d94f0
+          node --check netlify/functions/value-history.mjs
+          node --check value-history-v276.js
+          node --test tests/trade-history-draft-lineage.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs
+          node scripts/value-history-data-hub-v331-smoke.mjs
+          node scripts/build-public-site.mjs
+          cmp value-history-v276.js .public-site/value-history-v276.js
+          git diff --exit-code
+          echo "ISOLATED_V103_TRADE_HISTORY_ACCEPTANCE: four runtime files; two test files; no deploy, no write to canonical archives"
+
+      - name: Verify corrected labels in isolated V103 browser at desktop and phone widths
+        shell: bash
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/rehearse-full-original-app-browser.mjs isolated-v103 --draft-lineage

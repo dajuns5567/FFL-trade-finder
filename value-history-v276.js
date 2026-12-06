@@ -1042,7 +1042,7 @@ function historicalTradeTeamName(trade,id){const archived=String(trade?.team_nam
 function tradePickAsset(p,receiver){
   const original=Number(p?.original_roster_id)||0,season=Number(p?.season)||0,round=Number(p?.round)||0;
   if(!season||!round||!original)return null;
-  return{type:'pick',id:`pick-${season}-${round}-${original}`,season,round,owner:Number(receiver)||0,original_owner:original,name:`${season} R${round}`,source:'sleeper-history',historyPick:{drafted_player_id:p?.drafted_player_id||null,draft_slot:p?.draft_slot||null,pick_no:p?.pick_no||null,draft_id:p?.draft_id||null}};
+  return{type:'pick',id:`pick-${season}-${round}-${original}`,season,round,owner:Number(receiver)||0,original_owner:original,name:`${season} R${round}`,source:'sleeper-history',historyPick:{drafted_player_id:p?.drafted_player_id||null,draft_slot:p?.draft_slot||null,pick_no:p?.pick_no||null,draft_id:p?.draft_id||null,drafted_by_roster_id:p?.drafted_by_roster_id||null,drafted_by_team_name:p?.drafted_by_team_name||null,received_by_roster_id:p?.received_by_roster_id||null,settlement_status:p?.settlement_status||null}};
 }
 function tradePlayerAsset(id,receiver){return{type:'player',id:String(id),owner:Number(receiver)||0,name:playerName(id)}}
 function currentEvaluatorValue(asset){
@@ -1180,9 +1180,22 @@ function historicalPickOwnershipLabel(p,trade){
   const original=p?.original_roster_id?historicalTradeTeamName(trade,p.original_roster_id):'Unknown original team';
   return `Original pick: ${original}`
 }
+function historicalPickSelectionLabel(p){
+  const roster=String(p?.drafted_by_roster_id||'').trim();
+  if(!roster)return 'Drafting team unverified';
+  const name=String(p?.drafted_by_team_name||'').trim();
+  return `Drafted by ${name||`Roster ${roster}`}`;
+}
+function historicalPickOutcomeLabel(p){
+  const selection=historicalPickSelectionLabel(p),receiver=String(p?.received_by_roster_id||''),drafter=String(p?.drafted_by_roster_id||'');
+  const label=receiver&&drafter&&receiver!==drafter?`${selection} • Different from pick recipient`:selection;
+  if(p?.settlement_status==='post_draft_no_player_transfer')return `${label} • No player transfer in this trade`;
+  if(p?.settlement_status==='post_draft_player_transferred_separately')return `${label} • Player transfer recorded separately`;
+  return label;
+}
 function tradePickLabel(p,trade){
   const original=p.original_roster_id?historicalTradeTeamName(trade,p.original_roster_id):'Unknown original team';
-  const slotLabel=historicalDraftSlotLabel(p),used=p.drafted_player_id?` → selected ${esc(playerName(p.drafted_player_id))}${slotLabel?` at ${esc(slotLabel)}`:''}`:'';
+  const slotLabel=historicalDraftSlotLabel(p),used=p.drafted_player_id?` → selected ${esc(playerName(p.drafted_player_id))}${slotLabel?` at ${esc(slotLabel)}`:''} • ${esc(historicalPickOutcomeLabel(p))}`:'';
   return`${esc(p.season)} Round ${esc(p.round)} • original: ${esc(original)}${used}`;
 }
 function sideValueModel(side,trade){
@@ -1199,8 +1212,8 @@ function sideValueModel(side,trade){
     const ownership=historicalPickOwnershipLabel(p,trade),slotLabel=historicalDraftSlotLabel(p),projection=historicalPickProjectionEvidence(side,p,trade),projectedAtTradeText=originalPickProjectionText(p.round,projection.slot,projection.source);
     atTradeItems.push({label:`Draft pick: ${p.season} R${p.round}`,meta:`${projectedAtTradeText} • ${ownership}`,kind:'pick',value:then});
     if(p.drafted_player_id){
-      const drafted=tradePlayerAsset(p.drafted_player_id,side.roster_id),now=currentEvaluatorValue(drafted);if(now==null)currentComplete=false;
-      currentItems.push({label:playerName(p.drafted_player_id),meta:`From ${slotLabel||`${p.season} R${p.round}`} • ${ownership}`,kind:'drafted-player',value:now});
+      const drafted=tradePlayerAsset(p.drafted_player_id,side.roster_id),now=String(p.settlement_status||'').startsWith('post_draft_')?null:currentEvaluatorValue(drafted);if(now==null)currentComplete=false;
+      currentItems.push({label:playerName(p.drafted_player_id),meta:`From ${slotLabel||`${p.season} R${p.round}`} • ${ownership} • ${historicalPickOutcomeLabel(p)}`,kind:'drafted-player',value:now});
     }else{
       const now=currentEvaluatorValue(pickAsset);if(now==null)currentComplete=false;
       currentItems.push({label:`Draft pick: ${p.season} R${p.round}`,meta:ownership,kind:'pick',value:now});
@@ -1211,7 +1224,7 @@ function sideValueModel(side,trade){
 }
 function tradeOutcomeAssets(side){
   const out=(side.player_ids||[]).map(id=>tradePlayerAsset(id,side.roster_id));
-  for(const p of side.picks||[]){if(p.drafted_player_id)out.push(tradePlayerAsset(p.drafted_player_id,side.roster_id));else{const pick=tradePickAsset(p,side.roster_id);if(pick)out.push(pick)}}
+  for(const p of side.picks||[]){if(p.drafted_player_id&&!String(p.settlement_status||'').startsWith('post_draft_'))out.push(tradePlayerAsset(p.drafted_player_id,side.roster_id));else{const pick=tradePickAsset(p,side.roster_id);if(pick)out.push(pick)}}
   return out;
 }
 function tradeOriginalAssets(side,trade){
@@ -1252,7 +1265,7 @@ function tradeHindsightAssets(side){
   for(const p of side?.picks||[]){
     if(p?.drafted_player_id){
       const a=tradePlayerAsset(p.drafted_player_id,side.roster_id);
-      a.hindsightFromPick={season:Number(p.season)||null,round:Number(p.round)||null,original_roster_id:Number(p.original_roster_id)||null,draft_slot:Number(p.draft_slot)||null,pick_no:Number(p.pick_no)||null};
+      a.hindsightFromPick={season:Number(p.season)||null,round:Number(p.round)||null,original_roster_id:Number(p.original_roster_id)||null,draft_slot:Number(p.draft_slot)||null,pick_no:Number(p.pick_no)||null,drafted_by_roster_id:p.drafted_by_roster_id||null,drafted_by_team_name:p.drafted_by_team_name||null,received_by_roster_id:p.received_by_roster_id||null,settlement_status:p.settlement_status||null};
       out.push(a);
     }else{
       const a=tradePickAsset(p,side.roster_id);if(a)out.push(a);
@@ -1265,7 +1278,7 @@ function completedHistoricalPick(asset){
   return asset?.type==='pick'&&Number.isFinite(nearest)&&Number.isFinite(season)&&season<nearest;
 }
 function hindsightValue(asset,trade){
-  if(!asset)return null;
+  if(!asset||String(asset.hindsightFromPick?.settlement_status||'').startsWith('post_draft_')||String(asset.historyPick?.settlement_status||'').startsWith('post_draft_'))return null;
   if(asset.type==='pick'&&completedHistoricalPick(asset))return retroactiveTradeHistoryPickValue(asset,trade);
   return currentEvaluatorValue(asset);
 }
@@ -1279,7 +1292,7 @@ function hindsightAssetRow(asset,trade){
   if(asset?.hindsightFromPick){
     const p=asset.hindsightFromPick,original=p.original_roster_id?historicalTradeTeamName(trade,p.original_roster_id):'Unknown original team';
     const slotLabel=historicalDraftSlotLabel(p);
-    meta=`${currentTradePlayerMeta(asset.id)} • from ${slotLabel||`${p.season} R${p.round}`} • original: ${original}`;
+    meta=`${currentTradePlayerMeta(asset.id)} • from ${slotLabel||`${p.season} R${p.round}`} • original: ${original} • ${historicalPickOutcomeLabel(p)}`;
   }else if(asset?.type==='pick'){
     const projectedNow=projectedPickSlotText(asset.round,currentPickProjectionSlot(asset),'now');
     meta=`Draft pick${projectedNow?` • ${projectedNow}`:''} • original: ${historicalTradeTeamName(trade,asset.original_owner)}`;
@@ -1294,6 +1307,8 @@ function hindsightAnalysis(trade){
   if(typeof window.tradeValueNormalizationV130?.canonicalValue!=='function')return{available:false,reason:'Current evaluator runtime is not available yet.'};
   try{
     const sideA=trade.sides[0],sideB=trade.sides[1],aAssets=tradeHindsightAssets(sideA),bAssets=tradeHindsightAssets(sideB);
+    const uncertain=[...aAssets,...bAssets].find(x=>String(x.hindsightFromPick?.settlement_status||'').startsWith('post_draft_'));
+    if(uncertain){const p=uncertain.hindsightFromPick;return{available:false,reason:`${playerName(uncertain.id)} at ${historicalDraftSlotLabel(p)} • ${historicalPickOutcomeLabel(p)}. The transferred pick had already been used; no current pick outcome value is assigned.`}}
     if([...aAssets,...bAssets].some(x=>hindsightValue(x,trade)==null))return{available:false,reason:'At least one current outcome asset is unavailable to the evaluator.'};
     const f=hindsightFair(bAssets,aAssets,trade),score=Math.max(1,Math.min(100,Number(f?.score)||1)),label=f?.rejected?'Fleeced!':String(f?.status||'Trade');
     return{available:true,score,label,aAssets,bAssets,f,teamAName:historicalTradeTeamName(trade,sideA.roster_id),teamBName:historicalTradeTeamName(trade,sideB.roster_id)};
@@ -1335,7 +1350,7 @@ function evaluatorAssetRow(asset,trade){
   const value=tradeHistoryEvaluatorValue(asset,trade),label=asset?.type==='pick'?(asset.name||`${asset.season} R${asset.round}`):playerName(asset?.id);
   let meta='';
   if(asset?.type==='pick'){
-    const original=historicalTradeTeamName(trade,asset.original_owner),slotLabel=historicalDraftSlotLabel({season:asset.season,round:asset.round,draft_slot:asset.historyPick?.draft_slot}),used=asset.historyPick?.drafted_player_id?` • selected ${playerName(asset.historyPick.drafted_player_id)}${slotLabel?` at ${slotLabel}`:''}`:'',projectedAtTrade=originalPickProjectionText(asset.round,asset.historyProjectedSlot,asset.historyProjectionSource);
+    const original=historicalTradeTeamName(trade,asset.original_owner),slotLabel=historicalDraftSlotLabel({season:asset.season,round:asset.round,draft_slot:asset.historyPick?.draft_slot}),used=asset.historyPick?.drafted_player_id?` • selected ${playerName(asset.historyPick.drafted_player_id)}${slotLabel?` at ${slotLabel}`:''} • ${historicalPickOutcomeLabel(asset.historyPick)}`:'',projectedAtTrade=originalPickProjectionText(asset.round,asset.historyProjectedSlot,asset.historyProjectionSource);
     meta=`Draft pick • ${projectedAtTrade} • original: ${original}${used}`;
   }else meta=currentTradePlayerMeta(asset?.id);
   return`<div class="vh-eval-asset"><div><b>${esc(label)}</b><small>${esc(meta)}</small></div><strong>${value==null?'—':fmt(value)}</strong></div>`
@@ -1364,7 +1379,7 @@ function compactTradePlayerMeta(id){
 function compactTradeSide(side,trade){
   const assets=[];
   for(const id of side?.player_ids||[])assets.push(`<span class="vh-compact-asset"><b>${esc(playerName(id))}</b><small>${esc(compactTradePlayerMeta(id))}</small></span>`);
-  for(const p of side?.picks||[]){const projection=historicalPickProjectionEvidence(side,p,trade);assets.push(`<span class="vh-compact-asset"><b>${esc(p.season)} R${esc(p.round)}${p?.drafted_player_id?` → ${esc(playerName(p.drafted_player_id))}`:''}</b><small>${esc(originalPickProjectionText(p.round,projection.slot,projection.source))}</small></span>`)}
+  for(const p of side?.picks||[]){const projection=historicalPickProjectionEvidence(side,p,trade);assets.push(`<span class="vh-compact-asset"><b>${esc(p.season)} R${esc(p.round)}${p?.drafted_player_id?` → ${esc(playerName(p.drafted_player_id))}`:''}</b><small>${esc(originalPickProjectionText(p.round,projection.slot,projection.source))}${p?.drafted_player_id?` • ${esc(historicalDraftSlotLabel(p)||'')} • ${esc(historicalPickOutcomeLabel(p))}`:''}</small></span>`)}
   return`<div class="vh-compact-side"><div class="vh-compact-header"><b>${esc(historicalTradeTeamName(trade,side?.roster_id))}</b><small class="vh-receives-label">Receives</small></div><div class="vh-compact-assets">${assets.join('')||'<span class="vh-compact-asset">No assets</span>'}</div></div>`
 }
 function tradeCard(trade){

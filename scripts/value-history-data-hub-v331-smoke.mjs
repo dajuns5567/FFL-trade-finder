@@ -70,6 +70,8 @@ assert(evansPick?.original_roster_id==='14'&&evansPick.drafted_player_id==='1250
 assert(evansPick.drafted_by_roster_id==='13'&&evansPick.received_by_roster_id==='13'&&evansPick.drafted_by_team_name==='Denver Doncos','Evans trade must identify the selecting roster and transaction recipient independently');
 const laneTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'1245775460558708736',status_updated:Date.parse('2025-06-06T12:00:00Z'),roster_ids:[2,14],adds:{5086:14},draft_picks:[{season:'2025',round:3,roster_id:14,owner_id:2,previous_owner_id:14}]},1,2025,{'2':'Miami Dolphins'},auditedDraftResults);
 const lanePick=laneTrade.sides.find(x=>x.roster_id==='2')?.picks?.[0];
+const crossSeasonTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'synthetic-cross-season',status_updated:Date.parse('2024-12-01T12:00:00Z'),roster_ids:[2,14],draft_picks:[{season:'2025',round:3,roster_id:14,owner_id:2,previous_owner_id:14}]},12,2024,{'2':'Previous team label'},auditedDraftResults,{'2025':{'2':'Miami Dolphins'}});
+assert(crossSeasonTrade.team_names['2']==='Previous team label'&&crossSeasonTrade.sides.find(x=>x.roster_id==='2').picks[0].drafted_by_team_name==='Miami Dolphins','cross-season trade must preserve trade-time names and use draft-season team for the actual selection');
 assert(lanePick?.original_roster_id==='14'&&lanePick.drafted_player_id==='12641'&&lanePick.draft_slot===9&&lanePick.drafted_by_roster_id==='2'&&lanePick.drafted_by_team_name==='Miami Dolphins','Jaylin Lane must never be described as drafted by roster 14');
 const lateTrade=normalizeCompletedTrade({type:'trade',status:'complete',transaction_id:'1384371029907890176',status_updated:1784423674496,roster_ids:[7,9],draft_picks:[{season:'2026',round:3,roster_id:6,owner_id:7,previous_owner_id:9}]},1,2026,{'7':'Cleveland Browns','9':'Houston Texans'},auditedDraftResultsForLeague({league_id:'1316867686394769408',season:'2026'}));
 const latePick=lateTrade.sides.find(x=>x.roster_id==='7')?.picks?.[0];
@@ -478,7 +480,8 @@ assert(backend.includes('TRADE_AUDIT_SEASONS'),'Sleeper imported multi-season tr
 assert(backend.includes('exactDraftResultMap'),'exact Sleeper draft-result mapping missing');
 assert(backend.includes('const combinedDraftResults=new Map(),ambiguous=new Set()'),'historical Sleeper draft results must be combined across imported league seasons');
 assert(backend.includes('normalizeCompletedTrade(tx,week,bundle.season,tx.__live_trade?')&&
-  backend.includes('{...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults)'),
+  backend.includes('{...bundle.teamNames,...liveTeamNames}:bundle.teamNames,combinedDraftResults,draftSeasonTeamNames)')&&
+  backend.includes('const draftSeasonTeamNames=Object.fromEntries(seasonBundles.map(b=>[String(b.season),b.teamNames]))'),
   'historical and live trades must retain cross-season draft results and correct trade-time team identities');
 assert(!backend.includes('bundle.teamNames,bundle.draftResults'),'historical trade resolution must not be limited to the transaction season draft list');
 assert(backend.includes('slot_to_roster_id'),'draft-result mapping must use Sleeper slot_to_roster_id rather than inference');

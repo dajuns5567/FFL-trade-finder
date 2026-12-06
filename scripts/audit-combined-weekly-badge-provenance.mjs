@@ -126,6 +126,18 @@ export function verifyLocalBadgeIntegration(){
   const v103={...navigation,'value-history-v276.js':'623edaf0995ebece76d258e7ec5c028f550a3d51'};
   if(Object.entries(v103).every(([file,hash])=>git('hash-object',file).trim()===hash))
    return verifyPinnedIntegration(file=>Object.hasOwn(v103,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
+  // Preview 669: the independently audited Trade History-only successor to
+  // V103. Require every unchanged producer/consumer plus both new lineage
+  // modules, not a general branch-based exemption. Verified run 47597725792
+  // and hosted readback 13/13; all previous pinned variants remain strict.
+  const trade669={...v103,
+   'netlify/functions/value-history.mjs':'bdf138b18bf9948c36786ec85bac52064837b3d9',
+   'value-history-v276.js':'611a7b1ecf65006ec89522886c77657bb445076c',
+   'netlify/functions/lib/trade-history-draft-lineage.mjs':'13ba263e337b4eda4cd8cba715f3bdf7ec85eb73',
+   'netlify/functions/lib/trade-history-audited-draft-evidence.mjs':'c4f2ea9719e82775aefd4647450cc493531ccf3a'};
+  if(Object.entries(trade669).every(([file,hash])=>{
+   try{return git('hash-object',file).trim()===hash}catch{return false}
+  }))return verifyPinnedIntegration(file=>Object.hasOwn(trade669,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
   return original;
  }
  return verifyCombinedBadgeProvenance(

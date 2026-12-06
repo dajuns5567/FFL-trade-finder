@@ -21,7 +21,11 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
-          diff -u <(printf '%s\n' .github/workflows/hidden-player-values-v104.yml tests/player-values-visible-render-v104.test.mjs ui-player-values-v139.js | sort) <(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)
+          if grep -q 'command = "node scripts/build-hidden-player-values-preview-674.mjs"' netlify.toml; then
+            node scripts/audit-hidden-player-values-preview-674-scope.mjs
+          else
+            diff -u <(printf '%s\n' .github/workflows/hidden-player-values-v104.yml tests/player-values-visible-render-v104.test.mjs ui-player-values-v139.js | sort) <(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)
+          fi
           node --check ui-player-values-v139.js
           node --test tests/player-values-visible-render-v104.test.mjs
       - uses: actions/checkout@v4

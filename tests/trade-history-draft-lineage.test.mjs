@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {resolveCompletedDraftResults,resolveHistoricalTradePick,tradePickKey} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
+import {auditedDraftResultsForLeague,reconstructAuditedDraft,resolveCompletedDraftResults,resolveHistoricalTradePick,tradePickKey} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 
+import {auditedDraftEvidence} from '../netlify/functions/lib/trade-history-audited-draft-evidence.mjs';
 const tx={transaction_id:'1244091805729824768',type:'trade',status:'complete',roster_ids:[13,14],adds:{2216:14},drops:{2216:13}};
 const pick={season:'2025',round:1,roster_id:14,owner_id:13,previous_owner_id:14};
 const draftId='1180251688940855297';
@@ -20,27 +21,37 @@ const picks=[
 ];
 const tradedPicks=[pick,{season:'2025',round:1,roster_id:5,owner_id:13},{season:'2025',round:3,roster_id:14,owner_id:2},{season:'2025',round:1,roster_id:13,owner_id:12}];
 const result=(overrides={})=>resolveCompletedDraftResults({draft,draftId,picks,tradedPicks,...overrides});
-test('Doncos Evans transaction resolves to owner-confirmed Kaleb Johnson at 1.09; raw trade unchanged',()=>{
+test('all 192 completed selections have unique independently reconciled original pick identities',()=>{
+ for(const y of ['2025','2026']){
+  const map=reconstructAuditedDraft(y,auditedDraftEvidence[y]);
+  assert.equal(map.size,96);
+  assert.equal(new Set([...map.values()].map(p=>p.pick_no)).size,96);
+  assert.equal(new Set([...map.values()].map(p=>p.player_id)).size,96);
+ }
+});
+test('systemic 2025 roster 14 and 26 correction covers all six rounds, not one transaction',()=>{
+ const map=auditedDraftResultsForLeague({league_id:'1180251688940855296',season:'2025'});
+ for(const [original,column,ids] of [[14,9,['12504','6911','12641']],[26,14,['12509','12510','12544']]]){
+   for(let round=1;round<=3;round++){
+     const p={season:'2025',round,roster_id:original};
+     for(const transaction of [tx,{transaction_id:'unrelated'}]){
+       const r=resolveHistoricalTradePick(transaction,p,map);
+       assert.equal(r.player_id,ids[round-1]);assert.equal(r.draft_slot,column);
+       assert.equal(r.pick_no,(round-1)*32+column);
+       assert.match(r.source,/independent postdraft ownership reconstruction/);
+     }
+   }
+ }
  const raw=JSON.stringify({tx,pick});
- const map=result();
- assert.equal(map.get('2025|1|14').player_id,'12509','public API conflict remains visible in raw mapping');
- const selected=resolveHistoricalTradePick(tx,pick,map);
- assert.equal(selected.player_id,'12504');
- assert.equal(selected.draft_slot,9);
- assert.equal(selected.pick_no,9);
- assert.equal(selected.draft_id,draftId);
- assert.match(selected.source,/owner confirmed.*ownership mapping disputed/i);
+ assert.equal(resolveHistoricalTradePick(tx,pick,map).player_id,'12504');
  assert.equal(JSON.stringify({tx,pick}),raw);
 });
-test('manual confirmation is constrained to exact trade and original pick; no unrelated reassignment',()=>{
- const map=result();
- for(const altered of [{...tx,transaction_id:'other'},{...tx,adds:{2216:13}},{...tx,drops:{2216:14}},{...tx,roster_ids:[13,14,15]}]){
-  assert.equal(resolveHistoricalTradePick(altered,pick,map)?.player_id,'12509');
- }
- assert.equal(resolveHistoricalTradePick(tx,{...pick,round:2},map)?.player_id,'12510');
- assert.equal(resolveHistoricalTradePick(tx,{...pick,round:3},map)?.player_id,'12544');
- assert.equal(resolveHistoricalTradePick(tx,{...pick,roster_id:5},map)?.player_id,'12514');
- assert.equal(resolveHistoricalTradePick(tx,{...pick,season:'2026'},map),null);
+test('audited ownership is fail-closed on incomplete, contradictory, or nonunique evidence',()=>{
+ const e=structuredClone(auditedDraftEvidence['2025']);
+ assert.throws(()=>reconstructAuditedDraft('2025',{...e,selections:e.selections.slice(1)}),/LINEAGE/);
+ e.selections[0].live.chain=false;
+ assert.throws(()=>reconstructAuditedDraft('2025',e),/LINEAGE/);
+ assert.throws(()=>auditedDraftResultsForLeague({league_id:'1180251688940855296',season:'2026'}),/LINEAGE/);
 });
 test('use actual round selection not original roster ID, receiving roster ID, or overall pick number',()=>{
  const m=result();
@@ -72,6 +83,7 @@ test('snake draft board column is not the actual pick within a reverse-order rou
 test('runtime applies result to all trade views through shared normalized source and preserves original pick identity',()=>{
  const backend=readFileSync(new URL('../netlify/functions/value-history.mjs',import.meta.url),'utf8');
  const ui=readFileSync(new URL('../value-history-v276.js',import.meta.url),'utf8');
+ assert.match(backend,/auditedDraftResultsForLeague\(league\)/);
  assert.match(backend,/resolveCompletedDraftResults\(\{draft,draftId,picks,tradedPicks\}\)/);
  assert.match(backend,/mapped=resolveHistoricalTradePick\(tx,p,draftResults\)/);
  assert.match(backend,/original_roster_id:original,drafted_player_id:mapped\?\.player_id\|\|null,draft_slot:mapped\?\.draft_slot\|\|null/);

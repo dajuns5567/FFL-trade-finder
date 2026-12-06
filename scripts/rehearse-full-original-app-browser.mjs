@@ -218,6 +218,9 @@ try{
   },fixtures);
   const tab=page.locator('.tabs button[data-tab="tradeHistory"]');
   await tab.click({timeout:15000});
+  // A trusted header click opens its dropdown, not the underlying tab.
+  // Select the actual All Trade History menu action as a user would.
+  await page.locator('#fleecedHeaderDropdown [data-fleeced-header-action="trade-all"]').click({timeout:15000});
   await page.waitForFunction(()=>document.getElementById('tradeHistory')&&!document.getElementById('tradeHistory').hidden);
   // Re-prime after navigation, then exercise the actual public render path.
   // Startup API checks and tab handlers must not race the offline fixture.

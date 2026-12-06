@@ -1,0 +1,46 @@
+name: V105 exact performance successor audit (read-only)
+on:
+  push:
+    branches: [audit/v105-performance-release-20261206]
+permissions:
+  contents: read
+jobs:
+  exact-successor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Strict successor provenance and canonical event ordering
+        run: |
+          node scripts/audit-v105-performance-runtime.mjs
+          node --test tests/v105-hindsight-event-order.test.mjs tests/team-stage-render-reuse-v104.test.mjs tests/pick-revision-reuse-v104.test.mjs tests/consensus-render-reuse-v104.test.mjs tests/player-values-visible-render-v104.test.mjs tests/model-v319-metadata-boot-guard.test.mjs tests/canonical-live-values-refresh-isolated.test.mjs tests/finder-scoped-performance-parity.test.mjs tests/finder-natural-filter-matrix.test.mjs tests/targeted-max-value-search-stall.test.mjs tests/finder-assembled-site-loader.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs tests/trade-history-draft-lineage.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: isolated-v105
+          persist-credentials: false
+      - name: Recreate exactly the deployed Preview 678 application
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js)
+          for f in "${files[@]}"; do
+            mkdir -p "isolated-v105/$(dirname "$f")"
+            cp "$f" "isolated-v105/$f"
+          done
+          cd isolated-v105
+          git add -- "${files[@]}"
+          diff -u <(printf '%s\n' "${files[@]}" | sort) <(git diff --cached --name-only | sort)
+          node scripts/build-public-site.mjs
+          echo 'V105_EXACT_PROJECTED_RUNTIME_PASS'
+      - name: Browser rehearsal on actual projected runtime with all external traffic denied
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/rehearse-full-original-app-browser.mjs isolated-v105 --draft-lineage

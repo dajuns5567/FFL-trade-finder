@@ -484,7 +484,8 @@ assert(backend.includes('normalizeCompletedTrade(tx,week,bundle.season,tx.__live
   backend.includes('const draftSeasonTeamNames=Object.fromEntries(seasonBundles.map(b=>[String(b.season),b.teamNames]))'),
   'historical and live trades must retain cross-season draft results and correct trade-time team identities');
 assert(!backend.includes('bundle.teamNames,bundle.draftResults'),'historical trade resolution must not be limited to the transaction season draft list');
-assert(backend.includes('slot_to_roster_id'),'draft-result mapping must use Sleeper slot_to_roster_id rather than inference');
+const lineageSource=fs.readFileSync('netlify/functions/lib/trade-history-draft-lineage.mjs','utf8');
+assert(backend.includes('auditedDraftResultsForLeague(league)')&&backend.includes('resolveCompletedDraftResults({draft,draftId,picks,tradedPicks})')&&lineageSource.includes('draft?.slot_to_roster_id')&&lineageSource.includes('if(actualOwner!==expected)continue')&&lineageSource.includes('p.archive.owner!==owner||p.live.owner!==owner'),'draft-result mapping must use verified original pick ownership, never roster numbers as positions or uncorroborated board metadata');
 assert(backend.includes("TRADE_AUDIT_SEASONS=[2024,2025,2026]"),'2024–2026 linked trade audit coverage missing');
 assert(backend.includes('closestSnapshotItem'),'trade history must use stored Value History snapshots rather than fabricated historical values');
 assert(backend.includes("async function getTeamNetHistory(s,playerIds,teamId='')"),'team net-value history must accept a team-specific authoritative snapshot key');

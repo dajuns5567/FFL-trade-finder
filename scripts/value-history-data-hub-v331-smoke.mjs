@@ -366,7 +366,7 @@ assert(ui.includes('function historicalValueComparisonSection(trade)'),'Historic
 assert(ui.includes('function historicalDraftSlotLabel(p)'),'Trade History must format completed rookie selections from Sleeper round and draft slot');
 assert(ui.includes("String(slot).padStart(2,'0')")&&ui.includes("historicalDraftSlotLabel(p)"),'completed rookie pick labels must use Sleeper round + draft_slot notation');
 assert(ui.includes('function historicalPickOwnershipLabel(p,trade)'),'Historical Value Comparison must expose draft-pick ownership/origin context');
-assert(ui.includes("meta:\`From ${slotLabel||\`${p.season} R${p.round}\`} • ${ownership}\`"),'converted picks in Historical Value Comparison must show exact rookie slot and original ownership');
+assert(ui.includes("meta:\`From ${slotLabel||\`${p.season} R${p.round}\`} • ${ownership} • ${historicalPickOutcomeLabel(p)}\`"),'converted picks in Historical Value Comparison must show exact rookie slot, original ownership and verified drafting team');
 assert(!ui.includes("${p.season}.${String(p.pick_no).padStart(2,'0')}"),'Trade History must not display Sleeper overall pick_no as year.slot');
 
 assert(ui.includes("${open.hindsight?tradeValuePresentation(trade):''}${open.original?tradeEvaluatorSection(trade):''}${anyOpen?historicalValueComparisonSection(trade):''}"),'Trade History expanded order must remain Hindsight, Original Analysis, then Historical Value Comparison');

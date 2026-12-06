@@ -1112,7 +1112,7 @@ function historical2025PickEstimate(asset){
   if(Number.isFinite(recorded)&&recorded>0&&recorded<=7000)return {value:Math.round(recorded),source:'recorded'};
   const points=curves[Number(asset.round)];
   if(!points)return {value:null,source:'unavailable'};
-  const n=Number(asset.historyProjectedSlot),verified=['archived-before-trade','verified-completed-week-5050'].includes(asset.historyProjectionSource)&&Number.isInteger(n)&&n>=1&&n<=32;
+  const n=Number(asset.historyProjectedSlot),verified=['archived-before-trade','verified-completed-week-5050','verified-draft-in-progress-2025'].includes(asset.historyProjectionSource)&&Number.isInteger(n)&&n>=1&&n<=32;
   const slot=verified?n:16.5;
   let raw=points.at(-1)[1];
   for(let i=1;i<points.length;i++){
@@ -1176,6 +1176,14 @@ function historicalPickProjectionEvidence(side,p,trade){
  const createdMs=Date.parse(String(trade?.created||''));
  const cutoverMs=Date.parse('2026-09-25T04:00:00.000Z');
  const postCutover=Number.isFinite(createdMs)&&createdMs>=cutoverMs;
+ // Sleeper draft metadata independently audited in run 47593302038.
+ // Before the board opened we cannot prove when the final order was set.
+ const draftStart2025=1750976139501,draftEnd2025=1751416487303;
+ const actualSlot=Number(p?.draft_slot);
+ if(Number(p?.season)===2025&&Number.isFinite(createdMs)&&createdMs>=draftStart2025&&createdMs<=draftEnd2025&&
+   String(p?.draft_id)==='1180251688940855297'&&Number.isInteger(actualSlot)&&actualSlot>=1&&actualSlot<=32&&
+   /verified audit 47593302038/.test(String(p?.draft_result_source||''))&&!String(p?.settlement_status||'').startsWith('post_draft_'))
+  return{slot:actualSlot,source:'verified-draft-in-progress-2025'};
  const owner=Number(p?.original_roster_id);
  const ranking=trade?.ranking_at_trade;
  const rankCandidate=ranking?.slots?.[String(owner)],rank=Number(rankCandidate);
@@ -1201,6 +1209,7 @@ function originalPickProjectionText(round,slot,source){
  if(!label)return'Historical projected slot unavailable';
  if(source==='verified-completed-week-5050')return label+' at trade (verified 50/50)';
  if(source==='archived-before-trade')return label+' • recorded before trade';
+ if(source==='verified-draft-in-progress-2025')return label+' • verified draft order at trade';
  return'Historical projected slot unavailable';
 }
 function historicalPlayerValue(side,id){

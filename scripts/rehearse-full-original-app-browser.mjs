@@ -197,7 +197,7 @@ try{
     {roster_id:'2',player_ids:[],picks:[{season:2025,round:3,original_roster_id:'14',drafted_player_id:'12641',draft_slot:9,pick_no:73,drafted_by_roster_id:'2',drafted_by_team_name:'Miami Dolphins',received_by_roster_id:'2'}],then_picks:[{id:'pick-2025-3-14',value:1000}],then_players:[]},
     {roster_id:'14',player_ids:['5086'],picks:[],then_players:[{id:'5086',value:1000}],then_picks:[]}]},
    {id:'1384371029907890176',created:'2026-07-19T12:00:00Z',season:2026,roster_ids:['7','9'],team_names:{'7':'Cleveland Browns','9':'Houston Texans'},sides:[
-    {roster_id:'7',player_ids:[],picks:[{season:2026,round:3,original_roster_id:'6',drafted_player_id:'13504',draft_slot:29,pick_no:93,drafted_by_roster_id:'9',drafted_by_team_name:'Houston Texans',received_by_roster_id:'7',settlement_status:'post_draft_transfer_unverified'}],then_picks:[{id:'pick-2026-3-6',value:1000}],then_players:[]},
+    {roster_id:'7',player_ids:[],picks:[{season:2026,round:3,original_roster_id:'6',drafted_player_id:'13504',draft_slot:29,pick_no:93,drafted_by_roster_id:'9',drafted_by_team_name:'Houston Texans',received_by_roster_id:'7',settlement_status:'post_draft_no_player_transfer'}],then_picks:[{id:'pick-2026-3-6',value:1000}],then_players:[]},
     {roster_id:'9',player_ids:[],picks:[{season:2028,round:3,original_roster_id:'7',received_by_roster_id:'9'}],then_picks:[{id:'pick-2028-3-7',value:1000}],then_players:[]}]}];
   const tradePayload={trades:fixtures,live_trade_feed:{state:'current'}};
   await page.route('**/.netlify/functions/value-history?**',route=>{
@@ -245,14 +245,14 @@ try{
     const verify=async(loc,section)=>{
      const content=await loc.innerText({timeout:15000});
      assert(content.includes(c.player)&&content.includes(c.slot)&&content.includes('Drafted by '+c.team),section+' incorrect draft identity: '+content);
-     if(c.different)assert(content.includes('Different from pick recipient')&&content.includes('Post-draft transfer unverified'),section+' conflated selecting roster with trade recipient or credited unverified settlement');
+     if(c.different)assert(content.includes('Different from pick recipient')&&content.includes('No player transfer in this trade'),section+' conflated selecting roster with trade recipient or credited a player not transferred');
      if(c.id===fixtures[0].id)assert(!content.includes('Tre Harris'),'Old incorrect Evans identity returned');
     };
     await verify(card.locator('.vh-compact-trade'),'compact trade');
     const hindsight=card.locator('[data-vh-trade-toggle="hindsight"]'),original=card.locator('[data-vh-trade-toggle="original"]');
     await hindsight.click();
     await verify(card.locator('.vh-hindsight'),'Hindsight');
-    if(c.different)assert.equal(await card.locator('.vh-hindsight .vh-result-board').count(),0,'unverified post-draft trade cannot have a Hindsight grade');
+    if(c.different)assert.equal(await card.locator('.vh-hindsight .vh-result-board').count(),0,'used pick without player transfer cannot have an inferred Hindsight grade');
     await original.click();
     await verify(card.locator('.vh-history-section').filter({hasText:'Original Trade Analysis'}),'Original Trade Analysis');
     await verify(card.locator('.vh-history-section').filter({hasText:'Historical value comparison'}),'Historical value comparison');

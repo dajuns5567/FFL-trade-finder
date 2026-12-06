@@ -22,7 +22,11 @@ jobs:
           set -euo pipefail
           git fetch origin cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
           git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD
-          test "$(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)" = "$(printf '%s\n' .github/workflows/v104-startup-performance-audit.yml .github/workflows/v104-startup-overlap-regression.yml sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js tests/startup-overlap-v104.test.mjs | sort)"
+          if grep -q 'command = "node scripts/build-startup-preview-672.mjs"' netlify.toml; then
+            node scripts/audit-startup-preview-672-scope.mjs
+          else
+            test "$(git diff --name-only ed261127b27dc13b947e3eae0dc7b130bd36f750 HEAD | sort)" = "$(printf '%s\n' .github/workflows/v104-startup-performance-audit.yml .github/workflows/v104-startup-overlap-regression.yml sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js tests/startup-overlap-v104.test.mjs | sort)"
+          fi
           for f in sleeper-history-client-v22.js team-context-v90.js team-context-owner-map-v368.js; do node --check "$f"; done
           node --test tests/startup-overlap-v104.test.mjs
           test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e

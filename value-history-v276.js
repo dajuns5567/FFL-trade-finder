@@ -980,9 +980,22 @@ function primeTradeHistoryCache(data){
   return true;
 }
 let tradeHistoryPending=null;
+// Preserve one forced search per document, but do not compete with the
+// critical Sleeper/consensus boot unless the user requests trade data.
+let siteOpenTradeSearchNeeded=true,siteOpenTradeSearchTimer=null;
+const SITE_OPEN_TRADE_SEARCH_MAX_DELAY=30000;
+function claimSiteOpenTradeSearch(){
+  if(!siteOpenTradeSearchNeeded)return false;
+  siteOpenTradeSearchNeeded=false;
+  if(siteOpenTradeSearchTimer!==null)clearTimeout(siteOpenTradeSearchTimer);
+  siteOpenTradeSearchTimer=null;
+  window.removeEventListener('fll:valuation-refreshed',startSiteOpenTradeSearch);
+  return true;
+}
 async function tradeHistoryFetch({force=false}={}){
-  // Every site opening forces an actual completed-trade search, even when
-  // the tab is hidden or a prior page left a shared browser cache behind.
+  // An explicit navigation before the deferred search takes its place:
+  // request fresh live trades, not a shared or stale browser snapshot.
+  if(claimSiteOpenTradeSearch())force=true;
   if(tradeHistoryPending)return tradeHistoryPending;
   if(!force&&tradeHistoryCache&&Date.now()-tradeHistoryCacheAt<TRADE_HISTORY_REFRESH_MS)
     return tradeHistoryCache;
@@ -1018,13 +1031,21 @@ async function tradeHistoryFetchNetwork(force){
   }
   throw last||Error('trade history unavailable');
 }
-function searchTradesOnSiteOpen(){
-  // Fire on every new document load rather than waiting for the user to open
-  // Trade History or for an elapsed 5-minute timer.
+function startSiteOpenTradeSearch(){
+  if(!siteOpenTradeSearchNeeded)return;
   tradeHistoryFetch({force:true}).then(()=>{
     const panel=document.getElementById('tradeHistory');
     if(panel&&!panel.hidden)renderTradeHistory();
   }).catch(error=>console.warn('trade-history-site-open-check-unavailable',String(error?.message||error)));
+}
+function searchTradesOnSiteOpen(){
+  if(!siteOpenTradeSearchNeeded||siteOpenTradeSearchTimer!==null)return;
+  // Every document still performs a fresh search even if never navigated
+  // to Trade History. A failed/slow core cannot postpone it indefinitely.
+  const phase=window.__fllValueRefresh?.phase;
+  const alreadyFinished=['complete','complete-with-lkg','failed'].includes(phase);
+  window.addEventListener('fll:valuation-refreshed',startSiteOpenTradeSearch,{once:true});
+  siteOpenTradeSearchTimer=setTimeout(startSiteOpenTradeSearch,alreadyFinished?0:SITE_OPEN_TRADE_SEARCH_MAX_DELAY);
 }
 function refreshVisibleTradeHistory(){
   const panel=document.getElementById('tradeHistory');

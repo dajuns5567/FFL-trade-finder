@@ -3,7 +3,7 @@ import {snapshotsThroughEdition} from './lib/inquirer-market-window.mjs';
 import {playerWeeklyMilestoneAwards} from './lib/player-weekly-milestone-awards.mjs';
 import {verifiedSleeperCompletedAwardWeek} from './lib/league-award-completion-fallback.mjs';
 import {liveTradeWeekLimit,mergeCompletedTradeAuditWeeks} from './lib/trade-history-live-source.mjs';
-import {resolveCompletedDraftResults,resolveHistoricalTradePick} from './lib/trade-history-draft-lineage.mjs';
+import {auditedDraftResultsForLeague,resolveCompletedDraftResults,resolveHistoricalTradePick} from './lib/trade-history-draft-lineage.mjs';
 import {getPickOrder5050,postCutoverTrade} from './lib/pick-order-5050.mjs';
 import { getStore } from '@netlify/blobs';
 
@@ -1274,6 +1274,8 @@ function historicalTeamNames(users,rosters){
   return out;
 }
 async function exactDraftResultMap(league){
+  // Completed audited seasons use immutable reconstructed ownership, not mutable draft-board metadata.
+  const audited=auditedDraftResultsForLeague(league);if(audited)return audited;
   const leagueId=String(league?.league_id||'');if(!leagueId)return new Map();
   const drafts=await tradeJson(`${SCORING_API}/league/${leagueId}/drafts`).catch(()=>[]),out=new Map(),ambiguous=new Set();
   for(const meta of Array.isArray(drafts)?drafts:[]){

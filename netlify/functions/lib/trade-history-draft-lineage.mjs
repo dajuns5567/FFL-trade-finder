@@ -111,10 +111,13 @@ export function resolveHistoricalTradePick(tx,pick,results){
  if(!season||!round||!original)return null;
  const result=results.get(tradePickKey(season,round,original));
  if(!result)return null;
- // A completed pick transfer after the actual final selection is not proof
- // that the selected player changed hands. Keep the verified selection but
- // do not credit its value to a recipient without verified settlement.
+ // Completed post-draft pick transfers preserve the actual selection, but
+ // transaction adds/drops, not the pick key, establish a player transfer.
+ // An explicitly transferred player is already counted as a player asset.
  const completed=positive(tx?.status_updated),draftEnd=positive(result.draft_completed_at);
  const postDraft=!!(completed&&draftEnd&&completed>draftEnd);
- return postDraft?{...result,settlement_status:'post_draft_transfer_unverified'}:result;
+ if(!postDraft)return result;
+ const received=id(pick.owner_id),from=id(tx?.drops?.[result.player_id]),to=id(tx?.adds?.[result.player_id]);
+ const playerTransferred=!!(received&&from&&from!==received&&to===received);
+ return {...result,settlement_status:playerTransferred?'post_draft_player_transferred_separately':'post_draft_no_player_transfer'};
 }

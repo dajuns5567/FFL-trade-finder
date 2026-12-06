@@ -1,0 +1,61 @@
+name: Historical 2025 pick valuation audit (read-only)
+on:
+  push:
+    branches: [fix/trade-history-2025-pick-values-20261206]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: sleeper-data
+          path: sleeper-audit
+          persist-credentials: false
+      - name: Check original valuation and history scope
+        run: |
+          node --check value-history-v276.js
+          node --test tests/trade-history-2025-pick-values.test.mjs
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import vm from 'node:vm';
+          import {auditedDraftResultsForLeague,resolveHistoricalTradePick} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
+          const s=fs.readFileSync('value-history-v276.js','utf8');
+          const a=s.indexOf('function historical2025PickEstimate('),b=s.indexOf('function fairWithValue(',a);
+          const ctx={retroactiveTradeHistoryPickValue:()=>{throw Error('2025 pick must not use live valuation')}};
+          vm.createContext(ctx);vm.runInContext(s.slice(a,b),ctx);
+          ctx.historicalPickSnapshotRow=()=>null;
+          vm.runInContext(s.slice(s.indexOf('function historicalPickProjectionEvidence('),s.indexOf('function historicalPickProjectedSlot(')),ctx);
+          const lineage=auditedDraftResultsForLeague({season:2025,league_id:'1180251688940855296'});
+          const seen=new Set(),rows=[];
+          for(const year of [2024,2025,2026]){
+            const d=JSON.parse(fs.readFileSync('sleeper-audit/data/sleeper/league-audit/'+year+'/transactions.json','utf8'));
+            for(const t of Object.values(d).flat()){
+              if(t.type!=='trade'||t.status!=='complete'||seen.has(t.transaction_id))continue;
+              seen.add(t.transaction_id);
+              for(const p of t.draft_picks||[]){
+                if(Number(p.season)!==2025)continue;
+                const mapped=resolveHistoricalTradePick(t,p,lineage);
+                assert(mapped,'Missing independently audited draft lineage');
+                const evidence=ctx.historicalPickProjectionEvidence({}, {...p,draft_slot:mapped.draft_slot,draft_id:mapped.draft_id,draft_result_source:mapped.source,settlement_status:mapped.settlement_status},{season:year,created:new Date(t.created).toISOString()});
+                const asset={type:'pick',season:2025,round:Number(p.round),historyPick:mapped,historyProjectedSlot:evidence.slot,historyProjectionSource:evidence.source};
+                const value=ctx.originalHistoricalPickValue(asset,{});
+                assert(value>0&&value<=7000);
+                assert.equal(value,ctx.tradeHistoryEvaluatorValue(asset,{}));
+                rows.push({id:t.transaction_id,round:Number(p.round),value,source:ctx.historical2025PickEstimate(asset).source});
+              }
+            }
+          }
+          assert(rows.length>=171);
+          const groups=[1,2,3].map(round=>({round,count:rows.filter(r=>r.round===round).length,min:Math.min(...rows.filter(r=>r.round===round).map(r=>r.value)),max:Math.max(...rows.filter(r=>r.round===round).map(r=>r.value))}));
+          console.log('HISTORICAL_2025_PICK_AUDIT '+JSON.stringify({transfers:rows.length,trades:new Set(rows.map(r=>r.id)).size,groups,bySource:rows.reduce((a,r)=>(a[r.source]=(a[r.source]||0)+1,a),{}),over7000:rows.filter(r=>r.value>7000).length}));
+          NODE

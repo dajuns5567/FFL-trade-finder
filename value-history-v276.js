@@ -1097,10 +1097,45 @@ function retroactiveTradeHistoryPickValue(asset,trade){
   return Math.max(0,Math.round((live*historicalFactor/currentFactor)/5)*5);
 }
 window.retroactiveTradeHistoryPickValueV461=retroactiveTradeHistoryPickValue;
+// Historical 2025 picks predate the retained valuation archive. Use the
+// established v92 32-team source curve, normalized to the 7,000 first-pick
+// ceiling, without asking today's evaluator to price an expired asset.
+// A missing trade-time slot is NOT the eventual selection or a current rank.
+// Use the midpoint of the 32-slot curve as an explicitly round-only estimate.
+function historical2025PickEstimate(asset){
+  const curves={1:[[1,4200],[4,3600],[8,3000],[16,2300],[24,1700],[32,1300]],
+    2:[[1,1200],[8,1000],[16,800],[24,640],[32,500]],
+    3:[[1,450],[8,380],[16,300],[24,235],[32,175]]};
+  if(Number(asset?.season)!==2025||asset?.type!=='pick')return {value:null,source:'unavailable'};
+  if(String(asset.historyPick?.settlement_status||'').startsWith('post_draft_'))return {value:null,source:'unavailable'};
+  const recorded=Number(asset.historyRecordedValue);
+  if(Number.isFinite(recorded)&&recorded>0&&recorded<=7000)return {value:Math.round(recorded),source:'recorded'};
+  const points=curves[Number(asset.round)];
+  if(!points)return {value:null,source:'unavailable'};
+  const n=Number(asset.historyProjectedSlot),verified=['archived-before-trade','verified-completed-week-5050','verified-draft-in-progress-2025'].includes(asset.historyProjectionSource)&&Number.isInteger(n)&&n>=1&&n<=32;
+  const slot=verified?n:16.5;
+  let raw=points.at(-1)[1];
+  for(let i=1;i<points.length;i++){
+    if(slot<=points[i][0]){
+      const [a,x]=points[i-1],[b,y]=points[i];raw=x+(y-x)*(slot-a)/(b-a);break;
+    }
+  }
+  return {value:Math.min(7000,Math.max(0,Math.round((raw*7000/4200)/5)*5)),
+    source:verified?'reconstructed-slot':'reconstructed-round'};
+}
+function originalHistoricalPickValue(asset,trade){
+  return Number(asset?.season)===2025?historical2025PickEstimate(asset).value:retroactiveTradeHistoryPickValue(asset,trade);
+}
+function historical2025PickNote(asset){
+  if(Number(asset?.season)!==2025)return '';
+  const e=historical2025PickEstimate(asset);
+  return e.source==='recorded'?'Recorded historical value':e.source==='reconstructed-slot'?'Reconstructed from trade-time slot; not recorded':e.source==='reconstructed-round'?'Round-only estimate; trade-time slot unavailable':'Historical pick value unavailable';
+}
 function tradeHistoryEvaluatorValue(asset,trade){
   if(!asset)return null;
   const side=(trade?.sides||[]).find(s=>Number(s?.roster_id)===Number(asset?.owner));
   if(asset.type==='pick'){
+    if(Number(asset.season)===2025)return originalHistoricalPickValue(asset,trade);
     const recorded=Number(asset.historyRecordedValue);
     if(Number.isFinite(recorded)&&recorded>0)return Math.round(recorded);
     return retroactiveTradeHistoryPickValue(asset,trade);
@@ -1141,6 +1176,14 @@ function historicalPickProjectionEvidence(side,p,trade){
  const createdMs=Date.parse(String(trade?.created||''));
  const cutoverMs=Date.parse('2026-09-25T04:00:00.000Z');
  const postCutover=Number.isFinite(createdMs)&&createdMs>=cutoverMs;
+ // Sleeper draft metadata independently audited in run 47593302038.
+ // Before the board opened we cannot prove when the final order was set.
+ const draftStart2025=1750976139501,draftEnd2025=1751416487303;
+ const actualSlot=Number(p?.draft_slot);
+ if(Number(p?.season)===2025&&Number.isFinite(createdMs)&&createdMs>=draftStart2025&&createdMs<=draftEnd2025&&
+   String(p?.draft_id)==='1180251688940855297'&&Number.isInteger(actualSlot)&&actualSlot>=1&&actualSlot<=32&&
+   /verified audit 47593302038/.test(String(p?.draft_result_source||''))&&!String(p?.settlement_status||'').startsWith('post_draft_'))
+  return{slot:actualSlot,source:'verified-draft-in-progress-2025'};
  const owner=Number(p?.original_roster_id);
  const ranking=trade?.ranking_at_trade;
  const rankCandidate=ranking?.slots?.[String(owner)],rank=Number(rankCandidate);
@@ -1166,6 +1209,7 @@ function originalPickProjectionText(round,slot,source){
  if(!label)return'Historical projected slot unavailable';
  if(source==='verified-completed-week-5050')return label+' at trade (verified 50/50)';
  if(source==='archived-before-trade')return label+' • recorded before trade';
+ if(source==='verified-draft-in-progress-2025')return label+' • verified draft order at trade';
  return'Historical projected slot unavailable';
 }
 function historicalPlayerValue(side,id){
@@ -1207,10 +1251,12 @@ function sideValueModel(side,trade){
     currentItems.push({label:playerName(id),meta:currentTradePlayerMeta(id),kind:'player',value:now});
   }
   for(const p of side.picks||[]){
-    const pickAsset=tradePickAsset(p,side.roster_id),recorded=historicalPickValue(side,p),then=recorded??retroactiveTradeHistoryPickValue(pickAsset,trade);
+    const pickAsset=tradePickAsset(p,side.roster_id),recorded=historicalPickValue(side,p),evidence=historicalPickProjectionEvidence(side,p,trade);
+    if(pickAsset){if(recorded!=null)pickAsset.historyRecordedValue=recorded;pickAsset.historyProjectedSlot=evidence.slot;pickAsset.historyProjectionSource=evidence.source;}
+    const then=Number(p.season)===2025?originalHistoricalPickValue(pickAsset,trade):recorded??retroactiveTradeHistoryPickValue(pickAsset,trade);
     if(then==null)atTradeComplete=false;
     const ownership=historicalPickOwnershipLabel(p,trade),slotLabel=historicalDraftSlotLabel(p),projection=historicalPickProjectionEvidence(side,p,trade),projectedAtTradeText=originalPickProjectionText(p.round,projection.slot,projection.source);
-    atTradeItems.push({label:`Draft pick: ${p.season} R${p.round}`,meta:`${projectedAtTradeText} • ${ownership}`,kind:'pick',value:then});
+    atTradeItems.push({label:`Draft pick: ${p.season} R${p.round}`,meta:`${projectedAtTradeText} • ${ownership}${Number(p.season)===2025?' • '+historical2025PickNote(pickAsset):''}`,kind:'pick',value:then});
     if(p.drafted_player_id){
       const drafted=tradePlayerAsset(p.drafted_player_id,side.roster_id),now=String(p.settlement_status||'').startsWith('post_draft_')?null:currentEvaluatorValue(drafted);if(now==null)currentComplete=false;
       currentItems.push({label:playerName(p.drafted_player_id),meta:`From ${slotLabel||`${p.season} R${p.round}`} • ${ownership} • ${historicalPickOutcomeLabel(p)}`,kind:'drafted-player',value:now});
@@ -1351,7 +1397,7 @@ function evaluatorAssetRow(asset,trade){
   let meta='';
   if(asset?.type==='pick'){
     const original=historicalTradeTeamName(trade,asset.original_owner),slotLabel=historicalDraftSlotLabel({season:asset.season,round:asset.round,draft_slot:asset.historyPick?.draft_slot}),used=asset.historyPick?.drafted_player_id?` • selected ${playerName(asset.historyPick.drafted_player_id)}${slotLabel?` at ${slotLabel}`:''} • ${historicalPickOutcomeLabel(asset.historyPick)}`:'',projectedAtTrade=originalPickProjectionText(asset.round,asset.historyProjectedSlot,asset.historyProjectionSource);
-    meta=`Draft pick • ${projectedAtTrade} • original: ${original}${used}`;
+    meta=`Draft pick • ${projectedAtTrade} • original: ${original}${used}${Number(asset.season)===2025?' • '+historical2025PickNote(asset):''}`;
   }else meta=currentTradePlayerMeta(asset?.id);
   return`<div class="vh-eval-asset"><div><b>${esc(label)}</b><small>${esc(meta)}</small></div><strong>${value==null?'—':fmt(value)}</strong></div>`
 }

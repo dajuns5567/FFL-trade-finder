@@ -1,4 +1,5 @@
 import {AWARD_RECORDS_PATH,mergeDraftRecords,mergeAwardPeriods,verifiedAwardRecords} from './lib/award-records-durable.mjs';
+import {awardDraftSelections,assertAuditedAwardDraftCoverage} from './lib/draft-award-attribution.mjs';
 import {rejectArchiveWrite,readBoundedJson} from './lib/public-release-authorization.mjs';
 import {inquirerMarketCutoff,editionAvailability} from './lib/inquirer-market-window.mjs';
 import {completedLeagueWeekView} from './lib/league-completed-week.mjs';
@@ -1046,8 +1047,9 @@ async function draftAwards(){
   for(const d of drafts||[]){
    const did=String(d?.draft_id||'');if(!did)continue;
    const [draft,picks]=await Promise.all([fetchJson(`${API}/draft/${did}`).catch(()=>d),fetchJson(`${API}/draft/${did}/picks`).catch(()=>[])]);
-   for(const p of picks||[])out.push({season:Number(draft?.season||season),round:Number(p?.round)||null,pick_no:Number(p?.pick_no)||null,draft_slot:Number(p?.draft_slot)||null,roster_id:String(p?.roster_id||''),player_id:String(p?.player_id||''),draft_id:did});
+   out.push(...awardDraftSelections({league:seasonLeague,draft,draftId:did,picks}));
   }
+  assertAuditedAwardDraftCoverage(seasonLeague,out);
  }
  return{draft_picks:out};
 }

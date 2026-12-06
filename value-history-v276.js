@@ -1042,7 +1042,7 @@ function historicalTradeTeamName(trade,id){const archived=String(trade?.team_nam
 function tradePickAsset(p,receiver){
   const original=Number(p?.original_roster_id)||0,season=Number(p?.season)||0,round=Number(p?.round)||0;
   if(!season||!round||!original)return null;
-  return{type:'pick',id:`pick-${season}-${round}-${original}`,season,round,owner:Number(receiver)||0,original_owner:original,name:`${season} R${round}`,source:'sleeper-history',historyPick:{drafted_player_id:p?.drafted_player_id||null,draft_slot:p?.draft_slot||null,pick_no:p?.pick_no||null,draft_id:p?.draft_id||null}};
+  return{type:'pick',id:`pick-${season}-${round}-${original}`,season,round,owner:Number(receiver)||0,original_owner:original,name:`${season} R${round}`,source:'sleeper-history',historyPick:{drafted_player_id:p?.drafted_player_id||null,draft_slot:p?.draft_slot||null,pick_no:p?.pick_no||null,draft_id:p?.draft_id||null,drafted_by_roster_id:p?.drafted_by_roster_id||null,drafted_by_team_name:p?.drafted_by_team_name||null,received_by_roster_id:p?.received_by_roster_id||null}};
 }
 function tradePlayerAsset(id,receiver){return{type:'player',id:String(id),owner:Number(receiver)||0,name:playerName(id)}}
 function currentEvaluatorValue(asset){
@@ -1180,9 +1180,19 @@ function historicalPickOwnershipLabel(p,trade){
   const original=p?.original_roster_id?historicalTradeTeamName(trade,p.original_roster_id):'Unknown original team';
   return `Original pick: ${original}`
 }
+function historicalPickSelectionLabel(p){
+  const roster=String(p?.drafted_by_roster_id||'').trim();
+  if(!roster)return 'Drafting team unverified';
+  const name=String(p?.drafted_by_team_name||'').trim();
+  return `Drafted by ${name||`Roster ${roster}`}`;
+}
+function historicalPickOutcomeLabel(p){
+  const selection=historicalPickSelectionLabel(p),receiver=String(p?.received_by_roster_id||''),drafter=String(p?.drafted_by_roster_id||'');
+  return receiver&&drafter&&receiver!==drafter?`${selection} • Different from pick recipient`:selection;
+}
 function tradePickLabel(p,trade){
   const original=p.original_roster_id?historicalTradeTeamName(trade,p.original_roster_id):'Unknown original team';
-  const slotLabel=historicalDraftSlotLabel(p),used=p.drafted_player_id?` → selected ${esc(playerName(p.drafted_player_id))}${slotLabel?` at ${esc(slotLabel)}`:''}`:'';
+  const slotLabel=historicalDraftSlotLabel(p),used=p.drafted_player_id?` → selected ${esc(playerName(p.drafted_player_id))}${slotLabel?` at ${esc(slotLabel)}`:''} • ${esc(historicalPickOutcomeLabel(p))}`:'';
   return`${esc(p.season)} Round ${esc(p.round)} • original: ${esc(original)}${used}`;
 }
 function sideValueModel(side,trade){
@@ -1200,7 +1210,7 @@ function sideValueModel(side,trade){
     atTradeItems.push({label:`Draft pick: ${p.season} R${p.round}`,meta:`${projectedAtTradeText} • ${ownership}`,kind:'pick',value:then});
     if(p.drafted_player_id){
       const drafted=tradePlayerAsset(p.drafted_player_id,side.roster_id),now=currentEvaluatorValue(drafted);if(now==null)currentComplete=false;
-      currentItems.push({label:playerName(p.drafted_player_id),meta:`From ${slotLabel||`${p.season} R${p.round}`} • ${ownership}`,kind:'drafted-player',value:now});
+      currentItems.push({label:playerName(p.drafted_player_id),meta:`From ${slotLabel||`${p.season} R${p.round}`} • ${ownership} • ${historicalPickOutcomeLabel(p)}`,kind:'drafted-player',value:now});
     }else{
       const now=currentEvaluatorValue(pickAsset);if(now==null)currentComplete=false;
       currentItems.push({label:`Draft pick: ${p.season} R${p.round}`,meta:ownership,kind:'pick',value:now});
@@ -1252,7 +1262,7 @@ function tradeHindsightAssets(side){
   for(const p of side?.picks||[]){
     if(p?.drafted_player_id){
       const a=tradePlayerAsset(p.drafted_player_id,side.roster_id);
-      a.hindsightFromPick={season:Number(p.season)||null,round:Number(p.round)||null,original_roster_id:Number(p.original_roster_id)||null,draft_slot:Number(p.draft_slot)||null,pick_no:Number(p.pick_no)||null};
+      a.hindsightFromPick={season:Number(p.season)||null,round:Number(p.round)||null,original_roster_id:Number(p.original_roster_id)||null,draft_slot:Number(p.draft_slot)||null,pick_no:Number(p.pick_no)||null,drafted_by_roster_id:p.drafted_by_roster_id||null,drafted_by_team_name:p.drafted_by_team_name||null,received_by_roster_id:p.received_by_roster_id||null};
       out.push(a);
     }else{
       const a=tradePickAsset(p,side.roster_id);if(a)out.push(a);
@@ -1279,7 +1289,7 @@ function hindsightAssetRow(asset,trade){
   if(asset?.hindsightFromPick){
     const p=asset.hindsightFromPick,original=p.original_roster_id?historicalTradeTeamName(trade,p.original_roster_id):'Unknown original team';
     const slotLabel=historicalDraftSlotLabel(p);
-    meta=`${currentTradePlayerMeta(asset.id)} • from ${slotLabel||`${p.season} R${p.round}`} • original: ${original}`;
+    meta=`${currentTradePlayerMeta(asset.id)} • from ${slotLabel||`${p.season} R${p.round}`} • original: ${original} • ${historicalPickOutcomeLabel(p)}`;
   }else if(asset?.type==='pick'){
     const projectedNow=projectedPickSlotText(asset.round,currentPickProjectionSlot(asset),'now');
     meta=`Draft pick${projectedNow?` • ${projectedNow}`:''} • original: ${historicalTradeTeamName(trade,asset.original_owner)}`;
@@ -1335,7 +1345,7 @@ function evaluatorAssetRow(asset,trade){
   const value=tradeHistoryEvaluatorValue(asset,trade),label=asset?.type==='pick'?(asset.name||`${asset.season} R${asset.round}`):playerName(asset?.id);
   let meta='';
   if(asset?.type==='pick'){
-    const original=historicalTradeTeamName(trade,asset.original_owner),slotLabel=historicalDraftSlotLabel({season:asset.season,round:asset.round,draft_slot:asset.historyPick?.draft_slot}),used=asset.historyPick?.drafted_player_id?` • selected ${playerName(asset.historyPick.drafted_player_id)}${slotLabel?` at ${slotLabel}`:''}`:'',projectedAtTrade=originalPickProjectionText(asset.round,asset.historyProjectedSlot,asset.historyProjectionSource);
+    const original=historicalTradeTeamName(trade,asset.original_owner),slotLabel=historicalDraftSlotLabel({season:asset.season,round:asset.round,draft_slot:asset.historyPick?.draft_slot}),used=asset.historyPick?.drafted_player_id?` • selected ${playerName(asset.historyPick.drafted_player_id)}${slotLabel?` at ${slotLabel}`:''} • ${historicalPickOutcomeLabel(asset.historyPick)}`:'',projectedAtTrade=originalPickProjectionText(asset.round,asset.historyProjectedSlot,asset.historyProjectionSource);
     meta=`Draft pick • ${projectedAtTrade} • original: ${original}${used}`;
   }else meta=currentTradePlayerMeta(asset?.id);
   return`<div class="vh-eval-asset"><div><b>${esc(label)}</b><small>${esc(meta)}</small></div><strong>${value==null?'—':fmt(value)}</strong></div>`
@@ -1364,7 +1374,7 @@ function compactTradePlayerMeta(id){
 function compactTradeSide(side,trade){
   const assets=[];
   for(const id of side?.player_ids||[])assets.push(`<span class="vh-compact-asset"><b>${esc(playerName(id))}</b><small>${esc(compactTradePlayerMeta(id))}</small></span>`);
-  for(const p of side?.picks||[]){const projection=historicalPickProjectionEvidence(side,p,trade);assets.push(`<span class="vh-compact-asset"><b>${esc(p.season)} R${esc(p.round)}${p?.drafted_player_id?` → ${esc(playerName(p.drafted_player_id))}`:''}</b><small>${esc(originalPickProjectionText(p.round,projection.slot,projection.source))}</small></span>`)}
+  for(const p of side?.picks||[]){const projection=historicalPickProjectionEvidence(side,p,trade);assets.push(`<span class="vh-compact-asset"><b>${esc(p.season)} R${esc(p.round)}${p?.drafted_player_id?` → ${esc(playerName(p.drafted_player_id))}`:''}</b><small>${esc(originalPickProjectionText(p.round,projection.slot,projection.source))}${p?.drafted_player_id?` • ${esc(historicalDraftSlotLabel(p)||'')} • ${esc(historicalPickOutcomeLabel(p))}`:''}</small></span>`)}
   return`<div class="vh-compact-side"><div class="vh-compact-header"><b>${esc(historicalTradeTeamName(trade,side?.roster_id))}</b><small class="vh-receives-label">Receives</small></div><div class="vh-compact-assets">${assets.join('')||'<span class="vh-compact-asset">No assets</span>'}</div></div>`
 }
 function tradeCard(trade){

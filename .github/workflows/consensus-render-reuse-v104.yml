@@ -1,0 +1,61 @@
+name: V104 consensus ranking cache reuse audit (read-only)
+on:
+  push:
+    branches: [perf/consensus-render-reuse-v104-20261205]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify Preview 674 runtime preserved and canonical ranking parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin 13c68a06818a20536e7cc0ba81e51882a0529cad
+          if grep -q 'command = "node scripts/build-consensus-reuse-preview-675.mjs"' netlify.toml; then
+            node scripts/audit-consensus-reuse-preview-675-scope.mjs
+          else
+            diff -u <(printf '%s\n' .github/workflows/consensus-render-reuse-v104.yml nonblocking-consensus-v277.js tests/consensus-render-reuse-v104.test.mjs | sort) <(git diff --name-only 13c68a06818a20536e7cc0ba81e51882a0529cad HEAD | sort)
+          fi
+          test "$(git hash-object ui-player-values-v139.js)" = 9b3dbf6078ecf21f475e396473647997d5099165
+          test "$(git hash-object modeled-player-values-v319.js)" = e208dbc6847eae1ea94b4f7419899aa290e7ed69
+          test "$(git hash-object sleeper-history-client-v22.js)" = 72623117bd5dede550a70c7c9d1c2466ff7d94f0
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e
+          node --check nonblocking-consensus-v277.js
+          node --test tests/consensus-render-reuse-v104.test.mjs tests/player-values-visible-render-v104.test.mjs tests/trade-history-live-sleeper.test.mjs tests/trade-history-original-pick-projection-v114.test.mjs tests/trade-history-draft-lineage.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          path: isolated-v104
+          persist-credentials: false
+      - name: Build exact V104 plus retained Preview 674 and one new scheduling change
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js)
+          for f in "${files[@]}"; do
+            mkdir -p "isolated-v104/$(dirname "$f")"
+            cp "$f" "isolated-v104/$f"
+          done
+          cd isolated-v104
+          git add -- "${files[@]}"
+          diff -u <(printf '%s\n' "${files[@]}" | sort) <(git diff --cached --name-only | sort)
+          node scripts/build-public-site.mjs
+          cmp ui-player-values-v139.js .public-site/ui-player-values-v139.js
+          cmp nonblocking-consensus-v277.js .public-site/nonblocking-consensus-v277.js
+          echo 'CONSENSUS_RENDER_REUSE_ISOLATED_BUILD_PASS'
+      - name: Full original browser regression
+        shell: bash
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node scripts/rehearse-full-original-app-browser.mjs isolated-v104 --draft-lineage

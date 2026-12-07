@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-07T03:28:01.784Z",
+  "generatedAt": "2026-12-07T15:14:51.217Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -615,6 +615,8 @@
         "CAR"
       ],
       "13": [
+        "LAR",
+        "KC",
         "ATL",
         "DET",
         "CHI",
@@ -637,8 +639,8 @@
         "CAR",
         "NE",
         "BUF",
-        "LAR",
-        "KC"
+        "PIT",
+        "HOU"
       ]
     },
     "weekFinalityByWeek": {
@@ -2196,18 +2198,26 @@
       },
       "13": {
         "scheduledGames": 14,
-        "finalGames": 12,
+        "finalGames": 13,
         "ignoredGames": 0,
-        "blockingGames": 2,
+        "blockingGames": 1,
         "complete": false,
         "nullSlots": [],
         "slots": [
           {
-            "id": "401873107",
+            "id": "401873108",
             "state": "blocking",
             "teams": [
-              "PIT",
-              "HOU"
+              "SEA",
+              "DAL"
+            ]
+          },
+          {
+            "id": "401873096",
+            "state": "final",
+            "teams": [
+              "LAR",
+              "KC"
             ]
           },
           {
@@ -2299,28 +2309,20 @@
             ]
           },
           {
-            "id": "401873096",
+            "id": "401873107",
             "state": "final",
             "teams": [
-              "LAR",
-              "KC"
-            ]
-          },
-          {
-            "id": "401873108",
-            "state": "blocking",
-            "teams": [
-              "SEA",
-              "DAL"
+              "PIT",
+              "HOU"
             ]
           }
         ]
       }
     },
     "diagnostics": {
-      "finalGames": 191,
-      "qualifiedPlayerGames": 12071,
-      "rejectedPlayerGames": 15118,
+      "finalGames": 192,
+      "qualifiedPlayerGames": 12604,
+      "rejectedPlayerGames": 14738,
       "ignoredGames": 0
     }
   },

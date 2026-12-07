@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-06T21:51:08.486Z",
+  "generatedAt": "2026-12-07T03:28:01.784Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -629,6 +629,14 @@
         "SF",
         "TB",
         "LAC",
+        "DEN",
+        "MIA",
+        "ARI",
+        "PHI",
+        "MIN",
+        "CAR",
+        "NE",
+        "BUF",
         "LAR",
         "KC"
       ]
@@ -2188,42 +2196,18 @@
       },
       "13": {
         "scheduledGames": 14,
-        "finalGames": 8,
+        "finalGames": 12,
         "ignoredGames": 0,
-        "blockingGames": 6,
+        "blockingGames": 2,
         "complete": false,
         "nullSlots": [],
         "slots": [
           {
-            "id": "401873103",
+            "id": "401873107",
             "state": "blocking",
             "teams": [
-              "DEN",
-              "MIA"
-            ]
-          },
-          {
-            "id": "401873104",
-            "state": "blocking",
-            "teams": [
-              "ARI",
-              "PHI"
-            ]
-          },
-          {
-            "id": "401873106",
-            "state": "blocking",
-            "teams": [
-              "MIN",
-              "CAR"
-            ]
-          },
-          {
-            "id": "401873105",
-            "state": "blocking",
-            "teams": [
-              "NE",
-              "BUF"
+              "PIT",
+              "HOU"
             ]
           },
           {
@@ -2283,11 +2267,35 @@
             ]
           },
           {
-            "id": "401873107",
-            "state": "blocking",
+            "id": "401873103",
+            "state": "final",
             "teams": [
-              "PIT",
-              "HOU"
+              "DEN",
+              "MIA"
+            ]
+          },
+          {
+            "id": "401873104",
+            "state": "final",
+            "teams": [
+              "ARI",
+              "PHI"
+            ]
+          },
+          {
+            "id": "401873106",
+            "state": "final",
+            "teams": [
+              "MIN",
+              "CAR"
+            ]
+          },
+          {
+            "id": "401873105",
+            "state": "final",
+            "teams": [
+              "NE",
+              "BUF"
             ]
           },
           {
@@ -2310,9 +2318,9 @@
       }
     },
     "diagnostics": {
-      "finalGames": 187,
-      "qualifiedPlayerGames": 11979,
-      "rejectedPlayerGames": 14619,
+      "finalGames": 191,
+      "qualifiedPlayerGames": 12071,
+      "rejectedPlayerGames": 15118,
       "ignoredGames": 0
     }
   },

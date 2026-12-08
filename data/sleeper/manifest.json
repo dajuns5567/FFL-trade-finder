@@ -1,11 +1,11 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-07T15:14:51.217Z",
+  "generatedAt": "2026-12-08T04:24:01.545Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
   "currentLeagueStatus": "in_season",
-  "currentSeasonCompletedWeek": 12,
+  "currentSeasonCompletedWeek": 13,
   "currentLeagueScoringSettings": {
     "sack": 1,
     "qb_hit": 0,
@@ -153,18 +153,18 @@
   },
   "productionWeightPlan": {
     "mode": "in-season",
-    "completedWeek": 12,
+    "completedWeek": 13,
     "weights": {
-      "currentYear": 0.42352941176470593,
-      "previousYear": 0.35228758169934643,
-      "twoYearsAgo": 0.16013071895424835,
-      "threeYearsAgo": 0.06405228758169934
+      "currentYear": 0.4529411764705883,
+      "previousYear": 0.33431372549019606,
+      "twoYearsAgo": 0.15196078431372548,
+      "threeYearsAgo": 0.060784313725490195
     },
     "yearWeights": {
-      "2023": 0.06405228758169934,
-      "2024": 0.16013071895424835,
-      "2025": 0.35228758169934643,
-      "2026": 0.42352941176470593
+      "2023": 0.060784313725490195,
+      "2024": 0.15196078431372548,
+      "2025": 0.33431372549019606,
+      "2026": 0.4529411764705883
     }
   },
   "productionSeasons": [
@@ -190,9 +190,9 @@
       "withGames": 1048
     },
     "2026": {
-      "players": 1626,
-      "withPpr": 571,
-      "withGames": 1626,
+      "players": 1654,
+      "withPpr": 584,
+      "withGames": 1654,
       "currentSeasonQualified": true
     }
   },
@@ -213,11 +213,11 @@
       "withGames": 1048
     },
     "2026": {
-      "players": 1626,
-      "withPpr": 571,
-      "withGames": 1626,
+      "players": 1654,
+      "withPpr": 584,
+      "withGames": 1654,
       "currentSeasonQualified": true,
-      "compactPlayers": 1626
+      "compactPlayers": 1654
     }
   },
   "qualifyingHistoricalSeasonMinimumGames": 8,
@@ -615,6 +615,8 @@
         "CAR"
       ],
       "13": [
+        "SEA",
+        "DAL",
         "LAR",
         "KC",
         "ATL",
@@ -2198,15 +2200,15 @@
       },
       "13": {
         "scheduledGames": 14,
-        "finalGames": 13,
+        "finalGames": 14,
         "ignoredGames": 0,
-        "blockingGames": 1,
-        "complete": false,
+        "blockingGames": 0,
+        "complete": true,
         "nullSlots": [],
         "slots": [
           {
             "id": "401873108",
-            "state": "blocking",
+            "state": "final",
             "teams": [
               "SEA",
               "DAL"
@@ -2320,9 +2322,9 @@
       }
     },
     "diagnostics": {
-      "finalGames": 192,
-      "qualifiedPlayerGames": 12604,
-      "rejectedPlayerGames": 14738,
+      "finalGames": 193,
+      "qualifiedPlayerGames": 12630,
+      "rejectedPlayerGames": 14894,
       "ignoredGames": 0
     }
   },

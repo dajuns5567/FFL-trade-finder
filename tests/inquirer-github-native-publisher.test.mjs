@@ -365,6 +365,27 @@ test('future weeks can repair varied isolated editorial echoes without changing 
  assert(edition.teams[0].inquirer_article.paragraphs[0].includes(fact));
 });
 
+test('historical editorial echo repair accepts only one complete nonfactual sentence and preserves the full admission gate',async()=>{
+ const {repairIsolatedCopyForward}=await import('../scripts/publish-inquirer-github-native.mjs');
+ const phrase='The verdict was loud, conditional, and unlikely to survive the next inconvenient box score.';
+ const factual='Against Tennessee Titans, Seattle Seahawks recorded 51.1 while Keaton Mitchell posted 0.0.';
+ const filler=Array.from({length:40},(_,i)=>'Independent context for the weekly fantasy standings '+i+'.').join(' ');
+ const team={team_name:'Seattle Seahawks',opponent_name:'Tennessee Titans',starter_details:[{name:'Keaton Mitchell'}],inquirer_article:{sections:[{kind:'outlook',paragraphs:[factual+' '+phrase+' '+filler]}]}};
+ const edition={week:13,teams:[team]};
+ const issue={id:'prior-week-prose-reuse',team:team.team_name,count:1,excerpt:'the verdict was loud conditional and unlikely to survive the next inconvenient box score'};
+ const verdict={quality:{issues:[issue]},audit:{ok:true},independent:{ok:true},canonical:{ok:true},voiceIssues:[],standingsIssues:[],recapArchitectureIssues:[]};
+ for(const altered of [{...issue,count:2},{...issue,excerpt:issue.excerpt.slice(0,-6)},{...issue,excerpt:'x'.repeat(150)},{...issue,excerpt:'against tennessee titans seattle seahawks recorded 51 1 while keaton mitchell posted 0 0'}]){
+  const copy=structuredClone(edition);
+  assert.equal(repairIsolatedCopyForward(copy,{...verdict,quality:{issues:[altered]}}),false);
+  assert.deepEqual(copy,edition);
+ }
+ assert.equal(repairIsolatedCopyForward(structuredClone(edition),{...verdict,independent:{ok:false}}),false);
+ assert.equal(repairIsolatedCopyForward(edition,verdict),true);
+ assert(edition.teams[0].inquirer_article.paragraphs[0].includes(factual));
+ assert(!edition.teams[0].inquirer_article.paragraphs[0].includes(phrase));
+ assert.equal(repairIsolatedCopyForward(edition,verdict),false);
+});
+
 test('bundled preview context survives missing serverless runtime build variables',()=>{
  assert.equal(githubInquirerArchiveBranch({},true),'inquirer-preview-661');
  assert.equal(githubInquirerArchiveBranch({},false),'inquirer-archive');

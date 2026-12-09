@@ -46,7 +46,7 @@ test('Current headless candidate uses exact V103 prices while preserving legacy 
  assert.match(scheduled,/const V96_MODEL='idp-v96-single-source-continuous-v95-evidence'/);
  assert.match(scheduled,/const V101_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage'/);
  assert.match(scheduled,/VALUE_HISTORY_READ_ONLY_CANDIDATE/);
- assert.match(scheduled,/!\[V101_MODEL,V102_MODEL,V103_MODEL\]\.includes\(candidateModel\)/);
+ assert.match(scheduled,/!\[V101_MODEL,V102_MODEL,V103_MODEL,V108_MODEL\]\.includes\(candidateModel\)/);
  assert.match(scheduled,/process\.env\.GITHUB_EVENT_NAME==='schedule'/);
  assert.match(scheduled,/return model===V96_MODEL\?V96_MODEL:null/);
  assert.match(scheduled,/return model===candidateModel\?candidateModel:null/);

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/build-idp-terminal-replay.mjs'
+      - 'scripts/audit-idp-tier-preservation.mjs'
       - '.github/workflows/idp-terminal-replay.yml'
 permissions:
   contents: read
@@ -33,6 +34,7 @@ jobs:
           git fetch --depth=1 origin "$w13"
           git show "$w13:data/sleeper/offense-history.json" > /tmp/idp-terminal/w13.json
           cp "scripts/build-idp-terminal-replay.mjs" /tmp/idp-terminal/builder.mjs
+          cp scripts/audit-idp-tier-preservation.mjs /tmp/idp-terminal/tier-audit.mjs
           cp scripts/value-history-headless-refresh.mjs /tmp/idp-terminal/collector.mjs
           git fetch --depth=1 origin "$pin" "$published"
           git restore --source="$pin" --staged --worktree -- .
@@ -51,6 +53,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Replay fixed source population through canonical terminal rank and currency
         run: node scripts/.idp-terminal-replay.generated.mjs
+      - name: Audit fixed production cohorts and absolute tier preservation
+        run: node /tmp/idp-terminal/tier-audit.mjs /tmp/idp-terminal/replay.json /tmp/idp-terminal/tier-preservation.json
       - name: Verify fixed candidate in fresh browser against exact frozen research inputs
         run: |
           set -euo pipefail
@@ -66,4 +70,5 @@ jobs:
           path: |
             /tmp/idp-terminal/replay.json
             /tmp/idp-terminal/fixed-parity.json
+            /tmp/idp-terminal/tier-preservation.json
             /tmp/idp-terminal/fixed-candidate/

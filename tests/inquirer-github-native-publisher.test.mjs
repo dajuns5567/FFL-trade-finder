@@ -428,6 +428,26 @@ test('verified projections are attributed to the correct team, opponent and star
  assert.equal(incomplete[1].opponent_projected,null);
 });
 
+test('commissioner Week 14 schedule chooses tied first seeds without imposing points-for',async()=>{
+ const {scheduledWildcardByePair}=await import('../netlify/functions/lib/inquirer-championship-context.mjs');
+ const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),r.roster_id<=16?'AFC':'NFC']));
+ const pairs=[[13,31],[2,7],[3,6],[4,5],[18,23],[19,22],[24,27]];
+ const rows=rosters.map(r=>{const i=pairs.findIndex(p=>p.includes(r.roster_id));return{roster_id:r.roster_id,matchup_id:i<0?null:i+1,points:0}});
+ const regular=Object.fromEntries(rosters.map(r=>[String(r.roster_id),{record:{wins:6,losses:7,ties:0},points_for:900}]));
+ regular['13']={record:{wins:13,losses:0,ties:0},points_for:1299};
+ regular['31']={record:{wins:10,losses:3,ties:0},points_for:1286};
+ regular['27']={record:{wins:10,losses:3,ties:0},points_for:1426};
+ const inputs={rosters,conferenceById,wildcardMatchups:rows,regular};
+ assert.deepEqual(scheduledWildcardByePair(inputs),['13','31']);
+ assert.throws(()=>scheduledWildcardByePair({...inputs,wildcardMatchups:rows.slice(1)}),/coverage/);
+ const wrong=structuredClone(rows);wrong.find(x=>x.roster_id===31).matchup_id=2;
+ assert.throws(()=>scheduledWildcardByePair({...inputs,wildcardMatchups:wrong}),/bye pairing/);
+ const additional=structuredClone(rows);additional.find(x=>x.roster_id===1).matchup_id=8;additional.find(x=>x.roster_id===17).matchup_id=8;
+ assert.throws(()=>scheduledWildcardByePair({...inputs,wildcardMatchups:additional}),/bye pairing/);
+ const invalid=structuredClone(regular);invalid['27'].record={wins:11,losses:2,ties:0};
+ assert.throws(()=>scheduledWildcardByePair({...inputs,regular:invalid}),/conference-leading/);
+});
+
 test('historical manual wildcard and official three-round bracket exclude placement results',async()=>{
  const {championshipContext}=await import('../netlify/functions/lib/inquirer-championship-context.mjs');
  const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),r.roster_id<=16?'AFC':'NFC']));

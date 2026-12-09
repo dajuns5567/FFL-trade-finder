@@ -1,6 +1,39 @@
 // Historical 2024/2025 schedules: manually arranged Week 14, then
 // Sleeper winners bracket rounds 1–3. Placement games never advance a team.
 const id=v=>v==null||typeof v==='object'||String(v)==='0'?'':String(v);
+// Schedule-only verification, valid before kickoff. Scoring is checked separately
+// by championshipContext after completion. Do not infer a seed from points-for.
+export function scheduledWildcardByePair({rosters,conferenceById,wildcardMatchups,regular}){
+ const ids=new Set((rosters||[]).map(r=>id(r.roster_id)));
+ if(ids.size!==32||ids.has('')||[...ids].some(x=>!['AFC','NFC'].includes(conferenceById[x])))throw Error('Invalid Week 14 roster identities');
+ const seen=new Set(),groups=new Map();
+ for(const m of wildcardMatchups||[]){
+  const x=id(m.roster_id);
+  if(!ids.has(x)||seen.has(x))throw Error('Invalid Week 14 schedule identity');
+  seen.add(x);
+  if(m.matchup_id==null)continue;
+  const k=String(m.matchup_id);
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(x);
+ }
+ if(seen.size!==32)throw Error('Incomplete Week 14 schedule coverage');
+ const bye=groups.get('1')||[];
+ const cross=[...groups.values()].filter(pair=>pair.length===2&&conferenceById[pair[0]]!==conferenceById[pair[1]]);
+ if(bye.length!==2||cross.length!==1||cross[0]!==bye)throw Error('Unverified Week 14 cross-conference bye pairing');
+ const participants=new Set(bye);
+ for(let k=2;k<=7;k++){
+  const pair=groups.get(String(k))||[],conf=k<=4?'AFC':'NFC';
+  if(pair.length!==2||pair.some(x=>participants.has(x)||conferenceById[x]!==conf))throw Error('Invalid Week 14 championship wildcard schedule');
+  pair.forEach(x=>participants.add(x));
+ }
+ const record=x=>regular?.[x]?.record;
+ const valid=r=>r&&['wins','losses','ties'].every(k=>Number.isInteger(r[k])&&r[k]>=0)&&r.wins+r.losses+r.ties===13;
+ if([...ids].some(x=>!valid(record(x))))throw Error('Incomplete regular-season record evidence for bye validation');
+ const compare=(a,b)=>a.wins-b.wins||b.losses-a.losses||a.ties-b.ties;
+ for(const x of bye)if([...ids].some(y=>conferenceById[y]===conferenceById[x]&&compare(record(y),record(x))>0))
+  throw Error('Week 14 bye conflicts with conference-leading regular-season record');
+ return ['AFC','NFC'].map(conf=>bye.find(x=>conferenceById[x]===conf));
+}
 export function championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups=matchups,byePair}){
  if(!Number.isInteger(week)||week<14||week>17)throw Error('Invalid championship week');
  const ids=new Set(rosters.map(r=>id(r.roster_id)));

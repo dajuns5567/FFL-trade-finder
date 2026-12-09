@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "latest": {
-    "t": "2026-12-09T12:52:17.947Z",
-    "path": "value-history/snapshots/2026/12/2026-12-09T12-52-17-947Z.json",
-    "fingerprint": "6858o3",
-    "count": 1170,
+    "t": "2026-12-09T16:39:31.370Z",
+    "path": "value-history/snapshots/2026/12/2026-12-09T16-39-31-370Z.json",
+    "fingerprint": "1u44fe",
+    "count": 1161,
     "source": "scheduled",
     "valuation_model": "idp-v103-production-smoothing-v102-historical-lineage",
     "valuation_contract": "precision-idp-runtime-v103-20261205"

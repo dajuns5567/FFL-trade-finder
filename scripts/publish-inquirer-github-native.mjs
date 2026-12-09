@@ -535,12 +535,18 @@ export function inspectMajorRecapArchitecture(edition){
 // editions. The original complete admission checks still decide publication.
 export function repairIsolatedCopyForward(edition,verdict,{skip=0}={}){
  const issues=verdict?.quality?.issues||[];
- if(issues.length!==1||issues[0].id!=='same-team-copy-forward'||
+ if(issues.length!==1||!['same-team-copy-forward','prior-week-prose-reuse'].includes(issues[0].id)||
     !verdict.audit?.ok||!verdict.independent?.ok||!verdict.canonical?.ok||
     verdict.voiceIssues?.length||verdict.standingsIssues?.length||verdict.recapArchitectureIssues?.length)return false;
  const issue=issues[0],team=(edition.teams||[]).find(t=>t.team_name===issue.team);
  const article=team?.inquirer_article;
- if(!article?.sections?.length||!Array.isArray(issue.examples))return false;
+ const historicalEcho=issue.id==='prior-week-prose-reuse';
+ // The archive reuse audit exposes a normalized, at-most-150-character
+ // excerpt. Repair only a single complete sentence, never a truncated match.
+ const normalizeEcho=x=>String(x||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ const excerpt=String(issue.excerpt||'');
+ if(!article?.sections?.length||(!historicalEcho&&!Array.isArray(issue.examples)))return false;
+ if(historicalEcho&&(issue.count!==1||excerpt.length>=150||normalizeEcho(excerpt)!==excerpt||excerpt.split(' ').length<14))return false;
  const words=x=>String(x).trim().split(/\s+/).filter(Boolean).length;
  const parts=x=>String(x).replace(/\b(?:[A-Z]\.){2,}/g,m=>m.replaceAll('.','§')).replace(/\b(?:St|Jr|Sr|Dr|Mr|Mrs|Ms|No)\.(?=\s+[A-Za-z0-9])/g,m=>m.replace('.','§')).split(/(?<=[.!?])\s+/).map(x=>x.replaceAll('§','.').trim()).filter(Boolean);
  const names=[team.team_name,team.manager_name,team.opponent_name,team.next_opponent_name,...(team.starter_details||[]).map(p=>p.name)].filter(Boolean);
@@ -554,7 +560,11 @@ export function repairIsolatedCopyForward(edition,verdict,{skip=0}={}){
    const paragraph=section.paragraphs[i],lines=parts(paragraph);
    for(let j=0;j<lines.length;j++){
     const line=lines[j],count=words(line);
-    if(!issue.examples.includes(line)||count<10||count>28||/\d/.test(line)||names.some(name=>line.toLowerCase().includes(String(name).toLowerCase())))continue;
+    const matched=historicalEcho?normalizeEcho(line)===excerpt:issue.examples.includes(line);
+    if(!matched||count<10||count>28||/\d/.test(line)||names.some(name=>line.toLowerCase().includes(String(name).toLowerCase())))continue;
+    // Historical excerpts do not carry the original name list. Refuse
+    // capitalized entities inside the sentence as an additional factual guard.
+    if(historicalEcho&&/\b[A-Z][A-Za-z]+\b/.test(line.trim().slice(1)))continue;
     // Do not remove a substantive claim or a whole paragraph. Only the
     // generic rhetorical sentence caught by the original comparison.
     // Reject direct claims of events, injuries, transactions, results or advice.

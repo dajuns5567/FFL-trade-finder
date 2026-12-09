@@ -151,6 +151,50 @@ young=replaceOnce(young,'const taper=clamp(0,(700-baseline)/150,1),appliedBonus=
 young=replaceOnce(young,'idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),','idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),idpResearchConfidenceTaper:confidenceTaper,idpResearchYoungSupport:confidenceTaper*taper,');
 shield=replaceOnce(shield,'||Boolean(prod.idpYoungProjectionV65)||','||(!('+taperEnabled+')&&Boolean(prod.idpYoungProjectionV65))||');
 shield=replaceOnce(shield,"if(emerging&&role==='EDGE')","if(("+taperEnabled+")&&prod.idpYoungProjectionV65){const support=clamp(0,Number(prod.idpResearchYoungSupport)||0,1);if(role==='EDGE')s=Math.max(s,(ev<.10?.40:.50)*ageWeight*support);if(role==='LB')s=Math.max(s,(ev<.10?.25:.35)*ageWeight*support);}if(emerging&&role==='EDGE')");
+// Freeze the winning model as release-shaped source in a NON-SERVED directory.
+// This is a candidate export, not a new runtime/archive identity approval.
+const staged='/tmp/idp-terminal/fixed-candidate';
+fs.mkdirSync(staged,{recursive:true});
+let fixedShare=replaceOnce(neutralShare,'  const researchVariant=globalThis.__idpResearchVariant;\n','');
+fixedShare=replaceOnce(fixedShare,neutralShare.split('\n').find(l=>l.includes('const baseShare=')),'  const baseShare=Math.min(v75CurrentShare,.35);');
+fixedShare=replaceOnce(fixedShare,neutralShare.split('\n').find(l=>l.includes('const maxShare=')),'  const maxShare=.70;');
+let fixedRaw=replaceOnce(candidateSource,originalShare,fixedShare);
+const fixedPct=percentileOriginal.replace('if(!arr.length)return .5;','if(!arr.length)return .5;let total=0;for(const v of arr)total+=clamp25(0,(x-v+1)/2,1);return clamp25(.01,total/arr.length,.99);');
+fixedRaw=replaceOnce(fixedRaw,percentileOriginal,fixedPct);
+const fixedRawBlob=blob(fixedRaw);
+let fixedModel=replaceOnce(original,originalShare,fixedShare);
+fixedModel=replaceOnce(fixedModel,percentileOriginal,fixedPct);
+fixedModel=replaceOnce(fixedModel,"evidence.sourceModel==='idp-v102-sample-maturity-v101-role-growth-lineage'&&evidence.sourceBlob==='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974'","evidence.sourceModel==='research-neutral-fixed-raw-v1'&&evidence.sourceBlob==="+JSON.stringify(fixedRawBlob));
+fixedModel=replaceOnce(fixedModel,'record.prior.slice(0,2)','record.prior.slice(0,4)');
+fixedModel=replaceOnce(fixedModel,'const weights=[.50,.30,.20].slice(0,values.length);','const weights=[.35,.25,.18,.13,.09].slice(0,values.length);');
+fixedModel=replaceOnce(fixedModel,'weights:[.50,.30,.20].slice(0,values.length),value:out.value','weights:[.35,.25,.18,.13,.09].slice(0,values.length),value:out.value');
+fixedModel=replaceOnce(fixedModel,'window.fflIdpScoringModelV94=\'v94-verified-stable-veteran\';','window.fflIdpScoringModelV94=\'research-neutral-five-game-fixed-v1\';');
+let fixedYoung=replaceOnce(read(youngPath),'ev>=.90||baseline>=700','ev>=.95||baseline>=700');
+fixedYoung=replaceOnce(fixedYoung,'const taper=clamp(0,(700-baseline)/150,1),appliedBonus=bonus*taper;','const taper=clamp(0,(700-baseline)/150,1),confidenceTaper=clamp(0,(.95-ev)/.10,1),appliedBonus=bonus*taper*confidenceTaper;');
+fixedYoung=replaceOnce(fixedYoung,'idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),','idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),idpConfidenceTaper:Number(confidenceTaper),idpYoungContinuousSupport:confidenceTaper*taper,');
+let fixedShield=replaceOnce(read(shieldPath),'||Boolean(prod.idpYoungProjectionV65)||','||');
+fixedShield=replaceOnce(fixedShield,"if(emerging&&role==='EDGE')","if(prod.idpYoungProjectionV65){const support=clamp(0,Number(prod.idpYoungContinuousSupport)||0,1);if(role==='EDGE')s=Math.max(s,(ev<.10?.40:.50)*ageWeight*support);if(role==='LB')s=Math.max(s,(ev<.10?.25:.35)*ageWeight*support);}if(emerging&&role==='EDGE')");
+const fixedFiles={'valuation-idp-v25-perf.js':fixedModel,'valuation-idp-v36.js':fixedYoung,'valuation-idp-v43.js':fixedShield,'raw-scorer.js':fixedRaw};
+for(const [name,source] of Object.entries(fixedFiles)){
+ assert.ok(!source.includes('__idpResearchVariant'),'experimental switch in '+name);
+ fs.writeFileSync(staged+'/'+name,source);
+ execFileSync(process.execPath,['--check',staged+'/'+name],{stdio:'inherit'});
+}
+fs.writeFileSync('scripts/candidates/.idp-fixed-raw.generated.js',fixedRaw);
+const fixedBuilder=replaceOnce(candidateBuilder,'scripts/candidates/.idp-neutral-research.generated.js','scripts/candidates/.idp-fixed-raw.generated.js');
+fs.writeFileSync('scripts/.idp-fixed-evidence.generated.mjs',fixedBuilder);
+execFileSync(process.execPath,['scripts/.idp-fixed-evidence.generated.mjs',fixtureRoot,'/tmp/idp-terminal/fixed-rebuilt.json'],{stdio:'inherit',env:{...process.env,IDP_RESEARCH_VARIANT:'fixed',IDP_RESEARCH_BLOB:fixedRawBlob}});
+let exact=0;
+for(let w=6;w<=13;w++){
+ const a=JSON.parse(read('/tmp/idp-terminal/neutralRoll35-'+w+'.json')),b=JSON.parse(read('/tmp/idp-terminal/fixed-'+w+'.json'));
+ assert.deepEqual(b.records,a.records,'fixed vs research evidence W'+w);
+ exact+=Object.keys(a.records).length;
+ b.sourceModel='research-neutral-fixed-raw-v1';
+ fs.writeFileSync(staged+'/evidence-'+w+'.json',JSON.stringify(b));
+}
+const manifest={status:'READ_ONLY_RESEARCH_NOT_RELEASE_APPROVAL',rawEvidenceRecords:exact,sourceBlobs:Object.fromEntries(Object.entries(fixedFiles).map(([k,v])=>[k,blob(v)])),priorProduction:archiveSha,baselineApplication:productionSha,weights:[.35,.25,.18,.13,.09],model:'neutralRollLong'};
+fs.writeFileSync(staged+'/manifest.json',JSON.stringify(manifest,null,2));
+console.log('IDP_FIXED_SOURCE_PARITY '+JSON.stringify(manifest));
 fs.writeFileSync(youngPath,young);fs.writeFileSync(shieldPath,shield);
 let code=read('scripts/value-history-headless-refresh.mjs');
 code=replaceOnce(code,"const candidateModel=String(process.env.VALUE_HISTORY_CANDIDATE_MODEL||'').trim();","const candidateModel='';\nif(process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1'||process.env.GITHUB_EVENT_NAME!=='pull_request')throw Error('research only');");

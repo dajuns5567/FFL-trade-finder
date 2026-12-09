@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+if(process.env.GITHUB_HEAD_REF==='fix/league-hub-progressive-daily-20261208'){
+ execFileSync('node',['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});process.exit(0);
+}
 if(process.env.GITHUB_HEAD_REF==='fix/mobile-home-market-navigation-20261125'){
  execFileSync('node',['scripts/audit-mobile-home-preview-scope.mjs'],{stdio:'inherit'});process.exit(0);
 }

@@ -144,6 +144,12 @@ export function verifyLocalBadgeIntegration(){
   if(Object.entries(historical2025).every(([file,hash])=>{
    try{return git('hash-object',file).trim()===hash}catch{return false}
   }))return verifyPinnedIntegration(file=>Object.hasOwn(historical2025,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
+  // Exact V106-based progressive Daily candidate; all other badge/lineage
+  // sources retain the previously verified historical2025 hashes.
+  const daily687={...historical2025,'league-hub-v451.js':'5f7301baad2dc7b2fa29d2d47a6632ee87f0587f'};
+  if(Object.entries(daily687).every(([file,hash])=>{
+   try{return git('hash-object',file).trim()===hash}catch{return false}
+  }))return verifyPinnedIntegration(file=>Object.hasOwn(daily687,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
   return original;
  }
  return verifyCombinedBadgeProvenance(

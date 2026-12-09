@@ -80,6 +80,13 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
   execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
   execFileSync(process.execPath,['scripts/audit-verified-preview-653-continuation.mjs'],{stdio:'inherit'});
+ }else if(activePR==='687'&&process.env.GITHUB_HEAD_REF==='fix/league-hub-progressive-daily-20261208'){
+  // Offline candidate only; this does not grant preview or production authorization.
+  assert.ok(!ids.includes(activePR),'Offline Daily candidate must not enable old-site preview');
+  assert.doesNotMatch(toml,/String\(e\.REVIEW_ID\)==='687'/);
+  const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
+  execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
+  execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
  }else if(activePR==='682'&&process.env.GITHUB_HEAD_REF==='preview/2025-historical-pick-values-v105'){
   assert.ok(!ids.includes(activePR),'Historical pick preview must not be enabled on the old site');
   assert.ok(toml.includes("const historicalPickPreview=e.SITE_ID==='226ade73-7e75-4e48-86b1-dc98684a5c36'&&e.CONTEXT==='deploy-preview'&&String(e.REVIEW_ID)==='682';"));

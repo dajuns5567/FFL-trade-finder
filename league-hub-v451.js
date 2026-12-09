@@ -1109,7 +1109,7 @@ async function render(view=currentView,managerId=''){const requestGeneration=++l
  // Site opening and a newly completed Sleeper week both opportunistically
  // capture genuine All-Time Highs, without requiring the Awards tab.
  captureAllTimeHighsOnSiteOpen().catch(()=>{});
- }catch(error){fullDailyReady=true;if(requestGeneration!==leagueHubRenderGeneration||currentView!==view)return;if(inquirerPreviewMode&&view==='daily'){
+ }catch(error){if(requestGeneration!==leagueHubRenderGeneration||currentView!==view)return;fullDailyReady=true;if(inquirerPreviewMode&&view==='daily'){
   const detail=String(error?.message||'Draft not ready'),isRunning=/generation (started|in progress)/i.test(detail);
   host.innerHTML='<div class="lh-card"><h3>'+esc('Private '+(inquirerPreviewRequestedWeek?'Week '+inquirerPreviewRequestedWeek+' ':'Inquirer ')+(isRunning?'preview is generating':'preview is not ready'))+'</h3><p>This is an unpublished, isolated Deploy Preview. Nothing here publishes an edition to the live site.</p><small>'+esc(detail)+'</small></div>';
   if(isRunning&&++inquirerPreviewPollAttempts<=80)setTimeout(()=>{if(currentView==='daily'&&document.getElementById('leagueHubContent')===host)render('daily')},15000);

@@ -1,6 +1,44 @@
 // Historical 2024/2025 schedules: manually arranged Week 14, then
 // Sleeper winners bracket rounds 1–3. Placement games never advance a team.
 const id=v=>v==null||typeof v==='object'||String(v)==='0'?'':String(v);
+// Schedule-only verification, valid before kickoff. Scoring is checked separately
+// by championshipContext after completion. Do not infer a seed from points-for.
+export function scheduledWildcardByePair({rosters,conferenceById,wildcardMatchups,regular}){
+ const ids=new Set((rosters||[]).map(r=>id(r.roster_id)));
+ if(ids.size!==32||ids.has('')||[...ids].some(x=>!['AFC','NFC'].includes(conferenceById[x])))throw Error('Invalid Week 14 roster identities');
+ const seen=new Set(),groups=new Map();
+ for(const m of wildcardMatchups||[]){
+  const x=id(m.roster_id);
+  if(!ids.has(x)||seen.has(x))throw Error('Invalid Week 14 schedule identity');
+  seen.add(x);
+  if(m.matchup_id==null)continue;
+  const k=String(m.matchup_id);
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(x);
+ }
+ if(seen.size!==32)throw Error('Incomplete Week 14 schedule coverage');
+ // The seven championship slots precede placement games. Historical seasons
+ // placed the bye first; 2026 places it seventh. Placement matchups may also
+ // cross conferences, so inspect only the championship slots.
+ const titleGroups=Array.from({length:7},(_,i)=>groups.get(String(i+1))||[]);
+ if(titleGroups.some(pair=>pair.length!==2))throw Error('Incomplete Week 14 championship schedule');
+ const cross=titleGroups.filter(pair=>conferenceById[pair[0]]!==conferenceById[pair[1]]);
+ if(cross.length!==1)throw Error('Unverified Week 14 cross-conference bye pairing');
+ const bye=cross[0],participants=new Set(bye),counts={AFC:0,NFC:0};
+ for(const pair of titleGroups.filter(p=>p!==bye)){
+  const conf=conferenceById[pair[0]];
+  if(pair.some(x=>participants.has(x)||conferenceById[x]!==conf))throw Error('Invalid Week 14 championship wildcard schedule');
+  counts[conf]++;pair.forEach(x=>participants.add(x));
+ }
+ if(counts.AFC!==3||counts.NFC!==3)throw Error('Invalid Week 14 conference wildcard count');
+ const record=x=>regular?.[x]?.record;
+ const valid=r=>r&&['wins','losses','ties'].every(k=>Number.isInteger(r[k])&&r[k]>=0)&&r.wins+r.losses+r.ties===13;
+ if([...ids].some(x=>!valid(record(x))))throw Error('Incomplete regular-season record evidence for bye validation');
+ const compare=(a,b)=>a.wins-b.wins||b.losses-a.losses||a.ties-b.ties;
+ for(const x of bye)if([...ids].some(y=>conferenceById[y]===conferenceById[x]&&compare(record(y),record(x))>0))
+  throw Error('Week 14 bye conflicts with conference-leading regular-season record');
+ return ['AFC','NFC'].map(conf=>bye.find(x=>conferenceById[x]===conf));
+}
 export function championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups=matchups,byePair}){
  if(!Number.isInteger(week)||week<14||week>17)throw Error('Invalid championship week');
  const ids=new Set(rosters.map(r=>id(r.roster_id)));
@@ -16,19 +54,23 @@ export function championshipContext({week,bracket,rosters,conferenceById,matchup
  const wild=grouped(wildcardMatchups),current=grouped(matchups),field=new Set(byes),eliminated=new Map(),advanced=new Set(),currentLosers=new Set(),verifiedPairs=new Map();
  const checked=(pair)=>{if(pair?.length!==2||pair.some(m=>m.points==null||!Number.isFinite(Number(m.points))||!Object.keys(m.players_points||{}).length))throw Error('Championship scoring not finalized');return pair};
  const add=(a,b)=>{verifiedPairs.set(a,b);verifiedPairs.set(b,a)};
- const bye=checked(wild.get('1')).map(m=>id(m.roster_id));
- if(!byes.every(x=>bye.includes(x)))throw Error('Unverified manual bye matchup');
+ const titleGroups=Array.from({length:7},(_,i)=>checked(wild.get(String(i+1))));
+ const cross=titleGroups.filter(pair=>conf(id(pair[0].roster_id))!==conf(id(pair[1].roster_id)));
+ if(cross.length!==1||!byes.every(x=>cross[0].some(m=>id(m.roster_id)===x)))throw Error('Unverified manual bye matchup');
  let alive=new Set(byes),champion=null,runner=null;
  if(week===14){for(const x of byes)advanced.add(x);add(...byes)}
- for(let k=2;k<=7;k++){
-  const [a,b]=checked(wild.get(String(k))),x=id(a.roster_id),y=id(b.roster_id);
-  if(field.has(x)||field.has(y)||conf(x)!==conf(y)||conf(x)!==(k<=4?'AFC':'NFC'))throw Error('Invalid manual wildcard pairing');
+ const counts={AFC:0,NFC:0};
+ for(const [a,b] of titleGroups.filter(p=>p!==cross[0])){
+  const x=id(a.roster_id),y=id(b.roster_id);
+  if(field.has(x)||field.has(y)||conf(x)!==conf(y))throw Error('Invalid manual wildcard pairing');
+  counts[conf(x)]++;
   field.add(x);field.add(y);
   if(Number(a.points)===Number(b.points))throw Error('Wildcard winner not verified');
   const [w,l]=Number(a.points)>Number(b.points)?[x,y]:[y,x];
   alive.add(w);eliminated.set(l,14);
   if(week===14){add(x,y);advanced.add(w);currentLosers.add(l)}
  }
+ if(counts.AFC!==3||counts.NFC!==3)throw Error('Invalid manual wildcard conference count');
  for(let round=1;round<=week-14;round++){
   const nodes=(bracket||[]).filter(n=>Number(n.r)===round&&(round===1||round===2&&n.t1_from?.w!=null&&n.t2_from?.w!=null||round===3&&Number(n.p)===1));
   if(nodes.length!==[4,2,1][round-1])throw Error('Incomplete official championship round');

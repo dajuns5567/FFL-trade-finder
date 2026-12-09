@@ -15,7 +15,7 @@ import {inspectCanonicalArchive} from '../netlify/functions/lib/inquirer-legacy-
 import {completedWeekProjections} from '../netlify/functions/lib/league-week-projections.mjs';
 import {completedLeagueWeekView} from '../netlify/functions/lib/league-completed-week.mjs';
 
-import {championshipContext} from '../netlify/functions/lib/inquirer-championship-context.mjs';
+import {championshipContext,scheduledWildcardByePair} from '../netlify/functions/lib/inquirer-championship-context.mjs';
 
 export const LEAGUE_ID='1316867686394769408';
 const API='https://api.sleeper.app/v1';
@@ -230,7 +230,7 @@ function eligibleBenchMiss(starters,bench){
  }
  return best;
 }
-function leagueContext(histories,teams){
+export function leagueContext(histories,teams){
  const result={};
  for(const t of teams){
   const id=String(t.roster_id),games=[];
@@ -835,13 +835,12 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   const bracket=week===14?[]:await req(API+'/league/'+LEAGUE_ID+'/winners_bracket',fetcher);
   const wildcard=week===14?matchups:await req(API+'/league/'+LEAGUE_ID+'/matchups/14',fetcher);
   const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),String(league.metadata?.['division_'+r.settings?.division]||'').trim().toUpperCase().split(/\s+/)[0]]));
-  const wildcardOpponents=opponentMap(wildcard);
-  // Exclude all wildcard elimination participants before identifying the bye
-  // pair; the two survivors must also be conference leaders by regular record.
+  // The commissioner-arranged Sleeper schedule certifies the first seeds.
+  // Record validates the bye pair; points-for is NOT a playoff tiebreaker here.
   const regular=leagueContext(history,rosters);
-  const conferenceLeader=conf=>rosters.filter(r=>conferenceById[String(r.roster_id)]===conf).sort((a,b)=>regular[String(a.roster_id)].standings_rank-regular[String(b.roster_id)].standings_rank)[0];
-  const byePair=['AFC','NFC'].map(conf=>String(conferenceLeader(conf)?.roster_id||''));
-  if(wildcardOpponents.get(byePair[0])!==byePair[1])return{state:'not-ready',season,week,reason:'Week 14 conference bye pairing is not verified',stage:'championship-bracket'};
+  let byePair;
+  try{byePair=scheduledWildcardByePair({rosters,conferenceById,wildcardMatchups:wildcard,regular});}
+  catch(error){return{state:'not-ready',season,week,reason:String(error?.message||error),stage:'championship-bracket'};}
   championship=championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups:wildcard,byePair});
   console.info('github-inquirer-championship-evidence',JSON.stringify({week,byePair,championship_games:[...championship.verifiedPairs.entries()].length/2,champion:championship.champion,runner:championship.runner}));
  }

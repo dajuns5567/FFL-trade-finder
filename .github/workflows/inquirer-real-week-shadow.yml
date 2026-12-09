@@ -111,5 +111,5 @@ jobs:
           const regular=leagueContext(prior.map((r,i)=>[i+1,r]),rosters);
           const bye=scheduledWildcardByePair({rosters,conferenceById,wildcardMatchups:rows,regular});
           assert.deepEqual(bye,['13','31']);
-          console.log('WEEK14_ACTUAL_SCHEDULE_PASS '+JSON.stringify({bye:bye.map(id=>({id,name:names[id],record:regular[id].record})),wildcardGroups:[2,3,4,5,6,7],teams:rows.length}));
+          console.log('WEEK14_ACTUAL_SCHEDULE_PASS '+JSON.stringify({bye:bye.map(id=>({id,name:names[id],record:regular[id].record})),championshipGroups:[1,2,3,4,5,6,7],teams:rows.length}));
           NODE

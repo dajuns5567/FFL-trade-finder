@@ -50,6 +50,10 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-team-stage-render-reuse-preview-678-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='audit/idp-five-game-history-contract-20261208'&&process.env.GITHUB_REF==='refs/pull/691/merge'){
+            execFileSync(process.execPath,['scripts/audit-v108-private-preview-scope.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='fix/league-hub-progressive-daily-20261208'){
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);

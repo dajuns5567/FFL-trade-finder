@@ -71,12 +71,12 @@ jobs:
              await context.route('**/*',async route=>{
               const u=new URL(route.request().url());
               if(route.request().method()!=='GET'||u.origin!=='http://ffl.local')return route.abort();
-              if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head></head><body><div class="tabs"></div><main></main></body></html>'});
-              if(u.pathname==='/league-hub-v451.js')return route.fulfill({contentType:'text/javascript',body:readFileSync(file,'utf8')});
+              if(u.pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head><meta charset="utf-8"></head><body><div class="tabs"></div><main></main></body></html>'});
+              if(u.pathname==='/league-hub-v451.js')return route.fulfill({contentType:'text/javascript; charset=utf-8',body:readFileSync(file,'utf8')});
               const key=[...u.searchParams.keys()][0];requests.push({path:u.pathname,key});
               if(Object.hasOwn(fixtures,key)){
                await new Promise(r=>setTimeout(r,key==='trades'?4000:key==='league_latest'?400:100));
-               return route.fulfill({contentType:'application/json',body:JSON.stringify(fixtures[key])});
+               return route.fulfill({contentType:'application/json; charset=utf-8',body:JSON.stringify(fixtures[key])});
               }
               return route.fulfill({status:404,body:'{}'});
              });

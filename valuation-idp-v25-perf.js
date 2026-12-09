@@ -180,23 +180,23 @@ function scoring25(id){
  if(eligibility){
    const h=state.sleeperHistory,record=evidence?.records?.[id];
    const scoringKey=JSON.stringify(Object.entries({...scoring,...(state.league?.scoring_settings||{})}).filter(([k])=>k.startsWith('idp_')));
-   const valid=evidence?.schema===1&&evidence.sourceModel==='idp-v102-sample-maturity-v101-role-growth-lineage'&&evidence.sourceBlob==='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974'&&evidence.generatedAt===h.generatedAt&&evidence.season===Number(h.currentSeason)&&evidence.completedWeek===Number(h.completedWeek)&&evidence.scoringKey===scoringKey;
+   const valid=evidence?.schema===1&&evidence.sourceModel==='research-legacy-fixed-raw-v1'&&evidence.sourceBlob==="83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974"&&evidence.generatedAt===h.generatedAt&&evidence.season===Number(h.currentSeason)&&evidence.completedWeek===Number(h.completedWeek)&&evidence.scoringKey===scoringKey;
    const raw=out.value;
    const values=[raw];
    let status='no-verified-production-evidence';
    if(valid&&record&&record.games===games&&Number.isFinite(record.raw)&&Math.abs(record.raw-raw)<=1e-7&&Array.isArray(record.prior)){
      status='no-contiguous-prior';
-     for(const q of record.prior.slice(0,2)){
+     for(const q of record.prior.slice(0,4)){
        if(q?.games!==games-values.length||!Number.isFinite(q.score)||q.score<180||q.score>1500)break;
        values.push(q.score);
      }
      if(values.length>1){
-       const weights=[.50,.30,.20].slice(0,values.length);
+       const weights=[.35,.25,.18,.13,.09].slice(0,values.length);
        const smoothed=values.reduce((a,b,i)=>a+b*weights[i],0)/weights.reduce((a,b)=>a+b,0);
        out={...out,value:smoothed};status='applied';
      }
    }else if(valid&&record)status='current-production-parity-failed';
-   out={...out,idpProductionSmoothing:{status,raw,used:values.length,weights:[.50,.30,.20].slice(0,values.length),value:out.value}};
+   out={...out,idpProductionSmoothing:{status,raw,used:values.length,weights:[.35,.25,.18,.13,.09].slice(0,values.length),value:out.value}};
  }
  scoreCache25.set(id,out);return out;
 }
@@ -371,7 +371,7 @@ window.idpV25EligibilityAudit=function(){const allowed=new Set(['DL','DE','DT','
 window.idpV25PositionSetAudit=function(){const a=window.idpV25PropagationAudit();const meaningful=a.rows.filter(r=>Number.isFinite(r.v25)&&(Number(r.consensus)>180||Number(r.weightedPpg)>=8||Number(r.confidence)>=.42));const norm=id=>{const p=state.players?.[String(id)]||{},vals=[p.position,...(Array.isArray(p.fantasy_positions)?p.fantasy_positions:[])].filter(Boolean).map(v=>String(v).toUpperCase());return [...new Set(vals)].sort().join('+')||'NONE'};const map={};for(const r of meaningful){const set=norm(r.id);(map[set]??=[]).push(r)}const summarize=rows=>{const vals=rows.map(r=>r.v25).filter(Number.isFinite).sort((x,y)=>x-y),q=p=>q25(vals,p);return{n:rows.length,p25:q(.25),median:q(.5),p75:q(.75),p90:q(.9),max:vals.at(-1)||null}};return{criteria:'same meaningful-evidence filter; no forced role mapping',positionSets:Object.fromEntries(Object.entries(map).sort((a,b)=>b[1].length-a[1].length).map(([k,v])=>[k,{...summarize(v),top:[...v].sort((x,y)=>y.v25-x.v25).slice(0,8).map(x=>({name:x.name,pos:x.position,consensus:x.consensus,scoring:x.scoring,v25:x.v25,ppg:x.weightedPpg,conf:x.confidence}))}]))}};
 window.idpScoringAudit=function(nameOrId){generation25();const q=String(nameOrId||'').toLowerCase(),id=state.players?.[nameOrId]?String(nameOrId):(()=>{const matches=Object.keys(state.players||{}).filter(pid=>playerName(pid).toLowerCase()===q);return matches.length===1?matches[0]:null})();if(!id)return null;const base=baseAudit25(id),score=scoring25(id),ctx=context25(id,score),c=Number(base?.consensus);return{...base,consensus:Number.isFinite(c)?c:null,finalValue:blend25(c,score.value,ctx.value).value,productionValue:Math.round(score.value),otherContextValue:Math.round(ctx.value),tackleRate:Number.isFinite(Number(score.m?.tackleRate))?Number(Number(score.m.tackleRate).toFixed(2)):null,spikeRate:Number.isFinite(Number(score.m?.spikeRate))?Number(Number(score.m.spikeRate).toFixed(2)):null,tacklePercentile:null,spikePercentile:null,ageContext:Number.isFinite(Number(ctx.age))?Number((Number(ctx.age)*100).toFixed(0)):null,v25RuntimeTrace:{weightedPpg:score.m?.ppg??null,confidence:score.m?.confidence??null,coverage:score.m?.coverage??null,seasons:score.m?.seasons??null,ppgPercentile:score.ppgPct??null,relativeAboveP50:score.relative??null,rawStrength:score.raw??null,postConfidenceStrength:score.strength??null,benchmarkP50:score.benchmarkP50??null,benchmarkP99:score.benchmarkP99??null,benchmarkN:score.benchmarkN??null,benchmarkTopPpg:distributions25().topPpg,playerOnlyBenchmark:distributions25().playerOnlyBenchmark,productionValue:score.value??null,productionSmoothing:score.idpProductionSmoothing??null,sourceSeasons:(score.a?.seasons||[]).map(s=>({season:s.season,games:s.games,assignedWeight:s.assignedWeight,currentSeason:s.currentSeason,ppg:s.ppg}))},modelWeights:{consensus:.20,scoringLookback:.45,otherLeagueDynastyContext:.35,marketCenterOffset:IDP_V25_MARKET_CENTER_OFFSET,zeroConsensusFallback:'legacy-40-scoring-20-context'}}};
 masterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();
-window.fflIdpScoringModelV94='v94-verified-stable-veteran';
+window.fflIdpScoringModelV94='research-legacy-five-game-fixed-v1';
 
  // Read-only IDP source/identity/scoring audit. Does not edit the market.
  window.idpSourceIntegrityAuditV73=function(){

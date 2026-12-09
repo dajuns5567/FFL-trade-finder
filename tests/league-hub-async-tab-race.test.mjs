@@ -8,7 +8,7 @@ const end=source.indexOf('\nfunction wireSection',start);
 assert.ok(start>=0&&end>start,'extract the actual installed async League Hub renderer');
 const hallHelper=source.slice(source.indexOf('async function collectHallRowsV659('),source.indexOf('function hallHTML('));
 const section=hallHelper+source.slice(start,end);
-function fixture(){
+function fixture({week=null,selection='latest',openArticle=''}={}){
  let resolveFirst;
  const pendingFirst=new Promise(resolve=>resolveFirst=resolve);
  let requests=0;
@@ -17,14 +17,14 @@ function fixture(){
   dataset:{lhView:v},classList:{toggle(className,active){this.active=active}}
  }));
  const context={
-  currentView:'daily',selectedManagerId:'',inquirerPreviewMode:false,
+  currentView:'daily',selectedManagerId:'',inquirerPreviewMode:false,dailyWeekSelection:selection,openBroadcastTeam:openArticle,liveLeagueWeekCache:null,
   window:{scrollY:0,innerHeight:700,scrollTo(){}},
   document:{getElementById:()=>host,querySelectorAll:()=>tabs},
   requestAnimationFrame:fn=>fn(),
   trades:()=>++requests===1?pendingFirst:Promise.resolve({trades:[]}),
   managers:async()=>({current:[],career:[]}),
   weekly:async()=>({available:false}),drafts:async()=>({draft_picks:[]}),
-  weeklyAwards:async()=>({records:[]}),liveLeagueWeek:async()=>null,
+  weeklyAwards:async()=>({records:[]}),liveLeagueWeek:async()=>week,
   reporterDirectory:async()=>({reporters:[]}),
   fetchPublishedInquirerArchive:async()=>[],
   fetch:async()=>({ok:true,json:async()=>({reports:[]})}),
@@ -34,6 +34,7 @@ function fixture(){
   syncAwards:()=>{},inquirerPreviewPollAttempts:0,
   spotlightWeek:async()=>null,dailyHTML:()=>'<section data-test="daily">Daily page</section>',
   captureAllTimeHighsOnSiteOpen:()=>Promise.resolve(),
+  resolveDailyWeek:async w=>w,dailyEditionForWeek:async w=>w,dailyCompletedScoreboardHTML:w=>'<section data-test="early-scores">Week '+w.week+'</section>',
   esc:String,performance:{now:()=>0},console,setTimeout,Number,String,Math,Array,Object,Promise
  };
  vm.createContext(context);
@@ -65,4 +66,41 @@ test('guards reject late data and failed responses for all tab branches',()=>{
  assert.match(section,/if\(view==='awards'\)/);
  assert.match(section,/if\(view==='hall'\)/);
  assert.match(section,/if\(view==='managers'\|\|view==='career'\)/);
+});
+
+const verifiedWeek={available:true,season:2026,week:13,teams:Array.from({length:32},(_,i)=>({roster_id:String(i+1)}))};
+test('verified scores paint before slow trades and final Daily still uses the complete renderer',async()=>{
+ const f=fixture({week:verifiedWeek});
+ const pending=f.context.testRender('daily');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(f.host.innerHTML,/data-test="early-scores"/);
+ assert.match(f.host.innerHTML,/Week 13/);
+ assert.match(f.host.innerHTML,/Loading Inquirer/);
+ assert.doesNotMatch(f.host.innerHTML,/No completed trades/);
+ f.resolveFirst({trades:[]});await pending;
+ assert.match(f.host.innerHTML,/data-test="daily"/);
+});
+test('partial scores never overwrite a new tab or a historical/open-article view',async()=>{
+ const f=fixture({week:verifiedWeek});
+ const old=f.context.testRender('daily');
+ await f.context.testRender('awards');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(f.host.innerHTML,/data-test="awards"/);
+ f.resolveFirst({trades:[]});await old;
+ assert.match(f.host.innerHTML,/data-test="awards"/);
+ for(const options of [{selection:'2026:12'},{openArticle:'__league__'}]){
+  const g=fixture({week:verifiedWeek,...options}),p=g.context.testRender('daily');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.doesNotMatch(g.host.innerHTML,/early-scores/);
+  g.resolveFirst({trades:[]});await p;
+  assert.match(g.host.innerHTML,/data-test="daily"/);
+ }
+});
+test('unverified or incomplete scores are never painted as completed data',async()=>{
+ const f=fixture({week:{...verifiedWeek,teams:verifiedWeek.teams.slice(0,31)}});
+ const p=f.context.testRender('daily');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.doesNotMatch(f.host.innerHTML,/early-scores/);
+ f.resolveFirst({trades:[]});await p;
+ assert.match(f.host.innerHTML,/data-test="daily"/);
 });

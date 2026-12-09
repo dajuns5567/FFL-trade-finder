@@ -934,6 +934,19 @@ function scrollToInquirerTop(){requestAnimationFrame(()=>window.scrollTo({top:0,
 function scrollToInquirerArticle(){requestAnimationFrame(()=>{const target=document.querySelector('#leagueHub .lh-report .lh-article-picker')||document.querySelector('#leagueHub .lh-report');if(!target)return;const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-110);window.scrollTo({top,behavior:'auto'})})}
 function showWeeklyArticle(w,scroll=false,scrollMode='article'){const host=document.getElementById('leagueHubContent');const c=dailyWeekContext;if(host)host.innerHTML=dailyHTML(c?.all||[],c?.stats||[],w,managerCache,w,c?.week||liveLeagueWeekCache);if(scroll)(scrollMode==='top'?scrollToInquirerTop():scrollToInquirerArticle())}
 function returnToLeagueHubHome(){resetInquirerNavigation();weeklyCache=null;const generation=inquirerNavigationGeneration;render('daily').then(()=>{if(inquirerNavigationCurrent(generation))scrollToInquirerTop()})}
+function dailyCompletedScoreboardHTML(leagueWeek){
+ const weekTeams=leagueWeek?.available?leagueWeek.teams:[],
+  pairSet=new Set(),matchups=weekTeams.filter(t=>{const key=[String(t.roster_id),String(t.opponent_roster_id)].sort().join('|');if(pairSet.has(key))return false;pairSet.add(key);return true}),
+  gameRows=matchups.map(t=>{
+   const opponent=weekTeams.find(x=>String(x.roster_id)===String(t.opponent_roster_id));
+   return '<div class="lh-stat"><span>'+esc(t.team_name)+' vs '+esc(opponent?.team_name||'Opponent')+'</span><strong>'+Number(t.points).toFixed(1)+'–'+Number(t.opponent_points).toFixed(1)+'</strong></div>';
+  }).join(''),
+  liveScoreboard='<div class="lh-card lh-wide"><h3>🏈 Fleeced! Daily — Completed Week Results</h3>'+
+   (weekTeams.length?'<div class="lh-sub">'+esc('2026'===String(leagueWeek.season)?'2026 Week '+leagueWeek.week:leagueWeek.season+' Week '+leagueWeek.week)+' • Finalized Sleeper fantasy matchups • Independent of Inquirer publication</div>'+
+    '<div class="lh-grid">'+gameRows+'</div>':
+    '<div class="lh-sub">Awaiting finalized Sleeper fantasy matchups. The newspaper does not control these results.</div>')+'</div>';
+ return liveScoreboard;
+}
 function dailyHTML(all,stats,w,md,spotlightW=w,leagueWeek=liveLeagueWeekCache){
  const latest=dailyTradesForWeek(all,leagueWeek).slice().sort((a,b)=>new Date(b.created||0)-new Date(a.created||0)).slice(0,3);
  const active=stats.slice().sort((a,b)=>b.trades-a.trades)[0];
@@ -970,16 +983,7 @@ function dailyHTML(all,stats,w,md,spotlightW=w,leagueWeek=liveLeagueWeekCache){
   report='<div class="lh-card lh-wide lh-report"><h3 class="lh-report-title">🎙️ Fleeced! Inquirer</h3><div class="lh-sub">'+esc(w?.reason||'The next completed-week report is being held until Sleeper advances the week.')+'</div>'+heldActions+archive+'</div>';
  }
 
- const weekTeams=leagueWeek?.available?leagueWeek.teams:[],
-  pairSet=new Set(),matchups=weekTeams.filter(t=>{const key=[String(t.roster_id),String(t.opponent_roster_id)].sort().join('|');if(pairSet.has(key))return false;pairSet.add(key);return true}),
-  gameRows=matchups.map(t=>{
-   const opponent=weekTeams.find(x=>String(x.roster_id)===String(t.opponent_roster_id));
-   return '<div class="lh-stat"><span>'+esc(t.team_name)+' vs '+esc(opponent?.team_name||'Opponent')+'</span><strong>'+Number(t.points).toFixed(1)+'–'+Number(t.opponent_points).toFixed(1)+'</strong></div>';
-  }).join(''),
-  liveScoreboard='<div class="lh-card lh-wide"><h3>🏈 Fleeced! Daily — Completed Week Results</h3>'+
-   (weekTeams.length?'<div class="lh-sub">'+esc('2026'===String(leagueWeek.season)?'2026 Week '+leagueWeek.week:leagueWeek.season+' Week '+leagueWeek.week)+' • Finalized Sleeper fantasy matchups • Independent of Inquirer publication</div>'+
-    '<div class="lh-grid">'+gameRows+'</div>':
-    '<div class="lh-sub">Awaiting finalized Sleeper fantasy matchups. The newspaper does not control these results.</div>')+'</div>';
+ const liveScoreboard=dailyCompletedScoreboardHTML(leagueWeek);
  const tradeWire='<div class="lh-card lh-wide"><h3>📰 Fleeced! Daily — Trade Wire</h3><div class="lh-sub">'+
   (dailyWeekSelection==='latest'?new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}):esc(leagueWeek?.season+' Week '+leagueWeek?.week))+
   ' • every trade below opens that exact deal in Trade History</div>'+
@@ -1088,7 +1092,21 @@ async function render(view=currentView,managerId=''){const requestGeneration=++l
  if(view==='managers'||view==='career'){const [data,mgr,weeklyAwardData,leagueWeek]=await Promise.all([trades(),managers(),weeklyAwards().catch(()=>({records:[]})),liveLeagueWeek().catch(()=>liveLeagueWeekCache)]);if(requestGeneration!==leagueHubRenderGeneration||currentView!==view)return;weeklyAwardsCache=weeklyAwardData;all=data?.trades||[];stats=teamTradeStats(all);md=mgr;if(view==='career'){host.innerHTML=careerRankingsHTML(managerId,md);return}if(managerId||selectedManagerId){draftData=await drafts();if(requestGeneration!==leagueHubRenderGeneration||currentView!==view)return;host.innerHTML=managerHTML(managerId||selectedManagerId,stats,all);return}host.innerHTML=managersHTML(stats,md,leagueWeek);return}
  if(view==='hall'){const data=await trades();const isCurrent=()=>requestGeneration===leagueHubRenderGeneration&&currentView===view&&!document.getElementById('leagueHub')?.hidden;if(!isCurrent())return;all=data?.trades||[];const rows=await collectHallRowsV659(all,isCurrent);if(rows===null||!isCurrent())return;host.innerHTML=hallHTML(all,rows);return}
  if(view==='awards'){const [data,draftsData,weeklyAwardData]=await Promise.all([trades(),drafts(),weeklyAwards().catch(()=>({records:[]}))]);if(requestGeneration!==leagueHubRenderGeneration||currentView!==view)return;weeklyAwardsCache=weeklyAwardData;all=data?.trades||[];stats=teamTradeStats(all);draftData=draftsData;awards=currentAwards(stats,draftData);host.innerHTML=awardsHTML(awards);syncAwards(awards);return}
- const [data,mgr,w,arc,reporters,weeklyAwardData,leagueWeek]=await Promise.all([trades(),managers(),weekly().catch(()=>null),fetchPublishedInquirerArchive().then(reports=>({reports})).catch(()=>({reports:[]})),reporterDirectory().catch(()=>({reporters:[]})),weeklyAwards().catch(()=>({records:[]})),liveLeagueWeek().catch(()=>liveLeagueWeekCache)]);if(requestGeneration!==leagueHubRenderGeneration||currentView!==view)return;weeklyAwardsCache=weeklyAwardData;all=data?.trades||[];stats=teamTradeStats(all);md=mgr;weeklyCache=w;reporterDirectoryCache=reporters;broadcastArchive=arc?.reports||[];if(inquirerPreviewMode&&w?.preview_only)broadcastArchive=[{season:w.season,week:w.week,headline:w.league_overview?.headline,preview_only:true},...broadcastArchive.filter(x=>Number(x.season)!==Number(w.season)||Number(x.week)!==Number(w.week))];const selection=dailyWeekSelection,selectedWeek=await resolveDailyWeek(leagueWeek,selection);const selectedEdition=await dailyEditionForWeek(w,selectedWeek,broadcastArchive,selection);if(requestGeneration!==leagueHubRenderGeneration||currentView!==view||selection!==dailyWeekSelection)return;weeklyCache=selectedEdition;dailyWeekContext={all,stats,week:selectedWeek};host.innerHTML=dailyHTML(all,stats,selectedEdition,md,selectedEdition,selectedWeek);
+ // Keep every verified dependency and the existing final renderer. Paint only
+ // independently verified scores first, never placeholder trades/awards or
+ // an incorrect historical edition. A partial view must not win a tab race.
+ const initialSelection=dailyWeekSelection;
+ const leagueWeekRequest=liveLeagueWeek().catch(()=>liveLeagueWeekCache);
+ let fullDailyReady=false;
+ if(view==='daily'&&initialSelection==='latest'&&!openBroadcastTeam&&(previousView!=='daily'||preserveY===0)){
+  leagueWeekRequest.then(week=>{
+   if(fullDailyReady||requestGeneration!==leagueHubRenderGeneration||currentView!==view||dailyWeekSelection!==initialSelection||openBroadcastTeam||document.getElementById('leagueHub')?.hidden)return;
+   if(week?.available!==true||!Array.isArray(week.teams)||week.teams.length!==32||new Set(week.teams.map(t=>String(t.roster_id))).size!==32)return;
+   host.innerHTML='<div class="lh-grid">'+dailyCompletedScoreboardHTML(week)+'<div class="lh-card lh-wide"><div class="lh-sub" role="status">Loading Inquirer, Trade Wire, awards and manager history…</div></div></div>';
+  }).catch(()=>{});
+ }
+ const [data,mgr,w,arc,reporters,weeklyAwardData,leagueWeek]=await Promise.all([trades(),managers(),weekly().catch(()=>null),fetchPublishedInquirerArchive().then(reports=>({reports})).catch(()=>({reports:[]})),reporterDirectory().catch(()=>({reporters:[]})),weeklyAwards().catch(()=>({records:[]})),leagueWeekRequest]);
+ fullDailyReady=true;if(requestGeneration!==leagueHubRenderGeneration||currentView!==view)return;weeklyAwardsCache=weeklyAwardData;all=data?.trades||[];stats=teamTradeStats(all);md=mgr;weeklyCache=w;reporterDirectoryCache=reporters;broadcastArchive=arc?.reports||[];if(inquirerPreviewMode&&w?.preview_only)broadcastArchive=[{season:w.season,week:w.week,headline:w.league_overview?.headline,preview_only:true},...broadcastArchive.filter(x=>Number(x.season)!==Number(w.season)||Number(x.week)!==Number(w.week))];const selection=dailyWeekSelection,selectedWeek=await resolveDailyWeek(leagueWeek,selection);const selectedEdition=await dailyEditionForWeek(w,selectedWeek,broadcastArchive,selection);if(requestGeneration!==leagueHubRenderGeneration||currentView!==view||selection!==dailyWeekSelection)return;weeklyCache=selectedEdition;dailyWeekContext={all,stats,week:selectedWeek};host.innerHTML=dailyHTML(all,stats,selectedEdition,md,selectedEdition,selectedWeek);
  // Site opening and a newly completed Sleeper week both opportunistically
  // capture genuine All-Time Highs, without requiring the Awards tab.
  captureAllTimeHighsOnSiteOpen().catch(()=>{});

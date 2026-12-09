@@ -120,6 +120,10 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
   execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
   execFileSync(process.execPath,['scripts/audit-v104-release-scope.mjs'],{stdio:'inherit'});
+ }else if(activePR==='692'&&process.env.GITHUB_HEAD_REF==='candidate/idp-preserved-production-five-game-20261209'){
+  assert.ok(!ids.includes(activePR),'preserved-production review must not permit old-site preview');
+  assert.ok(toml.includes("const preservedPreview=e.SITE_ID==='226ade73-7e75-4e48-86b1-dc98684a5c36'&&e.CONTEXT==='deploy-preview'&&String(e.REVIEW_ID)==='692';"));
+  assert.match(toml,/command = "node scripts\/build-v107-league-hub-release\.mjs /);
  }else if(activePR)assert.ok(ids.includes(activePR),'current reviewed PR '+activePR+' must be explicitly allowlisted');
  assert.match(toml,/e\.CONTEXT==='production'&&e\.BRANCH==='main'/);
  assert.doesNotMatch(toml,/Release FFL Managers/);

@@ -50,6 +50,18 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-team-stage-render-reuse-preview-678-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='candidate/idp-preserved-production-five-game-20261209'&&process.env.GITHUB_REF==='refs/pull/692/merge'){
+            const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+            const base='698179e8e191e4c92174d6f94195f22f65d1ffd9';
+            assert.equal(git('merge-base','origin/main','HEAD'),base);
+            assert.deepEqual(git('diff','--name-only',base,'HEAD').split('\n').filter(Boolean).sort(),[".github/workflows/idp-preserved-preview.yml",".github/workflows/netlify-v101-one-time-release-gate-ci.yml","netlify.toml","scripts/build-idp-five-game-parallel.mjs","scripts/build-v108-preserved-preview.mjs","scripts/candidates/idp-preserved-production/manifest.json","scripts/candidates/idp-preserved-production/valuation-idp-v25-perf.js","scripts/candidates/idp-preserved-production/valuation-idp-v36.js","scripts/candidates/idp-preserved-production/valuation-idp-v43.js","scripts/candidates/idp-preserved-production/value-history-v276.js","scripts/verify-idp-five-game-parallel.mjs","tests/managers-preview-readonly-fallback.test.mjs"]);
+            const before=git('show',base+':netlify.toml');
+            const after=before.replace(';process.exit(oldPreview||',";const preservedPreview=e.SITE_ID==='226ade73-7e75-4e48-86b1-dc98684a5c36'&&e.CONTEXT==='deploy-preview'&&String(e.REVIEW_ID)==='692';process.exit(preservedPreview||oldPreview||").replace('[context.deploy-preview]\n  command = "if ','[context.deploy-preview]\n  command = "if [ \\"$SITE_ID\\" = \\"226ade73-7e75-4e48-86b1-dc98684a5c36\\" ] && [ \\"$REVIEW_ID\\" = \\"692\\" ]; then node scripts/build-v108-preserved-preview.mjs; elif ');
+            assert.equal(git('show','HEAD:netlify.toml'),after);
+            assert.equal(git('rev-parse','HEAD:scripts/build-v108-preserved-preview.mjs'),'40711157333227de6c9a1d47de7f2ad5ac459232');
+            console.log('Preserved-production exact private preview gate; no production authorization');
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='fix/league-hub-progressive-daily-20261208'){
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);

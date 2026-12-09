@@ -51,10 +51,19 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Replay fixed source population through canonical terminal rank and currency
         run: node scripts/.idp-terminal-replay.generated.mjs
+      - name: Verify fixed candidate in fresh browser against exact frozen research inputs
+        run: |
+          set -euo pipefail
+          for f in valuation-idp-v25-perf.js valuation-idp-v36.js valuation-idp-v43.js; do
+            cp "/tmp/idp-terminal/fixed-candidate/$f" "$f"
+          done
+          node --check scripts/.idp-fixed-browser.generated.mjs
+          node scripts/.idp-fixed-browser.generated.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: idp-readonly-terminal-replay
           path: |
             /tmp/idp-terminal/replay.json
+            /tmp/idp-terminal/fixed-parity.json
             /tmp/idp-terminal/fixed-candidate/

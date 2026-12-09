@@ -312,6 +312,49 @@ const fixedReplay=String.raw`
     const isIDP=id=>{const p=frozen.players[id]||{};return window.groupPos({type:'player',id})==='IDP'&&[p.position,...(p.fantasy_positions||[])].some(x=>IDP.has(String(x).toUpperCase()))};
     Object.assign(st,frozen);
     const byWeek=[];
+    const verifySurfaces=(w,ranked,cv,history)=>{
+      const current=history.currentRows(),truth=new Map(current.map(r=>[String(r.id),r]));
+      if(truth.size!==ranked.length||current.length!==truth.size)throw Error('History population mismatch '+w);
+      const modeled=window.modeledPlayerValuesV319.snapshot();
+      const engines=['tradeEngine96','tradeEngine98','tradeEngine99'].filter(n=>typeof window[n]?.assetValue==='function');
+      if(!engines.length||typeof window.section1V130?.fair!=='function'||typeof window.playerValuesV139?.homeTopPlayers!=='function')throw Error('Finder/Evaluator/Player Values consumer unavailable');
+      const equal=(where,id,actual,expected)=>{if(actual!==expected)throw Error('Site-wide '+where+' mismatch W'+w+' '+id+' actual '+actual+' expected '+expected);};
+      const archived=current.map(r=>({...r,value:r.value+17,overall:r.overall+1,posRank:r.posRank+1,delta7:23}));
+      const archiveBefore=JSON.stringify(archived);
+      const market=history.liveMarketRowsV97(archived),full=history.liveFullMarketRowsV97(archived);
+      if(market.length!==truth.size||full.length!==truth.size)throw Error('Market coverage mismatch '+w);
+      for(const rows of [market,full])for(const row of rows){
+       const e=truth.get(String(row.id));
+       for(const key of ['value','overall','pos','posRank'])equal('Market live '+key,row.id,row[key],e[key]);
+       equal('Market historical value',row.id,row.recordedValue,e.value+17);equal('Market historical rank',row.id,row.recordedOverall,e.overall+1);equal('Market historic delta',row.id,row.delta7,23);
+      }
+      equal('Archive immutability','all',JSON.stringify(archived),archiveBefore);
+      for(const [i,z] of ranked.entries()){
+        const id=String(z.x.id),e=truth.get(id),v=cv.canonicalValue(z.x);
+        equal('Value History',id,e.value,v);equal('Value History rank',id,e.overall,i+1);
+        equal('Player normalization',id,cv.playerValue(z.x),v);equal('Model map',id,modeled.get(id),v);
+        for(const name of engines)equal(name,id,window[name].assetValue(z.x),v);
+        // Current hindsight must also use canonical values for an actual trade context.
+        equal('Trade History current hindsight',id,history.hindsightValue(z.x,{season:2025,created:Date.UTC(2025,9,1)}),v);
+        // Individual player history uses the same current metadata.
+        if(w===13){const meta=history.livePlayerMeta(id);equal('Player history current value',id,meta.value,v);equal('Player history current rank',id,meta.overall,e.overall);equal('Player history position rank',id,meta.posRank,e.posRank);}
+      }
+      const top=window.playerValuesV139.homeTopPlayers(10);
+      if(!top.length)throw Error('Empty Home player list');
+      for(const row of top){const e=truth.get(String(row.id));equal('Home value',row.id,row.value,e.value);equal('Home rank',row.id,row.rank,e.overall);equal('Home position rank',row.id,row.posRank,e.posRank);}
+      const teams=history.currentTeamRows(current),totals=new Map((st.teams||[]).map(t=>[String(t.id),{value:0,count:0}]));
+      for(const a of st.allAssets||[]){if(a.type!=='player')continue;const t=totals.get(String(a.owner||'')),r=truth.get(String(a.id));if(t&&r){t.value+=r.value;t.count++;}}
+      if(teams.length!==32||totals.size!==32)throw Error('Team coverage mismatch '+w);
+      for(const t of teams){const e=totals.get(String(t.id));equal('Track My Team total',t.id,t.value,e.value);equal('Track My Team player count',t.id,t.player_count,e.count);}
+      const pool=(st.allAssets||[]).filter(a=>a.type==='player'&&truth.has(String(a.id))),sample=pool.slice(0,10);
+      if(sample.length!==10)throw Error('Insufficient trade package assets');
+      const sum=sample.reduce((n,a)=>n+truth.get(String(a.id)).value,0);
+      equal('Finder/Evaluator package','sample',cv.canonicalPackageValue(sample),sum);equal('Global package','sample',window.packageValue(sample),sum);
+      const picks=history.currentPickRows(),pickMap=new Map((st.allAssets||[]).filter(a=>a.type==='pick').map(a=>[String(a.id),a]));
+      if(picks.length<96)throw Error('Pick snapshot coverage');
+      for(const p of picks){const a=pickMap.get(String(p.id));if(!a)throw Error('Missing pick '+p.id);equal('Pick snapshot',p.id,p.value,cv.canonicalValue(a));}
+      return{players:truth.size,market:market.length,fullMarket:full.length,teams:teams.length,picks:picks.length,engines,home:top.length,archiveUnchanged:true};
+    };
     for(const {w,compact,evidence} of weeks){
       const current={...frozen.stats[2026]};
       for(const id of Object.keys(current))if(isIDP(id))delete current[id];
@@ -340,7 +383,8 @@ const fixedReplay=String.raw`
         checked++;
       }
       if(!eligible||eligible!==applied+noPrior)throw Error('Fixed incomplete verified evidence coverage '+w);
-      byWeek.push({week:w,checked,eligible,applied,noPrior});
+      const surfaces=verifySurfaces(w,ranked,cv,history);
+      byWeek.push({week:w,checked,eligible,applied,noPrior,surfaces});
     }
     return{byWeek,total:byWeek.reduce((n,r)=>n+r.checked,0),eligible:byWeek.reduce((n,r)=>n+r.eligible,0),applied:byWeek.reduce((n,r)=>n+r.applied,0),noPrior:byWeek.reduce((n,r)=>n+r.noPrior,0)};
   },{fixture,weeks});

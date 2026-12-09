@@ -56,6 +56,46 @@ window.valueHistoryV103EvidenceHealth=function(){
  }
  return result;
 };
+const V108_MODEL='idp-v108-neutral-five-game-v103-historical-lineage';
+const V108_RAW_MODEL='research-neutral-fixed-raw-v1';
+const V108_RAW_BLOB='5c337c2a67317699d31cfde2e24c2845d0c38cc4';
+const V108_STAGE_BLOBS=Object.freeze({
+ '/valuation-idp-v25-perf.js':'89ff94da7b017efac0a589f195cadc4dadd5ce7d',
+ '/valuation-idp-v36.js':'805cdc1b92e64b592240f63a06411ea3c68089af',
+ '/valuation-idp-v43.js':'d244049534d31df8331587d212b3cbfc8e8b12c8'
+});
+window.valueHistoryV108EvidenceHealth=function(){
+ const st=window.state||{},h=st.sleeperHistory||{},e=h.idpProductionEvidence;
+ const mode=h.weightPlan?.mode,season=Number(h.currentSeason),completedWeek=Number(h.completedWeek);
+ const result={schema:1,sourceModel:V108_RAW_MODEL,sourceBlob:V108_RAW_BLOB,mode,season,completedWeek,generatedAt:h.generatedAt,identityVerified:false,eligible:0,applied:0,noPrior:0,rawParityFailures:0,missingEvidence:0,invalidPrior:0};
+ if(h.complete!==true||h.imported!==true||!Number.isFinite(Date.parse(h.generatedAt)))return result;
+ if(mode!=='in-season'){
+   result.identityVerified=['preseason-offseason','postseason-offseason'].includes(mode)&&!e;
+   return result;
+ }
+ const scoringKey=JSON.stringify(Object.entries({...scoring,...(st.league?.scoring_settings||{})}).filter(([k])=>k.startsWith('idp_')));
+ result.identityVerified=e?.schema===1&&e.sourceModel===V108_RAW_MODEL&&e.sourceBlob===V108_RAW_BLOB&&e.generatedAt===h.generatedAt&&e.season===season&&e.completedWeek===completedWeek&&e.scoringKey===scoringKey;
+ const master=window.ensureMaster?.()||[];
+ if(master.length<1000){result.identityVerified=false;return result;}
+ for(const z of master){
+   if(window.groupPos?.(z.x)!=='IDP')continue;
+   const p=z.production||{},games=Number(p.m?.currentSeasonGames)||0;
+   if(games<2||p.noQualifiedSleeperScoring||p.idpNoQualifiedSleeperScoringV95)continue;
+   result.eligible++;
+   const trace=p.idpProductionSmoothing,r=e?.records?.[String(z.x.id)];
+   if(!result.identityVerified||!r||!trace){result.missingEvidence++;continue;}
+   if(r.games!==games||!Number.isFinite(r.raw)||r.raw<180||r.raw>1500||!Number.isFinite(trace.raw)||Math.abs(r.raw-trace.raw)>1e-7||trace.status==='current-production-parity-failed'){result.rawParityFailures++;continue;}
+   if(!Array.isArray(r.prior)||r.prior.length>Math.min(4,games-1)||r.prior.some((q,i)=>q?.games!==games-i-1||!Number.isFinite(q.score)||q.score<180||q.score>1500)){result.invalidPrior++;continue;}
+   if(r.prior.length===0&&trace.status==='no-contiguous-prior'&&trace.used===1&&p.value===trace.raw){result.noPrior++;continue;}
+   if(r.prior.length>0&&trace.status==='applied'&&trace.used===r.prior.length+1){
+     const values=[trace.raw,...r.prior.map(q=>q.score)],weights=[.35,.25,.18,.13,.09].slice(0,values.length);
+     const expected=values.reduce((a,v,i)=>a+v*weights[i],0)/weights.reduce((a,v)=>a+v,0);
+     if(Array.isArray(trace.weights)&&JSON.stringify(trace.weights)===JSON.stringify(weights)&&Math.abs(expected-p.value)<=1e-7){result.applied++;continue;}
+   }
+   result.invalidPrior++;
+ }
+ return result;
+};
 window.valueHistoryModelV90=null;
 async function verifyLiveValuationModelV95(){
  try{
@@ -63,6 +103,28 @@ async function verifyLiveValuationModelV95(){
   const responses=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
   if(responses.some(r=>!r.ok))throw Error('valuation-source-unavailable');
   const [scorer,curve]=await Promise.all(responses.map(r=>r.text()));
+  // Recognize the new era only from running source identity plus complete evidence.
+  // A partial/corrupt V108 runtime cannot fall through to an older model tag.
+  const v108Marker=window.fflIdpScoringModelV94==='research-neutral-five-game-fixed-v1';
+  if(v108Marker||scorer.includes('research-neutral-five-game-fixed-v1')){
+    window.valueHistoryModelV90=null;
+    window.__v108ValuationEraReadOnly=true;
+    window.valueHistoryV108StageBlobs=null;
+    const y=await fetch('/valuation-idp-v36.js',{cache:'no-store'});
+    if(!y.ok)return null;
+    const young=await y.text();
+    const sources={'/valuation-idp-v25-perf.js':scorer,'/valuation-idp-v36.js':young,'/valuation-idp-v43.js':curve};
+    const exact=(await Promise.all(Object.entries(V108_STAGE_BLOBS).map(([path,blob])=>verifiedV102ScorerBlob(sources[path],blob)))).every(Boolean);
+    const h=window.valueHistoryV108EvidenceHealth();
+    const validHealth=h.identityVerified&&h.applied+h.noPrior===h.eligible&&!h.rawParityFailures&&!h.missingEvidence&&!h.invalidPrior&&(h.mode!=='in-season'||h.eligible>0);
+    const consensus=window.__fllConsensusRefresh;
+    const v96=Object.values(window.state?.consensusComposite?.detailsById||{}).some(d=>d?.idpSingleSourceEvidence?.retainedPublisherRankShare===.50&&Number.isFinite(Number(d.idpSingleSourceEvidence.observedIdpRank))&&Number.isFinite(Number(d.idpSingleSourceEvidence.effectiveIdpRank)));
+    if(exact&&v108Marker&&typeof window.idpV25PropagationAudit==='function'&&window.fflIdpCompressionModelV92==='v92-balanced-retention'&&validHealth&&v96&&consensus?.complete===true&&consensus?.ok===true&&Number(consensus.successful)>=7){
+      window.valueHistoryV108StageBlobs=Object.fromEntries(Object.entries(V108_STAGE_BLOBS).map(([p,b])=>[p.slice(1),b]));
+      window.valueHistoryModelV90=V108_MODEL;
+    }
+    return window.valueHistoryModelV90;
+  }
   const v94=scorer.includes('v94StableDeclineSupport')&&
     scorer.includes('const support=mean>=10?stability*decline*incomplete:0')&&
     scorer.includes('const sustainedRoleShare=Math.min(.70,v75CurrentShare+.15*support)');

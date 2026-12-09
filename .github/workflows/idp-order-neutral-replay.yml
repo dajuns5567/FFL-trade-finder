@@ -1,0 +1,31 @@
+name: IDP actual season order-neutral production replay (read-only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-idp-order-neutral-replay.mjs'
+      - '.github/workflows/idp-order-neutral-replay.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Replay immutable finalized Week 13 Sleeper data and exact scoring source
+        run: |
+          set -euo pipefail
+          pin=9f47ad9d215ab629b67f1bcfe4786966738a4a98
+          git fetch --depth=1 origin "$pin"
+          test "$(git rev-parse FETCH_HEAD)" = "$pin"
+          mkdir -p /tmp/ffl-idp-replay/2026
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json; do
+            git show "FETCH_HEAD:data/sleeper/$f" > "/tmp/ffl-idp-replay/$f"
+          done
+          test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
+          node "scripts/audit-idp-order-neutral-replay.mjs" /tmp/ffl-idp-replay

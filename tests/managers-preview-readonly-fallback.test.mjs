@@ -95,6 +95,11 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
   execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
   execFileSync(process.execPath,['scripts/audit-v105-historical-pick-preview-scope.mjs'],{stdio:'inherit'});
+ }else if(activePR&&process.env.GITHUB_HEAD_REF==='release/v107-league-hub-performance-20261208'){
+  assert.ok(!ids.includes(activePR),'Production release must not authorize a new preview');
+  const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
+  execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
+  execFileSync(process.execPath,['scripts/audit-v107-league-hub-release-scope.mjs'],{stdio:'inherit'});
  }else if(activePR&&process.env.GITHUB_HEAD_REF==='release/v106-historical-picks-20261206'){
   assert.ok(!ids.includes(activePR),'Production release must not authorize a new preview');
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';

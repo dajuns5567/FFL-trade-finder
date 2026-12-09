@@ -1,0 +1,82 @@
+name: V107 League Hub isolated release rehearsal (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/build-v107-league-hub-release.mjs'
+      - '.github/workflows/v107-league-hub-release-rehearsal.yml'
+      - 'netlify.toml'
+permissions:
+  contents: read
+jobs:
+  release-rehearsal:
+    if: github.head_ref == 'release/v107-league-hub-performance-20261208'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rehearse exact release, fail-closed gate and unchanged V105 projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=7a878912856e5bff70c659f3b3e8d0a448d5e4f9
+          preview=f99f50c45d6662030321add7f3628461d4605f83
+          pin=cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          title='Release FFL V107 League Hub performance once 2026-12-08'
+          builder=scripts/build-v107-league-hub-release.mjs
+          git fetch origin "$pin" "$preview"
+          test "$(git rev-parse origin/main)" = "$base"
+          git config user.name 'Read-only release rehearsal'
+          git config user.email 'rehearsal@example.invalid'
+          candidate=$(git rev-parse HEAD^2)
+          git switch --detach "$base"
+          git merge --no-ff "$candidate" -m "$title"
+          node scripts/audit-v107-league-hub-release-scope.mjs
+          export SITE_ID=226ade73-7e75-4e48-86b1-dc98684a5c36 CONTEXT=production BRANCH=main NETLIFY=true
+          export COMMIT_REF="$(git rev-parse HEAD)"
+          tree=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)
+          node "$builder" "$tree" "$base" --check-only
+          deny() { if "$@"; then echo "Unauthorized release accepted"; exit 1; fi; }
+          deny env SITE_ID=wrong node "$builder" "$tree" "$base" --check-only
+          deny env CONTEXT=deploy-preview node "$builder" "$tree" "$base" --check-only
+          deny env BRANCH=wrong node "$builder" "$tree" "$base" --check-only
+          deny env NETLIFY=false node "$builder" "$tree" "$base" --check-only
+          deny env COMMIT_REF="$base" node "$builder" "$tree" "$base" --check-only
+          deny node "$builder" "$base" "$base" --check-only
+          deny node "$builder" "$tree" "$pin" --check-only
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {spawnSync} from 'node:child_process';
+          import assert from 'node:assert/strict';
+          const command=JSON.parse(readFileSync('netlify.toml','utf8').match(/^\s*ignore = (".*")$/m)[1]);
+          for(const [name,overrides,expected] of [
+            ['approved production',{},1],['wrong site',{SITE_ID:'other'},0],
+            ['wrong context',{CONTEXT:'branch-deploy'},0],['wrong branch',{BRANCH:'other'},0],
+            ['wrong ref',{COMMIT_REF:'0'.repeat(40)},0],['unapproved preview',{CONTEXT:'deploy-preview',REVIEW_ID:'99999'},0],
+            ['accepted preview 687',{CONTEXT:'deploy-preview',REVIEW_ID:'687'},1],
+            ['687 old site',{SITE_ID:'a516be3b-6c65-4f54-a9fb-23c5361bf3d2',CONTEXT:'deploy-preview',REVIEW_ID:'687'},0]
+          ]){
+            const result=spawnSync('sh',['-c',command],{encoding:'utf8',env:{...process.env,...overrides}});
+            assert.equal(result.status,expected,name+' '+result.stderr);
+          }
+          console.log('V107_NETLIFY_IGNORE_ACCEPTANCE 8/8');
+          JS
+          git commit --allow-empty -m "$title"
+          deny env COMMIT_REF="$(git rev-parse HEAD)" node "$builder" "$tree" "$base" --check-only
+          git reset --hard "$COMMIT_REF"
+          node "$builder" "$tree" "$base"
+          files=(league-hub-v451.js netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js)
+          for f in "${files[@]}"; do
+            test "$(git hash-object "$f")" = "$(git rev-parse "$preview:$f")"
+            test "$(git hash-object "$f")" = "$(git rev-parse "$base:$f")"
+          done
+          test "$(git hash-object valuation-idp-v25-perf.js)" = "$(git rev-parse "$pin:valuation-idp-v25-perf.js")"
+          test "$(git hash-object sleeper-history-client-v22.js)" = "$(git rev-parse "$pin:sleeper-history-client-v22.js")"
+          for f in league-hub-v451.js value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js; do cmp "$f" ".public-site/$f"; done
+          echo 'V107_LEAGUE_HUB_RELEASE_REHEARSAL_PASS exact accepted Preview 687; no deployment'

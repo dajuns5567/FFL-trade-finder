@@ -1,3 +1,4 @@
+import {V108_MODEL,V108_CONTRACT,validV108Snapshot,assertV108Archive,assertNoV108ScheduledRollback} from './idp-v108-release-contract.mjs';
 import { getStore } from '@netlify/blobs';
 import {V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,assertNoV102ScheduledRollback} from './idp-v102-release-contract.mjs';
 import {V103_MODEL,V103_CONTRACT,validV103Snapshot,assertV103Archive,assertNoV103ScheduledRollback} from './idp-v103-release-contract.mjs';
@@ -65,6 +66,7 @@ const V101_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage';
 const V101_AUDITED_BLOB='443c8497a95e793665fb78474feaee49bd57e88f';
 function isKnownBadSnapshot(s){const t=String(s?.t||''),ms=new Date(t).getTime();return V495_BAD_TIMES.has(t)||V498_BAD_TIMES.has(t)||V499_BAD_TIMES.has(t)||(Number.isFinite(ms)&&(ms<V496_BASELINE_MS||[V380_BAD_WINDOW,V381_BAD_WINDOW,V391_BAD_WINDOW,V494_BAD_WINDOW].some(([a,b])=>ms>=a&&ms<b)))}
 function validSnapshot(s){
+  if(s?.valuation_model===V108_MODEL||s?.valuation_contract===V108_CONTRACT||String(s?.valuation_contract||'').startsWith('precision-idp-runtime-v108-'))return validV108Snapshot(s)&&!isKnownBadSnapshot(s);
   if(s?.valuation_model===V103_MODEL||s?.valuation_contract===V103_CONTRACT||String(s?.valuation_contract||'').startsWith('precision-idp-runtime-v103-'))return validV103Snapshot(s)&&!isKnownBadSnapshot(s);
   if(s?.valuation_model===V102_MODEL||s?.valuation_contract===V102_CONTRACT||String(s?.valuation_contract||'').startsWith('precision-idp-runtime-v102-'))return validV102Snapshot(s)&&!isKnownBadSnapshot(s);
   return s&&String(s.league)==='1316867686394769408'&&s.t&&
@@ -119,7 +121,9 @@ if(scheduledSnapshotFile){
   if(snap?.provenance?.candidate_read_only===true)
     throw new Error('VALUE_HISTORY_MODEL_GUARD: scheduled archive rejects unapproved or read-only candidate valuation model');
   const model=String(snap?.valuation_model||''),selected=String(process.env.VALUE_HISTORY_SCHEDULED_MODEL||'').trim()||V96_MODEL;
-  if(model===V103_MODEL){
+  if(model===V108_MODEL){
+    assertV108Archive(snap,process.env);
+  }else if(model===V103_MODEL){
     assertV103Archive(snap,process.env);
   }else if(model===V102_MODEL){
     assertV102Archive(snap,process.env);
@@ -146,8 +150,13 @@ if(scheduledSnapshotFile){
   payload={schema_version:1,league_id:'1316867686394769408',source:'scheduled-local-browser',snapshot_count:1,snapshots:[snap]};
 }else payload=await snapshotsFromBlobStore()||await snapshotsFromHttpExport();
 const incoming=(payload.snapshots||[]).filter(validSnapshot).filter(s=>!existing.has(String(s.t))).sort((a,b)=>String(a.t).localeCompare(String(b.t)));
-assertNoV102ScheduledRollback(index.items,incoming);
-assertNoV103ScheduledRollback(index.items,incoming);
+// Earlier guards still govern every older-era observation. Only exact,
+ // fully verified V108 observations are eligible to bypass prior-era rollback
+ // checks; the V108 guard independently rejects any later old-era capture.
+assertNoV108ScheduledRollback(index.items,incoming);
+const olderEraIncoming=incoming.filter(s=>!validV108Snapshot(s));
+assertNoV102ScheduledRollback(index.items,olderEraIncoming);
+assertNoV103ScheduledRollback(index.items,olderEraIncoming);
 if(!incoming.length){
   console.log(`No new Value History snapshots to archive. Source=${payload.source||'unknown'} source_count=${Number(payload.snapshot_count)||0} archive_count=${(index.items||[]).length}.`);
   process.exit(0)

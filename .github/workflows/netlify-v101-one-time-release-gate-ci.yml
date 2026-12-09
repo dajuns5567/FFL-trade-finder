@@ -50,6 +50,10 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-team-stage-render-reuse-preview-678-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/league-hub-progressive-daily-20261208'){
+            execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='release/v106-historical-picks-20261206'){
             execFileSync(process.execPath,['scripts/audit-v106-historical-pick-release-scope.mjs'],{stdio:'inherit'});
             process.exit(0);

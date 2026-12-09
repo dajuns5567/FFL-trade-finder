@@ -26,12 +26,25 @@ export function auditTierPreservation(report){
    results[label]={rebase:stat(rows.map(r=>r.rebase)),weekly:stat(rows.map(r=>r.weekly)),fromOriginal:stat(rows.map(r=>r.fromOriginal)),impact:stat(rows.map(r=>r.impact)),rankShiftFromOld12:stat(rows.map(r=>r.new13Rank-r.old12Rank)),largestRebases:rows.slice().sort((x,y)=>Math.abs(y.rebase)-Math.abs(x.rebase)).slice(0,10)};
   }
   const peers=sustained.slice(0,40).filter(r=>base12.has(r.id)).map(r=>{const p=base12.get(r.id),x=a.get(r.id),y=b.get(r.id);return {id:r.id,ppg:r.ppg,games:r.games,consensus:r.consensus,originalWeek12:p.value,originalRank:p.idpRank,replayedWeek12:x.value,replayedWeek13:y.value,rank:y.idpRank,modelShift:x.value-p.value,weeklyChange:y.value-x.value,totalChange:y.value-p.value};});
-  out.models[model]={cohorts:results,multiweek:weekly,productionPeers:peers,spotlight:peers.find(r=>r.id==='11667')||null};
+  // Rank neighborhoods are diagnostic only. Take all candidates within five
+  // places of the focal player in either week, plus the original W12 top 25.
+  const focal='11667',x0=a.get(focal),y0=b.get(focal);
+  const nearby=[...b.values()].filter(y=>Math.abs(y.idpRank-y0.idpRank)<=5||Math.abs((a.get(y.id)?.idpRank??Infinity)-x0.idpRank)<=5);
+  const describe=y=>{const x=a.get(y.id),p=base12.get(y.id),old=base13.get(y.id);return {id:y.id,name:y.name,age:y.age,position:y.nflPosition,ppg:y.ppg,games:y.games,priorSeasons:y.seasons?.filter(s=>!s.currentSeason),consensus:y.consensus,weightedPpg:y.weightedPpg,production:y.production,context:y.context,confidence:y.confidence,currentWeight:y.weight,old12Value:p?.value,old12Rank:p?.idpRank,old13Value:old?.value,old13Rank:old?.idpRank,new12Value:x?.value,new12Rank:x?.idpRank,new13Value:y.value,new13Rank:y.idpRank,weekly:x?y.value-x.value:null,modelShift:y.value-old.value,stageFactors:y.stageFactors};};
+  const neighbors=nearby.map(describe);
+  const majorRevaluations=[...b.values()].map(describe).sort((x,y)=>Math.abs(y.modelShift)-Math.abs(x.modelShift)).slice(0,12);
+  const earlierTop25=[...b.values()].filter(y=>(base12.get(y.id)?.idpRank??Infinity)<=25).map(describe);
+  out.models[model]={cohorts:results,multiweek:weekly,productionPeers:peers,spotlight:peers.find(r=>r.id==='11667')||null,neighbors,majorRevaluations,earlierTop25};
  }
  return out;
 }
 if(process.argv[2]){
  const result=auditTierPreservation(JSON.parse(fs.readFileSync(process.argv[2],'utf8')));
  const dest=process.argv[3]||'/tmp/idp-tier-preservation.json';fs.writeFileSync(dest,JSON.stringify(result,null,2));
+ const shortlist=['deployed','legacyLongLate','anchorRole45','anchorRole45Late'];
+ for(const model of shortlist){
+   const r=result.models[model];if(!r)continue;
+   console.log('IDP_NEIGHBOR_AUDIT '+JSON.stringify({model,neighbors:r.neighbors,majorRevaluations:r.majorRevaluations}));
+ }
  console.log('IDP_TIER_PRESERVATION '+JSON.stringify(Object.fromEntries(Object.entries(result.models).map(([k,v])=>[k,{spotlight:v.spotlight,previousTop25:v.cohorts.previousTop25,sustainedTop25PPG:v.cohorts.sustainedTop25PPG}]))));
 }

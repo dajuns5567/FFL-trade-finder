@@ -323,7 +323,7 @@ const fixedReplay=String.raw`
       const ranked=window.ensureMaster(),cv=window.tradeValueNormalizationV139,history=window.valueHistoryV331;
       const expected=new Map(fixture.expected[w].map(r=>[r.id,r]));
       if(ranked.length!==expected.size)throw Error('Fixed population mismatch '+w+' '+ranked.length+' '+expected.size);
-      let checked=0,applied=0;
+      let checked=0,applied=0,eligible=0,noPrior=0;
       for(const [i,z] of ranked.entries()){
         const id=String(z.x.id),p=z.production||{},a=isIDP(id)?window.idpScoringAudit(id):null,v=cv.canonicalValue(z.x),e=expected.get(id);
         const actual={id,value:v,rank:i+1,terminal:z.marketPrecisionValueV386??z.value,production:a?.productionValue??null,ppg:a?.seasons?.find(s=>s.currentSeason)?.ppg??null,games:a?.seasons?.find(s=>s.currentSeason)?.games??null,consensus:z.consensus??null,smooth:p.idpProductionSmoothing??null};
@@ -333,12 +333,16 @@ const fixedReplay=String.raw`
           else if(actual[key]!==e[key])throw Error('Fixed '+key+' parity '+w+' '+id+' '+JSON.stringify({actual:actual[key],expected:e[key]}));
         }
         if(history.currentEvaluatorValue(z.x)!==v||history.hindsightValue(z.x,null)!==v||window.baseValue(z.x)!==v||window.packageValue([z.x])!==v)throw Error('Fixed consumer parity '+id);
-        if(actual.smooth?.status==='applied')applied++;
+        const auditedSmoothing=a?.v25RuntimeTrace?.productionSmoothing??null;
+        if(actual.smooth&&JSON.stringify(auditedSmoothing)!==JSON.stringify(actual.smooth))throw Error('Fixed audit smoothing disagrees with production '+w+' '+id);
+        if(auditedSmoothing){eligible++;if(auditedSmoothing.status==='applied')applied++;else if(auditedSmoothing.status==='no-contiguous-prior')noPrior++;else throw Error('Fixed evidence not verified '+w+' '+id+' '+auditedSmoothing.status);}
+        if(a?.seasons?.some(s=>s.currentSeason&&Number(s.games)>=2)&&a?.qualifyingSeasons>0&&!auditedSmoothing)throw Error('Fixed eligible scorer has no evidence status '+w+' '+id);
         checked++;
       }
-      byWeek.push({week:w,checked,applied});
+      if(!eligible||eligible!==applied+noPrior)throw Error('Fixed incomplete verified evidence coverage '+w);
+      byWeek.push({week:w,checked,eligible,applied,noPrior});
     }
-    return{byWeek,total:byWeek.reduce((n,r)=>n+r.checked,0),applied:byWeek.reduce((n,r)=>n+r.applied,0)};
+    return{byWeek,total:byWeek.reduce((n,r)=>n+r.checked,0),eligible:byWeek.reduce((n,r)=>n+r.eligible,0),applied:byWeek.reduce((n,r)=>n+r.applied,0),noPrior:byWeek.reduce((n,r)=>n+r.noPrior,0)};
   },{fixture,weeks});
   writeFileSync('/tmp/idp-terminal/fixed-parity.json',JSON.stringify(parity));
   console.log('IDP_FIXED_BROWSER_PARITY_PASS '+JSON.stringify(parity));

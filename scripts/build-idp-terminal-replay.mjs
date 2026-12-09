@@ -1,0 +1,93 @@
+// Local read-only instrumentation of exact deployed browser runtime.
+// Research variants are NEVER committed to served assets or scheduled history.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+const read=p=>fs.readFileSync(p,'utf8');
+const replaceOnce=(s,a,b)=>{assert.equal(s.split(a).length,2,a.slice(0,120));return s.replace(a,b)};
+assert.equal(process.env.GITHUB_EVENT_NAME,'pull_request');
+assert.notEqual(process.env.GITHUB_REF,'refs/heads/main');
+assert.equal(process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE,'1');
+const idp=read('valuation-idp-v25-perf.js');
+const blob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');
+assert.equal(blob(idp),'2638bdf08bcf6dc13c6e536f5cd4b01f7ff6984e');
+const original=idp;
+const shareStart=original.indexOf(' const currentShare=(()=>{'),shareEnd=original.indexOf(' const originalLegacyPpg=',shareStart);
+assert.ok(shareStart>=0&&shareEnd>shareStart);
+const neutral=original.slice(0,shareStart)+` const currentShare=(()=>{
+  if(v75CurrentShare===null||currentGames<=4)return v75CurrentShare;
+  // Research: scoring-independent maturity and continuous observed role support.
+  // Same base for improving and declining season PPG. Retain three-season anchor.
+  const baseShare=Math.min(v75CurrentShare,.40);
+  const prior=samples.filter(x=>!x.currentSeason&&Number(x.games)>=8).sort((x,y)=>Number(y.season)-Number(x.season))[0];
+  if(!prior)return baseShare;
+  const raw=year=>{const r=state.stats?.[year]?.[String(id)]||{};return r.stats||r};
+  const now=raw(current.season),was=raw(prior.season);
+  const snaps=Number(now.def_snp),past=Number(was.def_snp),team=Number(now.tm_def_snp);
+  if(![snaps,past,team].every(Number.isFinite)||past<=0||team<=0||team<snaps)return baseShare;
+  const growth=(snaps/currentGames)/(past/Number(prior.games))-1;
+  const support=Math.min(clamp25(0,(snaps-150)/100,1),clamp25(0,(past-75)/25,1),
+   clamp25(0,(snaps/team-.50)/.15,1),clamp25(0,(growth-.15)/.30,1),clamp25(0,(currentGames-5)/3,1));
+  verifiedRoleGrowthSupport=support;
+  return baseShare+(.70-baseShare)*support;
+ })();
+`+original.slice(shareEnd);
+const smoothPercentile=replaceOnce(neutral,'const pct25=(arr,x)=>{if(!arr.length)return .5;let below=0,equal=0;for(const v of arr){if(v<x)below++;else if(v===x)equal++}return clamp25(.01,(below+.5*equal)/arr.length,.99)};',
+ 'const pct25=(arr,x)=>{if(!arr.length)return .5;let total=0;for(const v of arr)total+=clamp25(0,(x-v+1)/2,1);return clamp25(.01,total/arr.length,.99)};');
+
+const originalShare=original.slice(shareStart,shareEnd);
+const neutralShare=neutral.slice(shareStart,neutral.indexOf(' const originalLegacyPpg=',shareStart));
+const neutralBody=neutralShare.slice(neutralShare.indexOf('(()=>{'),neutralShare.lastIndexOf('})();')+4);
+const originalBody=originalShare.slice(originalShare.indexOf('(()=>{'),originalShare.lastIndexOf('})();')+4);
+let model=replaceOnce(idp,originalShare,' const currentShare=globalThis.__idpResearchVariant==="deployed"||!globalThis.__idpResearchVariant?'+originalBody+':'+neutralBody+';\n');
+const percentileOriginal=original.match(/const pct25=\(arr,x\)=>[^\n]+;/)?.[0];
+assert.ok(percentileOriginal);
+model=replaceOnce(model,percentileOriginal,percentileOriginal.replace('if(!arr.length)return .5;','if(!arr.length)return .5;const bandwidth=globalThis.__idpResearchVariant==="kernel2"?2:globalThis.__idpResearchVariant==="kernel1"?1:0;if(bandwidth){let total=0;for(const v of arr)total+=clamp25(0,(x-v+bandwidth)/(2*bandwidth),1);return clamp25(.01,total/arr.length,.99)}'));
+model=replaceOnce(model,' const key=JSON.stringify(state.sleeperHistory?.weightPlan||{});',' const key=JSON.stringify(state.sleeperHistory?.weightPlan||{})+"|"+String(globalThis.__idpResearchVariant||"deployed");');
+model=replaceOnce(model,' if(eligibility){',' if(eligibility&&(!globalThis.__idpResearchVariant||globalThis.__idpResearchVariant==="deployed")){');
+model=replaceOnce(model,'masterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();','window.__idpResearchReset=()=>{masterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();};\nmasterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();');
+fs.writeFileSync('valuation-idp-v25-perf.js',model);
+let code=read('scripts/value-history-headless-refresh.mjs');
+code=replaceOnce(code,"const candidateModel=String(process.env.VALUE_HISTORY_CANDIDATE_MODEL||'').trim();","const candidateModel='';\nif(process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1'||process.env.GITHUB_EVENT_NAME!=='pull_request')throw Error('research only');");
+code=replaceOnce(code,"  if(req.method!=='POST')return historyReadStub(url);","  if(req.method!=='POST')return historyReadStub(url);\n  return json({ok:false,error:'Research: no history writes'},403);");
+code=replaceOnce(code,"  const suffix=url.pathname.replace(/^\\/sleeper-data\\//,'');","  const suffix=url.pathname.replace(/^\\/sleeper-data\\//,'');\n  if(suffix==='offense-history.json')return new Response(readFileSync('/tmp/idp-terminal/w13.json'),{headers:{'content-type':'application/json'}});");
+const mark="  if(process.env.IDP_AUDIT_SPOTLIGHT==='1'){",i=code.indexOf(mark),j=code.lastIndexOf('}finally{');assert.ok(i>0&&j>i);
+const research=String.raw`
+  const input12=JSON.parse(readFileSync('/tmp/idp-terminal/w12.json','utf8')),input13=JSON.parse(readFileSync('/tmp/idp-terminal/w13.json','utf8'));
+  const report=await page.evaluate(({input12,input13})=>{
+   const st=window.state,baseStats=st.stats,baseHistory=st.sleeperHistory,baseConsensus=st.consensusComposite,baseRankings=st.rankings,baseAssets=st.allAssets,basePlayers=st.players;
+   if(baseHistory.completedWeek!==13)throw Error('Expected finalized week 13');
+   const IDP=new Set(['DL','DE','DT','EDGE','NT','LB','ILB','MLB','OLB','DB','CB','S','SS','FS']);
+   const isIDP=id=>{const p=basePlayers[id]||{};return window.groupPos({type:'player',id})==='IDP'&&[p.position,...(p.fantasy_positions||[])].some(x=>IDP.has(String(x).toUpperCase()))};
+   const rows=()=>{window.__idpResearchReset();if(!window.modeledPlayerValuesV319.refresh(true))throw Error('Canonical rebuild failed');const ranked=window.ensureMaster(),cv=window.tradeValueNormalizationV139,history=window.valueHistoryV331;
+    return ranked.map((z,i)=>{const id=String(z.x.id),p=z.production||{},a=isIDP(id)?window.idpScoringAudit(id):null,v=cv.canonicalValue(z.x);if(!Number.isFinite(v)||v<120||v>9999)throw Error('canonical range '+id);if(history.currentEvaluatorValue(z.x)!==v||history.hindsightValue(z.x,null)!==v||window.baseValue(z.x)!==v)throw Error('consumer parity '+id);return{id,position:window.groupPos(z.x),value:v,rank:i+1,consensus:z.consensus??null,terminal:z.marketPrecisionValueV386??z.value,production:a?.productionValue??null,ppg:a?.seasons?.find(s=>s.currentSeason)?.ppg??null,weight:a?.v25RuntimeTrace?.currentSeasonWeight??null,smooth:p.idpProductionSmoothing??null};});};
+   globalThis.__idpResearchVariant='deployed';const baseline=rows();
+   const baseById=new Map(baseline.map(x=>[x.id,x]));
+   const variantRows={};
+   for(const [label,compact] of [['w12',input12],['w13',input13]]){
+    const current={...baseStats[2026]};for(const id of Object.keys(current))if(isIDP(id))delete current[id];for(const [id,r] of Object.entries(compact.qualifiedCurrentStats||{}))if(isIDP(id))current[id]={...r};
+    st.stats={...baseStats,[2026]:current};st.sleeperHistory={...baseHistory,generatedAt:compact.generatedAt,completedWeek:compact.completedWeek,weightPlan:compact.weightPlan,idpProductionEvidence:compact.idpProductionEvidence};
+    for(const variant of ['deployed','neutral','kernel1','kernel2']){
+      globalThis.__idpResearchVariant=variant;const rs=rows();
+      if(rs.length!==baseline.length||rs.some(r=>!baseById.has(r.id)))throw Error('population changed');
+      if(st.consensusComposite!==baseConsensus||st.rankings!==baseRankings||st.allAssets!==baseAssets||st.players!==basePlayers)throw Error('frozen sources changed');
+      variantRows[label+'-'+variant]=rs;
+    }
+   }
+   const repeat=variantRows['w13-deployed'];for(const r of repeat){const b=baseById.get(r.id);if(r.value!==b.value||r.rank!==b.rank||r.terminal!==b.terminal)throw Error('baseline replay mismatch '+r.id)}
+   const summary={};
+   const stats=xs=>{const a=xs.map(Math.abs).sort((a,b)=>a-b);return{n:a.length,mean:a.reduce((s,v)=>s+v,0)/a.length,p95:a[Math.floor((a.length-1)*.95)],max:a.at(-1),atLeast500:a.filter(x=>x>=500).length,atLeast1000:a.filter(x=>x>=1000).length}};
+   for(const variant of ['deployed','neutral','kernel1','kernel2']){
+    const prior=new Map(variantRows['w12-'+variant].map(x=>[x.id,x])),next=variantRows['w13-'+variant],idp=next.filter(r=>r.position==='IDP'),off=next.filter(r=>r.position!=='IDP');
+    const changes=idp.map(r=>({id:r.id,delta:r.value-prior.get(r.id).value,ppg:r.ppg==null||prior.get(r.id).ppg==null?null:r.ppg-prior.get(r.id).ppg,from:prior.get(r.id),to:r}));
+    summary[variant]={idpWeekly:stats(changes.map(x=>x.delta)),modestPpg:stats(changes.filter(x=>x.ppg!=null&&Math.abs(x.ppg)<=1).map(x=>x.delta)),offenseWeekly:stats(off.map(r=>r.value-prior.get(r.id).value)),offenseTerminalChanges:off.filter(r=>r.terminal!==prior.get(r.id).terminal).length,offenseCandidateImpact:stats(off.map(r=>r.value-baseById.get(r.id).value)),offenseCandidateTerminalChanges:off.filter(r=>r.terminal!==baseById.get(r.id).terminal).length,idpCandidateImpact:stats(idp.map(r=>r.value-baseById.get(r.id).value)),turner:changes.find(x=>x.id==='11667'),largest:changes.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,8).map(x=>({id:x.id,delta:x.delta,ppg:x.ppg}))};
+   }
+   st.stats=baseStats;st.sleeperHistory=baseHistory;globalThis.__idpResearchVariant='deployed';rows();
+   return{population:baseline.length,sourceCount:window.__fllConsensusRefresh.successful,summary,variants:variantRows,limitation:'W12 historical weight plan changes for all positions; offense season stats frozen to W13. Consensus and roster metadata held constant; not historic live prices.'};
+  },{input12,input13});
+  writeFileSync('/tmp/idp-terminal/replay.json',JSON.stringify(report));
+  console.log('IDP_TERMINAL_REPLAY '+JSON.stringify({population:report.population,sourceCount:report.sourceCount,summary:report.summary,limitation:report.limitation}));
+  console.log('IDP_TERMINAL_REPLAY_PASS read-only research, not release acceptance');
+`;
+code=code.slice(0,i)+research+code.slice(j);
+fs.writeFileSync('scripts/.idp-terminal-replay.generated.mjs',code);

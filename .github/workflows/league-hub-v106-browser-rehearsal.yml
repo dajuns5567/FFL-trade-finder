@@ -1,0 +1,102 @@
+name: League Hub exact V106 projection and browser rehearsal (read-only)
+on:
+  pull_request:
+    branches: [fix/league-hub-progressive-daily-20261208]
+    paths: ['.github/workflows/league-hub-v106-browser-rehearsal.yml']
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify candidate and assemble exact published V106 baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin=cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          published=60682b0c31158f5bcd64a0a1bfee6fa1184644fb
+          candidate=2f6e7c72f82a50672a4bf9b1fd8cdca6d78fa72e
+          git fetch --no-tags origin "$pin" "$published" "$candidate"
+          test "$(git rev-parse HEAD^1)" = "$candidate"
+          test "$(git rev-parse "$candidate:league-hub-v451.js")" = 5f7301baad2dc7b2fa29d2d47a6632ee87f0587f
+          git show "$candidate:league-hub-v451.js" > /tmp/ffl-daily-candidate.js
+          git restore --source="$pin" --staged --worktree -- .
+          files=(netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js)
+          git restore --source="$published" --staged --worktree -- "${files[@]}"
+          test "$(git hash-object league-hub-v451.js)" = 4e3706414988e9aee8508ee0b299ed38abcc4432
+          node scripts/build-public-site.mjs
+          mv .public-site /tmp/ffl-daily-baseline
+          cp /tmp/ffl-daily-candidate.js league-hub-v451.js
+          node scripts/build-public-site.mjs
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readdirSync,readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const manifest=root=>Object.fromEntries(readdirSync(root,{recursive:true,withFileTypes:true}).filter(d=>d.isFile()).map(d=>{const file=(d.parentPath+'/'+d.name).slice(root.length+1);return[file,createHash('sha256').update(readFileSync(root+'/'+file)).digest('hex')]}));
+          const before=manifest('/tmp/ffl-daily-baseline'),after=manifest(process.cwd()+'/.public-site');
+          assert.deepEqual(Object.keys(before).sort(),Object.keys(after).sort());
+          const changed=Object.keys(before).filter(k=>before[k]!==after[k]);assert.deepEqual(changed,['league-hub-v451.js']);
+          console.log('DAILY_V106_PROJECTION_PASS '+JSON.stringify({assets:Object.keys(before).length,changed,productionWrites:0}));
+          NODE
+      - name: Install Chromium for isolated browser timing
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Compare actual Daily DOM under identical delayed read fixtures
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {chromium} from 'playwright';
+          // Fixed synthetic fixtures only. No external browser connections or writes.
+          const teams=Array.from({length:32},(_,i)=>({roster_id:String(i+1),team_name:'Fixture '+(i+1),opponent_roster_id:String((i^1)+1),points:100+i,opponent_points:100+(i^1),projected:100,opponent_projected:100}));
+          const week={available:true,season:2026,week:13,teams};
+          const fixtures={'league_latest':week,'broadcast_archive':{reports:[]},reporters:{reporters:[]},weekly_awards:{records:[]},managers:{current:[],career:[],assignments:[],games:[]},trades:{trades:[]},drafts:{draft_picks:[]}};
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+          try{
+           for(const [view,viewport] of [['desktop',{width:1280,height:800}],['mobile-sized',{width:390,height:844}]]){
+            let baseline;
+            for(const [label,file] of [['baseline','/tmp/ffl-daily-baseline/league-hub-v451.js'],['candidate','.public-site/league-hub-v451.js']]){
+             const context=await browser.newContext({viewport,serviceWorkers:'block'});
+             const page=await context.newPage();const errors=[];
+             page.on('pageerror',e=>errors.push(String(e)));
+             await context.route('**/*',async route=>{
+              const u=new URL(route.request().url());
+              if(route.request().method()!=='GET'||u.origin!=='http://ffl.local')return route.abort();
+              if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html><head></head><body><div class="tabs"></div><main></main></body></html>'});
+              if(u.pathname==='/league-hub-v451.js')return route.fulfill({contentType:'text/javascript',body:readFileSync(file,'utf8')});
+              const key=[...u.searchParams.keys()][0];
+              if(Object.hasOwn(fixtures,key)){
+               await new Promise(r=>setTimeout(r,key==='trades'?4000:key==='league_latest'?400:100));
+               return route.fulfill({contentType:'application/json',body:JSON.stringify(fixtures[key])});
+              }
+              return route.fulfill({status:404,body:'{}'});
+             });
+             await page.goto('http://ffl.local/');
+             await page.addScriptTag({url:'http://ffl.local/league-hub-v451.js'});
+             const start=Date.now();
+             await page.locator('.tabs button[data-tab="leagueHub"]').click();
+             await page.getByText('Fleeced! Daily — Completed Week Results',{exact:false}).first().waitFor({timeout:10000});
+             const firstMs=Date.now()-start;
+             await page.getByText('Fleeced! Daily — Trade Wire',{exact:false}).first().waitFor({timeout:10000});
+             const totalMs=Date.now()-start;
+             const final=await page.locator('#leagueHubContent').innerHTML();
+             assert.match(final,/Fixture 1 vs Fixture 2/);
+             assert.doesNotMatch(final,/Loading Inquirer, Trade Wire/);
+             assert.deepEqual(errors,[]);
+             if(label==='baseline')baseline={firstMs,final};
+             else {assert.equal(final,baseline.final,'final renderer differs');assert(firstMs+1500<baseline.firstMs,'no useful early-score gain');}
+             console.log('DAILY_BROWSER_TIMING '+JSON.stringify({view,label,firstMs,totalMs,finalParity:label==='candidate',fixtureTradeDelayMs:4000}));
+             await context.close();
+            }
+           }
+          }finally{await browser.close()}
+          NODE

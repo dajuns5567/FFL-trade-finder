@@ -10,6 +10,10 @@ on:
       - 'scripts/candidates/valuation-idp-v108-raw.js'
       - 'scripts/candidates/v108/**'
       - '.github/workflows/idp-v108-history-contract.yml'
+      - 'scripts/value-history-headless-refresh.mjs'
+      - 'value-history-v276.js'
+      - 'scripts/archive-value-history.mjs'
+      - 'scripts/archive-league-all-time-highs.mjs'
 permissions:
   contents: read
 jobs:
@@ -59,3 +63,58 @@ jobs:
           assert.ok(five>100);
           console.log('V108_EVIDENCE_BUILDER_PASS '+JSON.stringify({records:Object.keys(e.records).length,fiveGameRecords:five,originalArchiveUnchanged:true}));
           NODE
+      - name: Assemble exact V108 candidate runtime (local only)
+        run: |
+          set -euo pipefail
+          for f in valuation-idp-v25-perf.js valuation-idp-v36.js valuation-idp-v43.js; do
+            cp "scripts/candidates/v108/$f" "$f"
+            node --check "$f"
+          done
+          node --check value-history-v276.js
+          node --check scripts/value-history-headless-refresh.mjs
+      - name: Install browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Run actual scheduled capture in read-only V108 mode
+        env:
+          VALUE_HISTORY_CANDIDATE_MODEL: idp-v108-neutral-five-game-v103-historical-lineage
+          VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+          VALUE_HISTORY_V108_APPROVED: '0'
+          VALUE_HISTORY_V103_APPROVED: '0'
+          VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
+          VALUE_HISTORY_SNAPSHOT_FILE: /tmp/v108-candidate-snapshot.json
+          ALL_TIME_HIGHS_SCHEDULED_FILE: /tmp/v108-candidate-awards.json
+          V108_READ_ONLY_COMPACT_FILE: /tmp/v108-evidence/offense-history-v108-research.json
+          V100_SLEEPER_SOURCE_SHA: 9f47ad9d215ab629b67f1bcfe4786966738a4a98
+        run: node scripts/value-history-headless-refresh.mjs
+      - name: Require canonical capture and paired Awards; reject candidate archival
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {V108_MODEL,V108_CONTRACT,V108_STAGE_BLOBS,validV108EvidenceHealth,assertV108Archive,validV108Snapshot} from './scripts/idp-v108-release-contract.mjs';
+          import {assertAwardsMatchCanonicalRefresh} from './scripts/awards-canonical-refresh-parity.mjs';
+          const s=JSON.parse(fs.readFileSync('/tmp/v108-candidate-snapshot.json','utf8')),a=JSON.parse(fs.readFileSync('/tmp/v108-candidate-awards.json','utf8'));
+          assert.equal(s.valuation_model,V108_MODEL);
+          assert.equal(s.provenance.candidate_read_only,true);
+          assert.equal(s.provenance.canonical_parity,'exact');
+          assert.deepEqual(s.provenance.idp_stage_blobs,V108_STAGE_BLOBS);
+          assert.ok(validV108EvidenceHealth(s.provenance.idp_smoothing_evidence));
+          assert.ok(s.rows.length>=1000&&s.teams.length===32&&s.picks.length>=96);
+          assertAwardsMatchCanonicalRefresh(a,s);
+          const env={VALUE_HISTORY_SCHEDULED_MODEL:V108_MODEL,VALUE_HISTORY_V108_APPROVED:'1',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'schedule'};
+          assert.throws(()=>assertV108Archive(s,env));
+          // Verify all durable contract fields with a synthetic promoted copy,
+          // without writing it, changing the fixture or authorizing a release.
+          assert.equal(validV108Snapshot({...s,valuation_contract:V108_CONTRACT,provenance:{...s.provenance,candidate_read_only:false}}),true);
+          console.log('V108_INTEGRATED_SHADOW_PASS '+JSON.stringify({players:s.rows.length,picks:s.picks.length,teams:s.teams.length,evidence:s.provenance.idp_smoothing_evidence,awards:a.observations.length,fingerprint:s.fingerprint}));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v108-read-only-capture
+          path: |
+            /tmp/v108-candidate-snapshot.json
+            /tmp/v108-candidate-awards.json

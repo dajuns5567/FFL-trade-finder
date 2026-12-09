@@ -176,6 +176,12 @@ async function genericFunction(name,req){
 }
 async function proxySleeperData(url){
   const suffix=url.pathname.replace(/^\/sleeper-data\//,'');
+  // An immutable local scoring fixture is permitted only for the read-only
+  // V108 PR capture. Durable runs must use the published Sleeper snapshot.
+  if(suffix==='offense-history.json'&&process.env.V108_READ_ONLY_COMPACT_FILE){
+    if(candidateModel!==V108_MODEL||process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1'||process.env.GITHUB_EVENT_NAME!=='pull_request')throw Error('V108 local fixture forbidden outside read-only PR');
+    return new Response(readFileSync(process.env.V108_READ_ONLY_COMPACT_FILE),{headers:{'content-type':'application/json','cache-control':'no-store'}});
+  }
   const ref=/^[a-f0-9]{40}$/.test(String(process.env.V100_SLEEPER_SOURCE_SHA||''))?process.env.V100_SLEEPER_SOURCE_SHA:'sleeper-data';
   const target=`https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/${ref}/data/sleeper/${suffix}${url.search}`;
   const r=await fetch(target,{headers:{'user-agent':'Fleeced-Scheduled-Local-Runtime/1.0',accept:'application/json'},cache:'no-store'});

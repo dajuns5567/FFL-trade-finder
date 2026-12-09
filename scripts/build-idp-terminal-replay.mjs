@@ -60,7 +60,8 @@ const neutral=original.slice(0,shareStart)+` const currentShare=(()=>{
   // Research: scoring-independent maturity and continuous observed role support.
   // Same base for improving and declining season PPG. Retain three-season anchor.
   const researchVariant=globalThis.__idpResearchVariant;
-  const baseShare=Math.min(v75CurrentShare,researchVariant==='mature55'?.55:researchVariant==='neutral45'?.45:(['neutral35','neutralRoll35','neutralRollLong'].includes(researchVariant)||String(researchVariant).startsWith('hybrid'))?.35:.40);
+  const anchored=String(researchVariant).startsWith('anchor');
+  const baseShare=Math.min(v75CurrentShare,anchored?(researchVariant.endsWith('55')?.55:.45):researchVariant==='mature55'?.55:researchVariant==='neutral45'?.45:(['neutral35','neutralRoll35','neutralRollLong'].includes(researchVariant)||String(researchVariant).startsWith('hybrid'))?.35:.40);
   const prior=samples.filter(x=>!x.currentSeason&&Number(x.games)>=8).sort((x,y)=>Number(y.season)-Number(x.season))[0];
   if(!prior)return baseShare;
   const raw=year=>{const r=state.stats?.[year]?.[String(id)]||{};return r.stats||r};
@@ -68,8 +69,9 @@ const neutral=original.slice(0,shareStart)+` const currentShare=(()=>{
   const snaps=Number(now.def_snp),past=Number(was.def_snp),team=Number(now.tm_def_snp);
   if(![snaps,past,team].every(Number.isFinite)||past<=0||team<=0||team<snaps)return baseShare;
   const growth=(snaps/currentGames)/(past/Number(prior.games))-1;
+  const stronger=anchored&&String(researchVariant).startsWith('anchorRole');
   const support=Math.min(clamp25(0,(snaps-150)/100,1),clamp25(0,(past-75)/25,1),
-   clamp25(0,(snaps/team-.50)/.15,1),clamp25(0,(growth-.15)/.30,1),clamp25(0,(currentGames-5)/3,1));
+   clamp25(0,(snaps/team-.50)/.15,1),clamp25(0,(growth-.15)/(stronger?.15:.30),1),clamp25(0,(currentGames-5)/3,1));
   verifiedRoleGrowthSupport=support;
   const maxShare=researchVariant==='mature55'?.70:researchVariant==='role55'?.55:['role60','neutral60'].includes(researchVariant)?.60:.70;
   return baseShare+(maxShare-baseShare)*support;
@@ -83,10 +85,10 @@ const neutralShare=neutral.slice(shareStart,neutral.indexOf(' const originalLega
 const neutralBody=neutralShare.slice(neutralShare.indexOf('(()=>{'),neutralShare.lastIndexOf('})();')+4);
 const originalBody=originalShare.slice(originalShare.indexOf('(()=>{'),originalShare.lastIndexOf('})();')+4);
 let model=replaceOnce(idp,originalShare,' const currentShare=["deployed","taper","wideTaper","rawTaper"].includes(globalThis.__idpResearchVariant)||!globalThis.__idpResearchVariant?'+originalBody+':'+neutralBody+';\n');
-const rollingVariants=["neutralRoll35","neutralRoll40","neutralRollLong"];
+const rollingVariants=["neutralRoll35","neutralRoll40","neutralRollLong","anchorRoll45","anchorRoll55","anchorRole45","anchorRole55"];
 const percentileOriginal=original.match(/const pct25=\(arr,x\)=>[^\n]+;/)?.[0];
 assert.ok(percentileOriginal);
-model=replaceOnce(model,percentileOriginal,percentileOriginal.replace('if(!arr.length)return .5;','if(!arr.length)return .5;const bandwidth=["kernel2","neutralKernel2"].includes(globalThis.__idpResearchVariant)?2:["kernel1","mature55","role55","role60","neutralTaper","neutral45","neutral35","neutral60","neutralWide","hybridQuarter","hybridHalf","hybridRamp","hybridLate","neutralRoll35","neutralRoll40","neutralRollLong"].includes(globalThis.__idpResearchVariant)?1:0;if(bandwidth){let total=0;for(const v of arr)total+=clamp25(0,(x-v+bandwidth)/(2*bandwidth),1);return clamp25(.01,total/arr.length,.99)}'));
+model=replaceOnce(model,percentileOriginal,percentileOriginal.replace('if(!arr.length)return .5;','if(!arr.length)return .5;const bandwidth=["kernel2","neutralKernel2"].includes(globalThis.__idpResearchVariant)?2:["kernel1","mature55","role55","role60","neutralTaper","neutral45","neutral35","neutral60","neutralWide","hybridQuarter","hybridHalf","hybridRamp","hybridLate","neutralRoll35","neutralRoll40","neutralRollLong","anchorRoll45","anchorRoll55","anchorRole45","anchorRole55"].includes(globalThis.__idpResearchVariant)?1:0;if(bandwidth){let total=0;for(const v of arr)total+=clamp25(0,(x-v+bandwidth)/(2*bandwidth),1);return clamp25(.01,total/arr.length,.99)}'));
 model=replaceOnce(model,' const key=JSON.stringify(state.sleeperHistory?.weightPlan||{});',' const key=JSON.stringify(state.sleeperHistory?.weightPlan||{})+"|"+String(globalThis.__idpResearchVariant||"deployed");');
 // Rebuild the rolling evidence using the actual candidate raw scoring rules.
 // W13 archive is immutable; all weekly comparisons in this experiment use
@@ -117,13 +119,13 @@ console.log('IDP_NEUTRAL_EVIDENCE_BUILT '+variant+' '+Object.keys(records).lengt
 `;
 candidateBuilder=replaceOnce(candidateBuilder,"const target=process.argv[3]||path.join(root,'offense-history.json');",neutralExport+"\nconst target=process.argv[3]||path.join(root,'offense-history.json');");
 fs.writeFileSync('scripts/.idp-neutral-evidence.generated.mjs',candidateBuilder);
-for(const variant of rollingVariants.slice(0,2))execFileSync(process.execPath,['scripts/.idp-neutral-evidence.generated.mjs',fixtureRoot,'/tmp/idp-terminal/'+variant+'-rebuilt.json'],{stdio:'inherit',env:{...process.env,IDP_RESEARCH_VARIANT:variant,IDP_RESEARCH_BLOB:candidateBlob}});
+for(const variant of rollingVariants.filter(v=>v!=='neutralRollLong'))execFileSync(process.execPath,['scripts/.idp-neutral-evidence.generated.mjs',fixtureRoot,'/tmp/idp-terminal/'+variant+'-rebuilt.json'],{stdio:'inherit',env:{...process.env,IDP_RESEARCH_VARIANT:variant,IDP_RESEARCH_BLOB:candidateBlob}});
 model=replaceOnce(model,' const evidence=state.sleeperHistory?.idpProductionEvidence;',' const researchRolling='+JSON.stringify(rollingVariants)+'.includes(globalThis.__idpResearchVariant);\n const evidence=researchRolling?globalThis.__idpResearchRollingEvidence:state.sleeperHistory?.idpProductionEvidence;');
 model=replaceOnce(model,' if(eligibility){',' if(eligibility&&(researchRolling||!globalThis.__idpResearchVariant||["deployed","taper","wideTaper"].includes(globalThis.__idpResearchVariant))){');
 model=replaceOnce(model,"evidence.sourceModel==='idp-v102-sample-maturity-v101-role-growth-lineage'&&evidence.sourceBlob==='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974'","(researchRolling?evidence.sourceModel==='research-neutral-raw-v1'&&evidence.sourceBlob==="+JSON.stringify(candidateBlob)+":evidence.sourceModel==='idp-v102-sample-maturity-v101-role-growth-lineage'&&evidence.sourceBlob==='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974')");
-model=replaceOnce(model,'record.prior.slice(0,2)','record.prior.slice(0,researchRolling&&globalThis.__idpResearchVariant==="neutralRollLong"?4:2)');
-model=replaceOnce(model,'const weights=[.50,.30,.20].slice(0,values.length);','const weights=(researchRolling&&globalThis.__idpResearchVariant==="neutralRollLong"?[.35,.25,.18,.13,.09]:[.50,.30,.20]).slice(0,values.length);');
-model=replaceOnce(model,'weights:[.50,.30,.20].slice(0,values.length),value:out.value','weights:(researchRolling&&globalThis.__idpResearchVariant==="neutralRollLong"?[.35,.25,.18,.13,.09]:[.50,.30,.20]).slice(0,values.length),value:out.value');
+model=replaceOnce(model,'record.prior.slice(0,2)','record.prior.slice(0,researchRolling&&(globalThis.__idpResearchVariant==="neutralRollLong"||String(globalThis.__idpResearchVariant).startsWith("anchor"))?4:2)');
+model=replaceOnce(model,'const weights=[.50,.30,.20].slice(0,values.length);','const weights=(researchRolling&&(globalThis.__idpResearchVariant==="neutralRollLong"||String(globalThis.__idpResearchVariant).startsWith("anchor"))?[.35,.25,.18,.13,.09]:[.50,.30,.20]).slice(0,values.length);');
+model=replaceOnce(model,'weights:[.50,.30,.20].slice(0,values.length),value:out.value','weights:(researchRolling&&(globalThis.__idpResearchVariant==="neutralRollLong"||String(globalThis.__idpResearchVariant).startsWith("anchor"))?[.35,.25,.18,.13,.09]:[.50,.30,.20]).slice(0,values.length),value:out.value');
 model=replaceOnce(model,'masterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();','window.__idpResearchReset=()=>{masterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();};\nmasterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();');
 // Compare partial, maturity-dependent neutral-score adoption against verified
 // V103 production. Capture the exact deployed score in each frozen scenario;
@@ -143,7 +145,7 @@ fs.writeFileSync('valuation-idp-v25-perf.js',model);
 
 // Diagnose the coupled V65 confidence cutoff and V72 binary shield without
 // altering the live scorer, its historical evidence, or the canonical currency.
-const taperEnabled='["taper","wideTaper","neutralTaper","rawTaper","neutral45","neutral35","neutral60","neutralWide","neutralKernel2","hybridQuarter","hybridHalf","hybridRamp","hybridLate","neutralRoll35","neutralRoll40","neutralRollLong"].includes(globalThis.__idpResearchVariant)';
+const taperEnabled='["taper","wideTaper","neutralTaper","rawTaper","neutral45","neutral35","neutral60","neutralWide","neutralKernel2","hybridQuarter","hybridHalf","hybridRamp","hybridLate","neutralRoll35","neutralRoll40","neutralRollLong","anchorRoll45","anchorRoll55","anchorRole45","anchorRole55"].includes(globalThis.__idpResearchVariant)';
 const youngPath='valuation-idp-v36.js',shieldPath='valuation-idp-v43.js';
 let young=read(youngPath),shield=read(shieldPath);
 young=replaceOnce(young,'ev>=.90||baseline>=700','(ev>=.90&&!('+taperEnabled+'))||baseline>=700');
@@ -156,6 +158,9 @@ shield=replaceOnce(shield,"if(emerging&&role==='EDGE')","if(("+taperEnabled+")&&
 const staged='/tmp/idp-terminal/fixed-candidate';
 fs.mkdirSync(staged,{recursive:true});
 let fixedShare=replaceOnce(neutralShare,'  const researchVariant=globalThis.__idpResearchVariant;\n','');
+fixedShare=replaceOnce(fixedShare,"  const anchored=String(researchVariant).startsWith('anchor');\n",'');
+fixedShare=replaceOnce(fixedShare,"  const stronger=anchored&&String(researchVariant).startsWith('anchorRole');\n",'');
+fixedShare=replaceOnce(fixedShare,'(stronger?.15:.30)','.30');
 fixedShare=replaceOnce(fixedShare,neutralShare.split('\n').find(l=>l.includes('const baseShare=')),'  const baseShare=Math.min(v75CurrentShare,.35);');
 fixedShare=replaceOnce(fixedShare,neutralShare.split('\n').find(l=>l.includes('const maxShare=')),'  const maxShare=.70;');
 let fixedRaw=replaceOnce(candidateSource,originalShare,fixedShare);
@@ -204,7 +209,7 @@ const mark="  if(process.env.IDP_AUDIT_SPOTLIGHT==='1'){",i=code.indexOf(mark),j
 const research=String.raw`
   const input12=JSON.parse(readFileSync('/tmp/idp-terminal/prefix-12.json','utf8')),input13=JSON.parse(readFileSync('/tmp/idp-terminal/w13.json','utf8'));
   const prefixInputs=Array.from({length:7},(_,i)=>JSON.parse(readFileSync('/tmp/idp-terminal/prefix-'+(i+6)+'.json','utf8')));
-  const rollingEvidence=Object.fromEntries(['neutralRoll35','neutralRoll40'].map(v=>[v,Object.fromEntries(Array.from({length:8},(_,i)=>[i+6,JSON.parse(readFileSync('/tmp/idp-terminal/'+v+'-'+(i+6)+'.json','utf8'))]))]));
+  const rollingEvidence=Object.fromEntries(['neutralRoll35','neutralRoll40',"anchorRoll45","anchorRoll55","anchorRole45","anchorRole55"].map(v=>[v,Object.fromEntries(Array.from({length:8},(_,i)=>[i+6,JSON.parse(readFileSync('/tmp/idp-terminal/'+v+'-'+(i+6)+'.json','utf8'))]))]));
   const report=await page.evaluate(({input12,input13,prefixInputs,rollingEvidence})=>{
    const st=window.state,baseStats=st.stats,baseHistory=st.sleeperHistory,baseConsensus=st.consensusComposite,baseRankings=st.rankings,baseAssets=st.allAssets,basePlayers=st.players;
    if(baseHistory.completedWeek!==13)throw Error('Expected finalized week 13');
@@ -218,9 +223,9 @@ const research=String.raw`
    const populationDiff=(a,b)=>{const left=new Set(a.map(r=>r.id)),right=new Set(b.map(r=>r.id));return{from:a.length,to:b.length,removed:[...left].filter(id=>!right.has(id)),added:[...right].filter(id=>!left.has(id))};};
    const population={};
    const variantRows={};
-   const variants=['deployed','wideTaper','neutral35','neutralRoll35','neutralRoll40','neutralRollLong'];
+   const variants=['deployed','wideTaper','neutral35','neutralRoll35','neutralRoll40','neutralRollLong',"anchorRoll45","anchorRoll55","anchorRole45","anchorRole55"];
    const setVariant=(v,w)=>{globalThis.__idpResearchVariant=v;globalThis.__idpResearchRollingEvidence=rollingEvidence[v==='neutralRollLong'?'neutralRoll35':v]?.[w]||null;};
-   const checkEvidence=(rs,v,w)=>{if(!v.startsWith('neutralRoll'))return;for(const row of rs){if(row.smooth?.status==='current-production-parity-failed'||row.smooth?.status==='no-verified-production-evidence')throw Error('Neutral evidence missing or mismatched '+v+' '+w+' '+row.id);}};
+   const checkEvidence=(rs,v,w)=>{if(!v.startsWith('neutralRoll')&&!v.startsWith('anchor'))return;for(const row of rs){if(row.smooth?.status==='current-production-parity-failed'||row.smooth?.status==='no-verified-production-evidence')throw Error('Neutral evidence missing or mismatched '+v+' '+w+' '+row.id);}};
    for(const [label,compact] of [['w12',input12],['w13',input13]]){
     const current={...baseStats[2026]};for(const id of Object.keys(current))if(isIDP(id))delete current[id];for(const [id,r] of Object.entries(compact.qualifiedCurrentStats||{}))if(isIDP(id))current[id]={...r};
     // W13 is the exact loaded canonical baseline; only W12 needs a counterfactual fixture.
@@ -274,7 +279,7 @@ const research=String.raw`
    }
    const multiweek={};
    for(const variant of historicalVariants){
-    const all=[],modest=[],unchanged=[],actualGames=[],weekly=[];
+    const all=[],modest=[],unchanged=[],actualGames=[],weekly=[],level=[],topLevel=[],topRank=[],trajectory=[];
     for(let w=7;w<=13;w++){
      const previous=new Map(historic[w-1][variant].map(r=>[r.id,r])),changes=[];
      for(const row of historic[w][variant]){if(row.position!=='IDP'||!previous.has(row.id))continue;const p=previous.get(row.id),d=row.value-p.value;changes.push(d);all.push(d);
@@ -283,8 +288,12 @@ const research=String.raw`
       if(row.games!=null&&p.games!=null&&row.games>p.games)actualGames.push(d);
      }
      weekly.push({week:w,...stats(changes)});
+     const deployed=new Map(historic[w].deployed.map(r=>[r.id,r])),idps=historic[w][variant].filter(r=>r.position==='IDP'),baseIdps=historic[w].deployed.filter(r=>r.position==='IDP'),baseRanks=new Map(baseIdps.map((r,i)=>[r.id,i+1]));
+     for(const [i,row] of idps.entries()){const b=deployed.get(row.id),d=row.value-b.value;level.push(d);if(baseRanks.get(row.id)<=40){topLevel.push(d);topRank.push(i+1-baseRanks.get(row.id));}}
+     const t=idps.find(r=>r.id==='11667');trajectory.push({week:w,value:t?.value,rank:idps.findIndex(r=>r.id==='11667')+1,deployedValue:deployed.get('11667')?.value,deployedRank:baseRanks.get('11667')});
+
     }
-    multiweek[variant]={weekly,all:stats(all),modest:stats(modest),unchanged:stats(unchanged),actualGames:stats(actualGames)};
+    multiweek[variant]={weekly,all:stats(all),modest:stats(modest),unchanged:stats(unchanged),actualGames:stats(actualGames),levelShift:stats(level),establishedTop40LevelShift:stats(topLevel),establishedTop40RankShift:stats(topRank),top40MeanSigned:topLevel.reduce((n,x)=>n+x,0)/topLevel.length,turnerTrajectory:trajectory};
    }
    const base=summary.deployed;
    const screening=Object.fromEntries(variants.filter(v=>v!=='deployed').map(v=>{const a=summary[v];return[v,{modestPpgMax:a.modestPpg.max,modestPpgMeanChange:a.modestPpg.mean-base.modestPpg.mean,unchangedGamesMax:a.unchangedGames.max,overallMeanChange:a.idpWeekly.mean-base.idpWeekly.mean,week13LevelShift:a.idpCandidateImpact,turnerDelta:a.turner?.delta,latuDelta:a.latu?.delta}]}));

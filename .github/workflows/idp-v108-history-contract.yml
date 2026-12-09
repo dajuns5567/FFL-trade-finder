@@ -5,6 +5,8 @@ on:
       - 'scripts/idp-v108-release-contract.mjs'
       - 'scripts/test-idp-v108-release-contract.mjs'
       - 'scripts/build-idp-v108-smoothing-compact.mjs'
+      - 'scripts/verify-idp-v108-smoothing-compact.mjs'
+      - '.github/workflows/import-sleeper-history.yml'
       - 'scripts/candidates/valuation-idp-v108-raw.js'
       - 'scripts/candidates/v108/**'
       - '.github/workflows/idp-v108-history-contract.yml'
@@ -36,6 +38,7 @@ jobs:
           test "$(git hash-object scripts/candidates/v108/valuation-idp-v36.js)" = 805cdc1b92e64b592240f63a06411ea3c68089af
           test "$(git hash-object scripts/candidates/v108/valuation-idp-v43.js)" = d244049534d31df8331587d212b3cbfc8e8b12c8
           node scripts/build-idp-v108-smoothing-compact.mjs "$root"
+          node scripts/verify-idp-v108-smoothing-compact.mjs "$root/offense-history.json" "$root/offense-history-v108-research.json"
           test "$(git hash-object "$root/offense-history.json")" = "$before"
           node --input-type=module - "$root/offense-history-v108-research.json" <<'NODE'
           import assert from 'node:assert/strict';

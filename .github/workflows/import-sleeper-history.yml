@@ -17,6 +17,10 @@ on:
       - 'scripts/import-sleeper-history.mjs'
       - 'scripts/build-idp-smoothing-compact.mjs'
       - 'scripts/verify-idp-smoothing-compact.mjs'
+      - 'scripts/build-idp-v108-smoothing-compact.mjs'
+      - 'scripts/verify-idp-v108-smoothing-compact.mjs'
+      - 'scripts/candidates/valuation-idp-v108-raw.js'
+      - 'valuation-idp-v25-perf.js'
       - 'scripts/candidates/valuation-idp-v25-perf-l2.js'
       - 'scripts/audit-qualified-player-games.mjs'
       - 'scripts/qualified-player-game-audit-finality.mjs'
@@ -34,6 +38,7 @@ permissions:
 
 jobs:
   import:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -109,12 +114,27 @@ jobs:
       # Its data is additive and travels with the same compact snapshot.
       - name: Build verified IDP production smoothing evidence
         shell: bash
+        env:
+          VALUE_HISTORY_SCHEDULED_MODEL: ${{ vars.FFL_HISTORY_SCHEDULED_MODEL || 'idp-v96-single-source-continuous-v95-evidence' }}
+          VALUE_HISTORY_V108_APPROVED: ${{ vars.FFL_HISTORY_V108_APPROVED || '0' }}
         run: |
           set -euo pipefail
-          test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
           cp data/sleeper/offense-history.json /tmp/ffl-history-before-evidence.json
-          node scripts/build-idp-smoothing-compact.mjs data/sleeper
-          node scripts/verify-idp-smoothing-compact.mjs /tmp/ffl-history-before-evidence.json data/sleeper/offense-history.json
+          if [ "$VALUE_HISTORY_SCHEDULED_MODEL" = 'idp-v108-neutral-five-game-v103-historical-lineage' ]; then
+            test "$VALUE_HISTORY_V108_APPROVED" = '1'
+            test "$GITHUB_REF" = 'refs/heads/main'
+            test "$(git hash-object valuation-idp-v25-perf.js)" = 89ff94da7b017efac0a589f195cadc4dadd5ce7d
+            test "$(git hash-object valuation-idp-v36.js)" = 805cdc1b92e64b592240f63a06411ea3c68089af
+            test "$(git hash-object valuation-idp-v43.js)" = d244049534d31df8331587d212b3cbfc8e8b12c8
+            node scripts/build-idp-v108-smoothing-compact.mjs data/sleeper /tmp/ffl-v108-enriched.json
+            node scripts/verify-idp-v108-smoothing-compact.mjs /tmp/ffl-history-before-evidence.json /tmp/ffl-v108-enriched.json
+            cp /tmp/ffl-v108-enriched.json data/sleeper/offense-history.json
+          else
+            test "$(git hash-object valuation-idp-v25-perf.js)" != 89ff94da7b017efac0a589f195cadc4dadd5ce7d
+            test "$(git hash-object scripts/candidates/valuation-idp-v25-perf-l2.js)" = 83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974
+            node scripts/build-idp-smoothing-compact.mjs data/sleeper
+            node scripts/verify-idp-smoothing-compact.mjs /tmp/ffl-history-before-evidence.json data/sleeper/offense-history.json
+          fi
 
       - name: Upload raw qualification audit
         if: always()

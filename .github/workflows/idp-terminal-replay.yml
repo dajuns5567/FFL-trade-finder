@@ -55,4 +55,6 @@ jobs:
         if: always()
         with:
           name: idp-readonly-terminal-replay
-          path: /tmp/idp-terminal/replay.json
+          path: |
+            /tmp/idp-terminal/replay.json
+            /tmp/idp-terminal/fixed-candidate/

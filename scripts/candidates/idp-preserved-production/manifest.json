@@ -1,0 +1,22 @@
+{
+  "status": "STAGED_ONLY_PENDING_FIXED_BROWSER_AND_PEER_AUDIT",
+  "researchCommit": "751997c60963a05089a81546f3f03f48ee16084a",
+  "baseline": "698179e8e191e4c92174d6f94195f22f65d1ffd9",
+  "rawScorer": "83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974",
+  "model": "legacyLongLate",
+  "weights": [
+    0.35,
+    0.25,
+    0.18,
+    0.13,
+    0.09
+  ],
+  "sources": {
+    "scripts/candidates/idp-preserved-production/valuation-idp-v25-perf.js": "436b999f31727ec43277603d02e486dcbaeca5c0",
+    "scripts/candidates/idp-preserved-production/valuation-idp-v36.js": "7703d29ca21147cbeb5055df0e739180802d951f",
+    "scripts/candidates/idp-preserved-production/valuation-idp-v43.js": "d244049534d31df8331587d212b3cbfc8e8b12c8",
+    "scripts/build-idp-five-game-parallel.mjs": "92d714a2d6bf4de50da3d667cf3ef848e966f026",
+    "scripts/verify-idp-five-game-parallel.mjs": "25908efba80e509fa8e0d46ad3dd567429931ea8"
+  },
+  "productionDeployment": false
+}

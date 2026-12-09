@@ -12,6 +12,8 @@ on:
       - '.github/workflows/idp-v108-history-contract.yml'
       - 'scripts/value-history-headless-refresh.mjs'
       - 'value-history-v276.js'
+      - 'netlify.toml'
+      - 'scripts/build-v108-private-preview.mjs'
       - 'scripts/archive-value-history.mjs'
       - 'scripts/archive-league-all-time-highs.mjs'
 permissions:
@@ -118,3 +120,23 @@ jobs:
           path: |
             /tmp/v108-candidate-snapshot.json
             /tmp/v108-candidate-awards.json
+  preview-projection:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify private preview projection and exact public asset closure
+        env:
+          SITE_ID: 226ade73-7e75-4e48-86b1-dc98684a5c36
+          CONTEXT: deploy-preview
+          REVIEW_ID: '691'
+          NETLIFY: 'true'
+        run: |
+          export COMMIT_REF="$(git rev-parse HEAD)"
+          node scripts/build-v108-private-preview.mjs
+          test -s .public-site/data/v108-preview-offense-history.json
+          grep -F "X-Robots-Tag: noindex, nofollow, noarchive" .public-site/_headers

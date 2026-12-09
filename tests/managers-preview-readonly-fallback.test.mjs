@@ -121,9 +121,9 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
   execFileSync(process.execPath,['scripts/audit-v104-release-scope.mjs'],{stdio:'inherit'});
  }else if(activePR==='691'&&process.env.GITHUB_HEAD_REF==='audit/idp-five-game-history-contract-20261208'){
-  // Research/integration branch is not a hosted preview authorization.
+  // Exact V108 private preview on the current site only.
   assert.ok(!ids.includes(activePR),'V108 shadow must not enable old-site preview');
-  assert.doesNotMatch(toml,/String\(e\.REVIEW_ID\)==='691'/,'V108 shadow must not enable new-site preview');
+  assert.ok(toml.includes("const v108Preview=e.SITE_ID==='226ade73-7e75-4e48-86b1-dc98684a5c36'&&e.CONTEXT==='deploy-preview'&&String(e.REVIEW_ID)==='691';"),'V108 must be scoped to the current private preview');
   assert.match(toml,/command = "node scripts\/build-v107-league-hub-release\.mjs /,'preserve current production builder');
  }else if(activePR)assert.ok(ids.includes(activePR),'current reviewed PR '+activePR+' must be explicitly allowlisted');
  assert.match(toml,/e\.CONTEXT==='production'&&e\.BRANCH==='main'/);

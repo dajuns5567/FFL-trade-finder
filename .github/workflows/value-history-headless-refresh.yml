@@ -31,6 +31,7 @@ env:
   VALUE_HISTORY_V101_APPROVED: ${{ vars.FFL_HISTORY_V101_APPROVED || '0' }}
   VALUE_HISTORY_V102_APPROVED: ${{ vars.FFL_HISTORY_V102_APPROVED || '0' }}
   VALUE_HISTORY_V103_APPROVED: ${{ vars.FFL_HISTORY_V103_APPROVED || '0' }}
+  VALUE_HISTORY_V108_APPROVED: ${{ vars.FFL_HISTORY_V108_APPROVED || '0' }}
 
 jobs:
   refresh:
@@ -73,6 +74,12 @@ jobs:
                 echo 'V103 requires explicit main release approval' >&2; exit 1
               fi
               ;;
+            idp-v108-neutral-five-game-v103-historical-lineage)
+              if [ "$VALUE_HISTORY_V108_APPROVED" != '1' ] ||
+                 [ "$GITHUB_REF" != 'refs/heads/main' ]; then
+                echo 'V108 requires explicit main release approval' >&2; exit 1
+              fi
+              ;;
             *) echo 'Unknown scheduled valuation release: refusing archival wake' >&2; exit 1 ;;
           esac
 
@@ -92,7 +99,7 @@ jobs:
           VALUE_HISTORY_STALE_MINUTES: '240'
           # First explicitly approved V101 run is due immediately even when
           # V96 has a fresh entry; subsequent runs use usual 165/240 minutes.
-          VALUE_HISTORY_EXPECTED_MODEL: ${{ vars.FFL_HISTORY_V103_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == 'idp-v103-production-smoothing-v102-historical-lineage' && 'idp-v103-production-smoothing-v102-historical-lineage' || vars.FFL_HISTORY_V102_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == 'idp-v102-sample-maturity-v101-role-growth-lineage' && 'idp-v102-sample-maturity-v101-role-growth-lineage' || vars.FFL_HISTORY_V101_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == 'idp-v101-verified-role-growth-v100-source-free-lineage' && 'idp-v101-verified-role-growth-v100-source-free-lineage' || '' }}
+          VALUE_HISTORY_EXPECTED_MODEL: ${{ vars.FFL_HISTORY_V108_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == 'idp-v108-neutral-five-game-v103-historical-lineage' && 'idp-v108-neutral-five-game-v103-historical-lineage' || vars.FFL_HISTORY_V103_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == 'idp-v103-production-smoothing-v102-historical-lineage' && 'idp-v103-production-smoothing-v102-historical-lineage' || vars.FFL_HISTORY_V102_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == 'idp-v102-sample-maturity-v101-role-growth-lineage' && 'idp-v102-sample-maturity-v101-role-growth-lineage' || vars.FFL_HISTORY_V101_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == 'idp-v101-verified-role-growth-v100-source-free-lineage' && 'idp-v101-verified-role-growth-v100-source-free-lineage' || '' }}
           FORCE_SCHEDULED_REFRESH: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: node scripts/value-history-scheduled-due.mjs
 
@@ -131,6 +138,10 @@ jobs:
           if [ "$VALUE_HISTORY_SCHEDULED_MODEL" = 'idp-v103-production-smoothing-v102-historical-lineage' ] &&
              [ "$VALUE_HISTORY_V103_APPROVED" != '1' ]; then
             echo 'V103 scheduled writing not explicitly approved' >&2; exit 1
+          fi
+          if [ "$VALUE_HISTORY_SCHEDULED_MODEL" = 'idp-v108-neutral-five-game-v103-historical-lineage' ] &&
+             [ "$VALUE_HISTORY_V108_APPROVED" != '1' ]; then
+            echo 'V108 scheduled writing not explicitly approved' >&2; exit 1
           fi
 
       - name: Run current main locally and record scheduled observation

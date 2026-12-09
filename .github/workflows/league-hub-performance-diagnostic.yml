@@ -1,0 +1,39 @@
+name: League Hub cold-load timing diagnostic (read-only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/league-hub-performance-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  timing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Measure actual public League Hub request dependencies
+        run: |
+          node --input-type=module <<'NODE'
+          const base='https://ffl-trade-finder.netlify.app/.netlify/functions/';
+          const request=async(label,path)=>{
+            const t=performance.now();
+            try{
+              const r=await fetch(base+path,{cache:'no-store',signal:AbortSignal.timeout(60000)});
+              const headersMs=Math.round(performance.now()-t);
+              const body=await r.text(),bodyMs=Math.round(performance.now()-t);
+              const j=JSON.parse(body),totalMs=Math.round(performance.now()-t);
+              const result={label,status:r.status,headersMs,bodyMs,totalMs,bytes:Buffer.byteLength(body),week:j.week||j.scoring_history?.through_week,cacheHit:j.cache_hit,teams:j.teams?.length,records:j.records?.length,trades:j.trades?.length};
+              console.log('HUB_TIMING '+JSON.stringify(result));
+              return {j,result};
+            }catch(e){console.log('HUB_TIMING '+JSON.stringify({label,totalMs:Math.round(performance.now()-t),error:String(e)}));return {}}
+          };
+          for(const pass of ['first','repeat']){
+            const t=performance.now();
+            const archive=(async()=>{const a=await request(pass+':archive','league-hub?broadcast_archive=1');const row=a.j?.reports?.slice().sort((a,b)=>b.season-a.season||b.week-a.week)[0];if(row)return request(pass+':edition','league-hub?broadcast_season='+row.season+'&broadcast_week='+row.week)})();
+            await Promise.all([archive,request(pass+':managers','league-hub?managers=1'),request(pass+':trades','value-history?trades=1'),request(pass+':reporters','league-hub?reporters=1'),request(pass+':awards','league-hub?weekly_awards=1'),request(pass+':league_latest','league-hub?league_latest=1')]);
+            console.log('HUB_CRITICAL_PATH '+JSON.stringify({pass,totalMs:Math.round(performance.now()-t)}));
+          }
+          NODE

@@ -41,14 +41,26 @@ const originalShare=original.slice(shareStart,shareEnd);
 const neutralShare=neutral.slice(shareStart,neutral.indexOf(' const originalLegacyPpg=',shareStart));
 const neutralBody=neutralShare.slice(neutralShare.indexOf('(()=>{'),neutralShare.lastIndexOf('})();')+4);
 const originalBody=originalShare.slice(originalShare.indexOf('(()=>{'),originalShare.lastIndexOf('})();')+4);
-let model=replaceOnce(idp,originalShare,' const currentShare=globalThis.__idpResearchVariant==="deployed"||!globalThis.__idpResearchVariant?'+originalBody+':'+neutralBody+';\n');
+let model=replaceOnce(idp,originalShare,' const currentShare=["deployed","taper","wideTaper"].includes(globalThis.__idpResearchVariant)||!globalThis.__idpResearchVariant?'+originalBody+':'+neutralBody+';\n');
 const percentileOriginal=original.match(/const pct25=\(arr,x\)=>[^\n]+;/)?.[0];
 assert.ok(percentileOriginal);
-model=replaceOnce(model,percentileOriginal,percentileOriginal.replace('if(!arr.length)return .5;','if(!arr.length)return .5;const bandwidth=globalThis.__idpResearchVariant==="kernel2"?2:["kernel1","mature55","role55","role60"].includes(globalThis.__idpResearchVariant)?1:0;if(bandwidth){let total=0;for(const v of arr)total+=clamp25(0,(x-v+bandwidth)/(2*bandwidth),1);return clamp25(.01,total/arr.length,.99)}'));
+model=replaceOnce(model,percentileOriginal,percentileOriginal.replace('if(!arr.length)return .5;','if(!arr.length)return .5;const bandwidth=globalThis.__idpResearchVariant==="kernel2"?2:["kernel1","mature55","role55","role60","neutralTaper"].includes(globalThis.__idpResearchVariant)?1:0;if(bandwidth){let total=0;for(const v of arr)total+=clamp25(0,(x-v+bandwidth)/(2*bandwidth),1);return clamp25(.01,total/arr.length,.99)}'));
 model=replaceOnce(model,' const key=JSON.stringify(state.sleeperHistory?.weightPlan||{});',' const key=JSON.stringify(state.sleeperHistory?.weightPlan||{})+"|"+String(globalThis.__idpResearchVariant||"deployed");');
-model=replaceOnce(model,' if(eligibility){',' if(eligibility&&(!globalThis.__idpResearchVariant||globalThis.__idpResearchVariant==="deployed")){');
+model=replaceOnce(model,' if(eligibility){',' if(eligibility&&(!globalThis.__idpResearchVariant||["deployed","taper","wideTaper"].includes(globalThis.__idpResearchVariant))){');
 model=replaceOnce(model,'masterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();','window.__idpResearchReset=()=>{masterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();};\nmasterRankCache=null;valueCache.clear();fitCache.clear();stageCache.clear();');
 fs.writeFileSync('valuation-idp-v25-perf.js',model);
+
+// Diagnose the coupled V65 confidence cutoff and V72 binary shield without
+// altering the live scorer, its historical evidence, or the canonical currency.
+const taperEnabled='["taper","wideTaper","neutralTaper"].includes(globalThis.__idpResearchVariant)';
+const youngPath='valuation-idp-v36.js',shieldPath='valuation-idp-v43.js';
+let young=read(youngPath),shield=read(shieldPath);
+young=replaceOnce(young,'ev>=.90||baseline>=700','(ev>=.90&&!('+taperEnabled+'))||baseline>=700');
+young=replaceOnce(young,'const taper=clamp(0,(700-baseline)/150,1),appliedBonus=bonus*taper;', 'const taper=clamp(0,(700-baseline)/150,1),confidenceTaper=('+taperEnabled+')?clamp(0,(.95-ev)/(globalThis.__idpResearchVariant==="wideTaper"?.15:.10),1):1,appliedBonus=bonus*taper*confidenceTaper;');
+young=replaceOnce(young,'idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),','idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),idpResearchConfidenceTaper:confidenceTaper,idpResearchYoungSupport:confidenceTaper*taper,');
+shield=replaceOnce(shield,'||Boolean(prod.idpYoungProjectionV65)||','||(!('+taperEnabled+')&&Boolean(prod.idpYoungProjectionV65))||');
+shield=replaceOnce(shield,"if(emerging&&role==='EDGE')","if(("+taperEnabled+")&&prod.idpYoungProjectionV65){const support=clamp(0,Number(prod.idpResearchYoungSupport)||0,1);if(role==='EDGE')s=Math.max(s,(ev<.10?.40:.50)*ageWeight*support);if(role==='LB')s=Math.max(s,(ev<.10?.25:.35)*ageWeight*support);}if(emerging&&role==='EDGE')");
+fs.writeFileSync(youngPath,young);fs.writeFileSync(shieldPath,shield);
 let code=read('scripts/value-history-headless-refresh.mjs');
 code=replaceOnce(code,"const candidateModel=String(process.env.VALUE_HISTORY_CANDIDATE_MODEL||'').trim();","const candidateModel='';\nif(process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1'||process.env.GITHUB_EVENT_NAME!=='pull_request')throw Error('research only');");
 code=replaceOnce(code,"  if(req.method!=='POST')return historyReadStub(url);","  if(req.method!=='POST')return historyReadStub(url);\n  return json({ok:false,error:'Research: no history writes'},403);");
@@ -62,14 +74,14 @@ const research=String.raw`
    const IDP=new Set(['DL','DE','DT','EDGE','NT','LB','ILB','MLB','OLB','DB','CB','S','SS','FS']);
    const isIDP=id=>{const p=basePlayers[id]||{};return window.groupPos({type:'player',id})==='IDP'&&[p.position,...(p.fantasy_positions||[])].some(x=>IDP.has(String(x).toUpperCase()))};
    const rows=()=>{window.__idpResearchReset();if(!window.modeledPlayerValuesV319.refresh(true))throw Error('Canonical rebuild failed');const ranked=window.ensureMaster(),cv=window.tradeValueNormalizationV139,history=window.valueHistoryV331;
-    return ranked.map((z,i)=>{const id=String(z.x.id),p=z.production||{},a=isIDP(id)?window.idpScoringAudit(id):null,v=cv.canonicalValue(z.x);if(!Number.isFinite(v)||v<120||v>9999)throw Error('canonical range '+id);if(history.currentEvaluatorValue(z.x)!==v||history.hindsightValue(z.x,null)!==v||window.baseValue(z.x)!==v)throw Error('consumer parity '+id);return{id,position:window.groupPos(z.x),value:v,rank:i+1,consensus:z.consensus??null,terminal:z.marketPrecisionValueV386??z.value,production:a?.productionValue??null,ppg:a?.seasons?.find(s=>s.currentSeason)?.ppg??null,weight:p.m?.currentSeasonWeight??null,smooth:p.idpProductionSmoothing??null,games:a?.seasons?.find(s=>s.currentSeason)?.games??null,weightedPpg:a?.v25RuntimeTrace?.weightedPpg??null,confidence:a?.v25RuntimeTrace?.confidence??null,context:a?.otherContextValue??null,modelBlend:a?.finalValue??null,roleSupport:p.m?.verifiedRoleGrowthSupport??null,legacyPpg:p.m?.legacyPpg??null,stageFactors:Object.fromEntries(Object.entries(p).filter(([k,v])=>/^idp.*(?:Factor|Shield|Baseline)V\d+$/.test(k)&&typeof v==='number'))};});};
+    return ranked.map((z,i)=>{const id=String(z.x.id),p=z.production||{},a=isIDP(id)?window.idpScoringAudit(id):null,v=cv.canonicalValue(z.x);if(!Number.isFinite(v)||v<120||v>9999)throw Error('canonical range '+id);if(history.currentEvaluatorValue(z.x)!==v||history.hindsightValue(z.x,null)!==v||window.baseValue(z.x)!==v)throw Error('consumer parity '+id);return{id,position:window.groupPos(z.x),value:v,rank:i+1,consensus:z.consensus??null,terminal:z.marketPrecisionValueV386??z.value,production:a?.productionValue??null,ppg:a?.seasons?.find(s=>s.currentSeason)?.ppg??null,weight:p.m?.currentSeasonWeight??null,smooth:p.idpProductionSmoothing??null,games:a?.seasons?.find(s=>s.currentSeason)?.games??null,weightedPpg:a?.v25RuntimeTrace?.weightedPpg??null,confidence:a?.v25RuntimeTrace?.confidence??null,context:a?.otherContextValue??null,modelBlend:a?.finalValue??null,roleSupport:p.m?.verifiedRoleGrowthSupport??null,evidence:p.idpEvidenceV53??null,youngSupport:p.idpResearchYoungSupport??null,legacyPpg:p.m?.legacyPpg??null,stageFactors:Object.fromEntries(Object.entries(p).filter(([k,v])=>/^idp.*(?:Factor|Shield|Baseline)V\d+$/.test(k)&&typeof v==='number'))};});};
    globalThis.__idpResearchVariant='deployed';const baseline=rows();
    const baseById=new Map(baseline.map(x=>[x.id,x]));
    if(baseById.size!==baseline.length)throw Error('Duplicate player IDs in baseline');
    const populationDiff=(a,b)=>{const left=new Set(a.map(r=>r.id)),right=new Set(b.map(r=>r.id));return{from:a.length,to:b.length,removed:[...left].filter(id=>!right.has(id)),added:[...right].filter(id=>!left.has(id))};};
    const population={};
    const variantRows={};
-   const variants=['deployed','neutral','kernel1','kernel2','mature55','role55','role60'];
+   const variants=['deployed','taper','wideTaper','neutralTaper'];
    for(const [label,compact] of [['w12',input12],['w13',input13]]){
     const current={...baseStats[2026]};for(const id of Object.keys(current))if(isIDP(id))delete current[id];for(const [id,r] of Object.entries(compact.qualifiedCurrentStats||{}))if(isIDP(id))current[id]={...r};
     // W13 is the exact loaded canonical baseline; only W12 needs a counterfactual fixture.

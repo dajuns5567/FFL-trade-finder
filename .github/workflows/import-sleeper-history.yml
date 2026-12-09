@@ -17,6 +17,9 @@ on:
       - 'scripts/import-sleeper-history.mjs'
       - 'scripts/build-idp-smoothing-compact.mjs'
       - 'scripts/verify-idp-smoothing-compact.mjs'
+      - 'scripts/build-idp-five-game-parallel.mjs'
+      - 'scripts/verify-idp-five-game-parallel.mjs'
+      - 'scripts/attach-idp-v108-parallel-evidence.mjs'
       - 'scripts/candidates/valuation-idp-v25-perf-l2.js'
       - 'scripts/audit-qualified-player-games.mjs'
       - 'scripts/qualified-player-game-audit-finality.mjs'
@@ -34,6 +37,7 @@ permissions:
 
 jobs:
   import:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -115,6 +119,11 @@ jobs:
           cp data/sleeper/offense-history.json /tmp/ffl-history-before-evidence.json
           node scripts/build-idp-smoothing-compact.mjs data/sleeper
           node scripts/verify-idp-smoothing-compact.mjs /tmp/ffl-history-before-evidence.json data/sleeper/offense-history.json
+          # Build the longer evidence independently. V103 still consumes only
+          # the original field; no approval or runtime switch occurs here.
+          node scripts/build-idp-five-game-parallel.mjs data/sleeper /tmp/offense-history-five-game.json
+          node scripts/attach-idp-v108-parallel-evidence.mjs data/sleeper/offense-history.json /tmp/offense-history-five-game.json /tmp/ffl-dual-compact.json
+          cp /tmp/ffl-dual-compact.json data/sleeper/offense-history.json
 
       - name: Upload raw qualification audit
         if: always()

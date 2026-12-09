@@ -150,6 +150,13 @@ export function verifyLocalBadgeIntegration(){
   if(Object.entries(daily687).every(([file,hash])=>{
    try{return git('hash-object',file).trim()===hash}catch{return false}
   }))return verifyPinnedIntegration(file=>Object.hasOwn(daily687,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
+  // V108 shadow capture 48228849332: exact V107 badge/lineage runtime,
+  // changing only the browser valuation-era verifier in Value History.
+  // Preserve all prior pins and reject any other source changes.
+  const v108Shadow={...daily687,'value-history-v276.js':'0506b23034f91a1cfda94036e9251aa193e47fb4'};
+  if(Object.entries(v108Shadow).every(([file,hash])=>{
+   try{return git('hash-object',file).trim()===hash}catch{return false}
+  }))return verifyPinnedIntegration(file=>Object.hasOwn(v108Shadow,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
   return original;
  }
  return verifyCombinedBadgeProvenance(

@@ -8,9 +8,9 @@ const end=source.indexOf('\nfunction wireSection',start);
 assert.ok(start>=0&&end>start,'extract the actual installed async League Hub renderer');
 const hallHelper=source.slice(source.indexOf('async function collectHallRowsV659('),source.indexOf('function hallHTML('));
 const section=hallHelper+source.slice(start,end);
-function fixture({week=null,selection='latest',openArticle=''}={}){
- let resolveFirst;
- const pendingFirst=new Promise(resolve=>resolveFirst=resolve);
+function fixture({week=null,selection='latest',openArticle='',weekPending=null}={}){
+ let resolveFirst,rejectFirst;
+ const pendingFirst=new Promise((resolve,reject)=>{resolveFirst=resolve;rejectFirst=reject});
  let requests=0;
  const host={style:{minHeight:''},innerHTML:'',getBoundingClientRect:()=>({height:500})};
  const tabs=['daily','awards','hall','managers'].map(v=>({
@@ -24,7 +24,7 @@ function fixture({week=null,selection='latest',openArticle=''}={}){
   trades:()=>++requests===1?pendingFirst:Promise.resolve({trades:[]}),
   managers:async()=>({current:[],career:[]}),
   weekly:async()=>({available:false}),drafts:async()=>({draft_picks:[]}),
-  weeklyAwards:async()=>({records:[]}),liveLeagueWeek:async()=>week,
+  weeklyAwards:async()=>({records:[]}),liveLeagueWeek:async()=>weekPending||week,
   reporterDirectory:async()=>({reporters:[]}),
   fetchPublishedInquirerArchive:async()=>[],
   fetch:async()=>({ok:true,json:async()=>({reports:[]})}),
@@ -39,7 +39,7 @@ function fixture({week=null,selection='latest',openArticle=''}={}){
  };
  vm.createContext(context);
  vm.runInContext(section+';globalThis.testRender=render',context);
- return{context,host,tabs,resolveFirst};
+ return{context,host,tabs,resolveFirst,rejectFirst};
 }
 test('a delayed Daily response must not override the selected Awards page',async()=>{
  const f=fixture();
@@ -103,4 +103,16 @@ test('unverified or incomplete scores are never painted as completed data',async
  assert.doesNotMatch(f.host.innerHTML,/early-scores/);
  f.resolveFirst({trades:[]});await p;
  assert.match(f.host.innerHTML,/data-test="daily"/);
+});
+
+test('late scoreboard cannot erase a terminal data error and Retry button',async()=>{
+ let resolveWeek;
+ const weekPending=new Promise(resolve=>resolveWeek=resolve);
+ const f=fixture({weekPending}),p=f.context.testRender('daily');
+ f.rejectFirst(Error('trade source unavailable'));await p;
+ assert.match(f.host.innerHTML,/Retry/);
+ resolveWeek(verifiedWeek);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(f.host.innerHTML,/Retry/);
+ assert.doesNotMatch(f.host.innerHTML,/early-scores/);
 });

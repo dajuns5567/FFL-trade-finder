@@ -157,25 +157,20 @@ shield=replaceOnce(shield,"if(emerging&&role==='EDGE')","if(("+taperEnabled+")&&
 // This is a candidate export, not a new runtime/archive identity approval.
 const staged='/tmp/idp-terminal/fixed-candidate';
 fs.mkdirSync(staged,{recursive:true});
-let fixedShare=replaceOnce(neutralShare,'  const researchVariant=globalThis.__idpResearchVariant;\n','');
-fixedShare=replaceOnce(fixedShare,"  const anchored=String(researchVariant).startsWith('anchor');\n",'');
-fixedShare=replaceOnce(fixedShare,"  const stronger=anchored&&String(researchVariant).startsWith('anchorRole');\n",'');
-fixedShare=replaceOnce(fixedShare,'(stronger?.15:.30)','.30');
-fixedShare=replaceOnce(fixedShare,neutralShare.split('\n').find(l=>l.includes('const baseShare=')),'  const baseShare=Math.min(v75CurrentShare,.35);');
-fixedShare=replaceOnce(fixedShare,neutralShare.split('\n').find(l=>l.includes('const maxShare=')),'  const maxShare=.70;');
-let fixedRaw=replaceOnce(candidateSource,originalShare,fixedShare);
-const fixedPct=percentileOriginal.replace('if(!arr.length)return .5;','if(!arr.length)return .5;let total=0;for(const v of arr)total+=clamp25(0,(x-v+1)/2,1);return clamp25(.01,total/arr.length,.99);');
-fixedRaw=replaceOnce(fixedRaw,percentileOriginal,fixedPct);
+// Provisional legacyLongLate export: preserve exact deployed raw scoring
+// and percentile behavior. Only rolling history length and confidence taper
+// differ. This is read-only validation, not approval of a new release.
+const fixedRaw=candidateSource;
 const fixedRawBlob=blob(fixedRaw);
-let fixedModel=replaceOnce(original,originalShare,fixedShare);
-fixedModel=replaceOnce(fixedModel,percentileOriginal,fixedPct);
-fixedModel=replaceOnce(fixedModel,"evidence.sourceModel==='idp-v102-sample-maturity-v101-role-growth-lineage'&&evidence.sourceBlob==='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974'","evidence.sourceModel==='research-neutral-fixed-raw-v1'&&evidence.sourceBlob==="+JSON.stringify(fixedRawBlob));
+assert.equal(fixedRawBlob,'83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974','legacy raw scoring must remain byte identical');
+let fixedModel=original;
+fixedModel=replaceOnce(fixedModel,"evidence.sourceModel==='idp-v102-sample-maturity-v101-role-growth-lineage'&&evidence.sourceBlob==='83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974'","evidence.sourceModel==='research-legacy-fixed-raw-v1'&&evidence.sourceBlob==="+JSON.stringify(fixedRawBlob));
 fixedModel=replaceOnce(fixedModel,'record.prior.slice(0,2)','record.prior.slice(0,4)');
 fixedModel=replaceOnce(fixedModel,'const weights=[.50,.30,.20].slice(0,values.length);','const weights=[.35,.25,.18,.13,.09].slice(0,values.length);');
 fixedModel=replaceOnce(fixedModel,'weights:[.50,.30,.20].slice(0,values.length),value:out.value','weights:[.35,.25,.18,.13,.09].slice(0,values.length),value:out.value');
-fixedModel=replaceOnce(fixedModel,'window.fflIdpScoringModelV94=\'v94-verified-stable-veteran\';','window.fflIdpScoringModelV94=\'research-neutral-five-game-fixed-v1\';');
-let fixedYoung=replaceOnce(read(youngPath),'ev>=.90||baseline>=700','ev>=.95||baseline>=700');
-fixedYoung=replaceOnce(fixedYoung,'const taper=clamp(0,(700-baseline)/150,1),appliedBonus=bonus*taper;','const taper=clamp(0,(700-baseline)/150,1),confidenceTaper=clamp(0,(.95-ev)/.10,1),appliedBonus=bonus*taper*confidenceTaper;');
+fixedModel=replaceOnce(fixedModel,'window.fflIdpScoringModelV94=\'v94-verified-stable-veteran\';','window.fflIdpScoringModelV94=\'research-legacy-five-game-fixed-v1\';');
+let fixedYoung=replaceOnce(read(youngPath),'ev>=.90||baseline>=700','ev>=1||baseline>=700');
+fixedYoung=replaceOnce(fixedYoung,'const taper=clamp(0,(700-baseline)/150,1),appliedBonus=bonus*taper;','const taper=clamp(0,(700-baseline)/150,1),confidenceTaper=clamp(0,(1-ev)/.10,1),appliedBonus=bonus*taper*confidenceTaper;');
 fixedYoung=replaceOnce(fixedYoung,'idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),','idpYoungProjectionBaselineTaperV85:Number(taper.toFixed(4)),idpConfidenceTaper:Number(confidenceTaper),idpYoungContinuousSupport:confidenceTaper*taper,');
 let fixedShield=replaceOnce(read(shieldPath),'||Boolean(prod.idpYoungProjectionV65)||','||');
 fixedShield=replaceOnce(fixedShield,"if(emerging&&role==='EDGE')","if(prod.idpYoungProjectionV65){const support=clamp(0,Number(prod.idpYoungContinuousSupport)||0,1);if(role==='EDGE')s=Math.max(s,(ev<.10?.40:.50)*ageWeight*support);if(role==='LB')s=Math.max(s,(ev<.10?.25:.35)*ageWeight*support);}if(emerging&&role==='EDGE')");
@@ -191,13 +186,13 @@ fs.writeFileSync('scripts/.idp-fixed-evidence.generated.mjs',fixedBuilder);
 execFileSync(process.execPath,['scripts/.idp-fixed-evidence.generated.mjs',fixtureRoot,'/tmp/idp-terminal/fixed-rebuilt.json'],{stdio:'inherit',env:{...process.env,IDP_RESEARCH_VARIANT:'fixed',IDP_RESEARCH_BLOB:fixedRawBlob}});
 let exact=0;
 for(let w=6;w<=13;w++){
- const a=JSON.parse(read('/tmp/idp-terminal/neutralRoll35-'+w+'.json')),b=JSON.parse(read('/tmp/idp-terminal/fixed-'+w+'.json'));
+ const a=JSON.parse(read('/tmp/idp-terminal/legacyLongLate-'+w+'.json')),b=JSON.parse(read('/tmp/idp-terminal/fixed-'+w+'.json'));
  assert.deepEqual(b.records,a.records,'fixed vs research evidence W'+w);
  exact+=Object.keys(a.records).length;
- b.sourceModel='research-neutral-fixed-raw-v1';
+ b.sourceModel='research-legacy-fixed-raw-v1';
  fs.writeFileSync(staged+'/evidence-'+w+'.json',JSON.stringify(b));
 }
-const manifest={status:'READ_ONLY_RESEARCH_NOT_RELEASE_APPROVAL',rawEvidenceRecords:exact,sourceBlobs:Object.fromEntries(Object.entries(fixedFiles).map(([k,v])=>[k,blob(v)])),priorProduction:archiveSha,baselineApplication:productionSha,weights:[.35,.25,.18,.13,.09],model:'neutralRollLong'};
+const manifest={status:'READ_ONLY_RESEARCH_NOT_RELEASE_APPROVAL',rawEvidenceRecords:exact,sourceBlobs:Object.fromEntries(Object.entries(fixedFiles).map(([k,v])=>[k,blob(v)])),priorProduction:archiveSha,baselineApplication:productionSha,weights:[.35,.25,.18,.13,.09],model:'legacyLongLate'};
 fs.writeFileSync(staged+'/manifest.json',JSON.stringify(manifest,null,2));
 console.log('IDP_FIXED_SOURCE_PARITY '+JSON.stringify(manifest));
 fs.writeFileSync(youngPath,young);fs.writeFileSync(shieldPath,shield);
@@ -298,7 +293,7 @@ const research=String.raw`
    const base=summary.deployed;
    const screening=Object.fromEntries(variants.filter(v=>v!=='deployed').map(v=>{const a=summary[v];return[v,{modestPpgMax:a.modestPpg.max,modestPpgMeanChange:a.modestPpg.mean-base.modestPpg.mean,unchangedGamesMax:a.unchangedGames.max,overallMeanChange:a.idpWeekly.mean-base.idpWeekly.mean,week13LevelShift:a.idpCandidateImpact,turnerDelta:a.turner?.delta,latuDelta:a.latu?.delta}]}));
    st.stats=baseStats;st.sleeperHistory=baseHistory;globalThis.__idpResearchVariant='deployed';rows();
-   return{fixedExpected:Object.fromEntries(Object.entries(historic).map(([w,variants])=>[w,variants.neutralRollLong.map(({id,value,rank,terminal,production,ppg,games,consensus,smooth})=>({id,value,rank,terminal,production,ppg,games,consensus,smooth}))])),frozenState:JSON.parse(JSON.stringify({stats:baseStats,sleeperHistory:baseHistory,consensusComposite:baseConsensus,rankings:baseRankings,allAssets:baseAssets,players:basePlayers,league:st.league,rosters:st.rosters,users:st.users})),population:baseline.length,populationDiffs:population,traces,screening,multiweek,sourceCount:window.__fllConsensusRefresh.successful,summary,variants:variantRows,limitation:'All weekly scoring prefixes use the same finalized W13 vintage; W12 historical weight plan changes for all positions; offense season stats frozen to W13. Consensus and roster metadata held constant; candidates must preserve deployed eligibility within each week. Week-to-week movement is measured on common players only; entry/exit IDs are reported separately. Not historic live prices.'};
+   return{fixedExpected:Object.fromEntries(Object.entries(historic).map(([w,variants])=>[w,variants.legacyLongLate.map(({id,value,rank,terminal,production,ppg,games,consensus,smooth})=>({id,value,rank,terminal,production,ppg,games,consensus,smooth}))])),frozenState:JSON.parse(JSON.stringify({stats:baseStats,sleeperHistory:baseHistory,consensusComposite:baseConsensus,rankings:baseRankings,allAssets:baseAssets,players:basePlayers,league:st.league,rosters:st.rosters,users:st.users})),population:baseline.length,populationDiffs:population,traces,screening,multiweek,sourceCount:window.__fllConsensusRefresh.successful,summary,variants:variantRows,limitation:'All weekly scoring prefixes use the same finalized W13 vintage; W12 historical weight plan changes for all positions; offense season stats frozen to W13. Consensus and roster metadata held constant; candidates must preserve deployed eligibility within each week. Week-to-week movement is measured on common players only; entry/exit IDs are reported separately. Not historic live prices.'};
   },{input12,input13,prefixInputs,rollingEvidence});
   writeFileSync('/tmp/idp-terminal/fixed-inputs.json',JSON.stringify({expected:report.fixedExpected,state:report.frozenState}));
   delete report.fixedExpected;delete report.frozenState;
@@ -315,7 +310,7 @@ const fixedReplay=String.raw`
   const weeks=Array.from({length:8},(_,i)=>{const w=i+6;return{w,compact:JSON.parse(readFileSync('/tmp/idp-terminal/'+(w===13?'w13':'prefix-'+w)+'.json','utf8')),evidence:JSON.parse(readFileSync('/tmp/idp-terminal/fixed-candidate/evidence-'+w+'.json','utf8'))}});
   const parity=await page.evaluate(({fixture,weeks})=>{
     const st=window.state, frozen=fixture.state;
-    if(window.fflIdpScoringModelV94!=='research-neutral-five-game-fixed-v1')throw Error('Fixed browser source not loaded');
+    if(window.fflIdpScoringModelV94!=='research-legacy-five-game-fixed-v1')throw Error('Fixed browser source not loaded');
     if(globalThis.__idpResearchVariant!==undefined)throw Error('Research variant leaked into fixed browser');
     const IDP=new Set(['DL','DE','DT','EDGE','NT','LB','ILB','MLB','OLB','DB','CB','S','SS','FS']);
     const isIDP=id=>{const p=frozen.players[id]||{};return window.groupPos({type:'player',id})==='IDP'&&[p.position,...(p.fantasy_positions||[])].some(x=>IDP.has(String(x).toUpperCase()))};

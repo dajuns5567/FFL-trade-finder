@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "league_id": "1316867686394769408",
-  "snapshot_count": 426,
+  "snapshot_count": 427,
   "tracking_since": "2026-09-19T22:01:38.323Z",
-  "latest": "2026-12-09T00:49:08.902Z",
+  "latest": "2026-12-09T05:49:46.331Z",
   "items": [
     {
       "t": "2026-09-19T22:01:38.323Z",
@@ -3179,6 +3179,15 @@
       "path": "value-history/snapshots/2026/12/2026-12-09T00-49-08-902Z.json",
       "fingerprint": "cphych",
       "count": 1170,
+      "source": "scheduled",
+      "valuation_model": "idp-v103-production-smoothing-v102-historical-lineage",
+      "valuation_contract": "precision-idp-runtime-v103-20261205"
+    },
+    {
+      "t": "2026-12-09T05:49:46.331Z",
+      "path": "value-history/snapshots/2026/12/2026-12-09T05-49-46-331Z.json",
+      "fingerprint": "13z3fw0",
+      "count": 1169,
       "source": "scheduled",
       "valuation_model": "idp-v103-production-smoothing-v102-historical-lineage",
       "valuation_contract": "precision-idp-runtime-v103-20261205"

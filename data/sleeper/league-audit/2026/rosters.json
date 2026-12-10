@@ -42,12 +42,12 @@
     "roster_id": 1,
     "settings": {
       "division": 1,
-      "fpts": 808,
+      "fpts": 809,
       "fpts_against": 1327,
       "fpts_against_decimal": 83,
       "fpts_decimal": 75,
       "losses": 13,
-      "ppts": 960,
+      "ppts": 961,
       "ppts_decimal": 45,
       "ties": 0,
       "total_moves": 0,
@@ -172,7 +172,7 @@
       "wins": 11
     },
     "starters": [
-      "8150",
+      "6813",
       "7564",
       "9221",
       "12526",
@@ -290,7 +290,7 @@
     "settings": {
       "division": 1,
       "fpts": 942,
-      "fpts_against": 1073,
+      "fpts_against": 1074,
       "fpts_against_decimal": 94,
       "fpts_decimal": 0,
       "losses": 7,
@@ -504,23 +504,27 @@
     "player_map": null,
     "players": [
       "10881",
+      "10957",
       "11603",
       "11626",
       "11630",
       "12499",
       "12562",
-      "12773",
       "13341",
       "13408",
       "4177",
+      "4971",
       "4993",
       "5017",
       "5022",
       "8122",
+      "829",
       "9753"
     ],
     "reserve": [
-      "12562"
+      "11626",
+      "12562",
+      "4971"
     ],
     "roster_id": 7,
     "settings": {
@@ -541,10 +545,10 @@
     "starters": [
       "9753",
       "4177",
-      "5022",
+      "11603",
       "4993",
-      "12773",
-      "10881",
+      "829",
+      "10957",
       "5017"
     ],
     "taxi": [
@@ -704,9 +708,9 @@
       "p_nick_7648": "Lightning Bolton",
       "p_nick_8150": "The Dogpound",
       "p_nick_9500": "Slot Merchant",
-      "record": "WLLWLWLLLLWLL",
+      "record": "WLLWLWLLLLWLT",
       "restrict_pn_scoring_starters_only": "on",
-      "streak": "2L"
+      "streak": "1T"
     },
     "owner_id": "867991923552579584",
     "player_map": null,
@@ -740,13 +744,13 @@
     "settings": {
       "division": 3,
       "fpts": 972,
-      "fpts_against": 1134,
+      "fpts_against": 1128,
       "fpts_against_decimal": 32,
       "fpts_decimal": 49,
-      "losses": 9,
+      "losses": 8,
       "ppts": 1159,
       "ppts_decimal": 49,
-      "ties": 0,
+      "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 200,
       "waiver_position": 30,
@@ -773,8 +777,8 @@
     "league_id": "1316867686394769408",
     "metadata": {
       "p_nick_12489": "Donco Chokers",
-      "record": "LWWLLLWLLLLLW",
-      "streak": "1W"
+      "record": "LWWLLLWLLLLLT",
+      "streak": "1T"
     },
     "owner_id": "859609459952074752",
     "player_map": null,
@@ -802,18 +806,18 @@
     "roster_id": 11,
     "settings": {
       "division": 3,
-      "fpts": 768,
+      "fpts": 762,
       "fpts_against": 1007,
       "fpts_against_decimal": 86,
       "fpts_decimal": 22,
       "losses": 9,
-      "ppts": 1029,
+      "ppts": 1023,
       "ppts_decimal": 40,
-      "ties": 0,
+      "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 25,
       "waiver_position": 11,
-      "wins": 4
+      "wins": 3
     },
     "starters": [
       "0",
@@ -1006,12 +1010,12 @@
       "wins": 13
     },
     "starters": [
-      "2359",
-      "7569",
-      "8172",
-      "12514",
-      "3163",
-      "7672",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
       "0"
     ],
     "taxi": [
@@ -1502,7 +1506,7 @@
       "11834",
       "12534",
       "6804",
-      "13376",
+      "10917",
       "6141"
     ],
     "taxi": [
@@ -1704,11 +1708,11 @@
     "starters": [
       "11586",
       "6801",
-      "13337",
+      "9487",
       "5967",
       "7523",
       "12622",
-      "10885"
+      "11705"
     ],
     "taxi": [
       "13273",
@@ -1947,9 +1951,9 @@
       "9225"
     ],
     "reserve": [
+      "11559",
       "12487",
-      "8205",
-      "9225"
+      "8205"
     ],
     "roster_id": 26,
     "settings": {
@@ -1970,11 +1974,11 @@
     "starters": [
       "7611",
       "13298",
-      "4663",
+      "12481",
       "10236",
-      "11559",
+      "11562",
       "5912",
-      "11328"
+      "8266"
     ],
     "taxi": [
       "13434",

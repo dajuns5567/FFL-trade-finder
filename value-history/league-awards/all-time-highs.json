@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-11T03:32:38.159Z",
+  "latest_observation_at": "2026-12-11T03:34:33.901Z",
   "model_used": "idp-v103-production-smoothing-v102-historical-lineage",
   "source_commit": "0dac4eb471f5d8469043699c39f77ee1a4698fda",
-  "canonical_fingerprint": "d59rlz",
+  "canonical_fingerprint": "1g1q2yg",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -1144,9 +1144,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "3",
-      "score": 2225,
-      "detail": "Drake Maye • 8,897 vs next asset 6,672 • crown gap +2,225",
-      "captured_at": "2026-12-11T03:32:38.159Z"
+      "score": 2229,
+      "detail": "Drake Maye • 8,901 vs next asset 6,672 • crown gap +2,229",
+      "captured_at": "2026-12-11T03:34:33.901Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5619,9 +5619,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "3",
-      "score": 2225,
-      "detail": "Drake Maye • 8,897 vs next asset 6,672 • crown gap +2,225",
-      "captured_at": "2026-12-11T03:32:38.159Z"
+      "score": 2229,
+      "detail": "Drake Maye • 8,901 vs next asset 6,672 • crown gap +2,229",
+      "captured_at": "2026-12-11T03:34:33.901Z"
     },
     {
       "award_key": "crown-jewel",

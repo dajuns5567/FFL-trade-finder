@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-12T04:17:34.285Z",
+  "latest_observation_at": "2026-12-12T07:43:39.006Z",
   "model_used": "idp-v103-production-smoothing-v102-historical-lineage",
   "source_commit": "0dac4eb471f5d8469043699c39f77ee1a4698fda",
-  "canonical_fingerprint": "emxc4s",
+  "canonical_fingerprint": "1q8yejo",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -2152,9 +2152,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "19",
-      "score": 3032.1139792238805,
-      "detail": "-3,032 cumulative trade edge",
-      "captured_at": "2026-12-11T10:21:07.142Z"
+      "score": 3043.8284479076565,
+      "detail": "-3,044 cumulative trade edge",
+      "captured_at": "2026-12-12T07:43:39.006Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -3650,9 +3650,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 1939.6175449377913,
-      "detail": "+1,940 average value edge per trade across 7 trades",
-      "captured_at": "2026-12-12T04:17:34.285Z"
+      "score": 1944.3389735092198,
+      "detail": "+1,944 average value edge per trade across 7 trades",
+      "captured_at": "2026-12-12T07:43:39.006Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -6627,9 +6627,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "19",
-      "score": 3032.1139792238805,
-      "detail": "-3,032 cumulative trade edge",
-      "captured_at": "2026-12-11T10:21:07.142Z"
+      "score": 3043.8284479076565,
+      "detail": "-3,044 cumulative trade edge",
+      "captured_at": "2026-12-12T07:43:39.006Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6781,9 +6781,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 13577.322814564539,
-      "detail": "+13,577 cumulative trade edge",
-      "captured_at": "2026-12-12T04:17:34.285Z"
+      "score": 13610.372814564538,
+      "detail": "+13,610 cumulative trade edge",
+      "captured_at": "2026-12-12T07:43:39.006Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -8125,9 +8125,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 1939.6175449377913,
-      "detail": "+1,940 average value edge per trade across 7 trades",
-      "captured_at": "2026-12-12T04:17:34.285Z"
+      "score": 1944.3389735092198,
+      "detail": "+1,944 average value edge per trade across 7 trades",
+      "captured_at": "2026-12-12T07:43:39.006Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",

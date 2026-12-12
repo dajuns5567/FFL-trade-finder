@@ -20,11 +20,11 @@ jobs:
     env:
       VALUE_HISTORY_SNAPSHOT_FILE: .tmp/value-history-awards-only.json
       ALL_TIME_HIGHS_SCHEDULED_FILE: .tmp/all-time-highs-scheduled.json
-      VALUE_HISTORY_SCHEDULED_MODEL: 'idp-v108-preserved-five-game-v103-historical-lineage'
+      VALUE_HISTORY_SCHEDULED_MODEL: ${{ vars.FFL_HISTORY_SCHEDULED_MODEL || 'idp-v96-single-source-continuous-v95-evidence' }}
       VALUE_HISTORY_V101_APPROVED: ${{ vars.FFL_HISTORY_V101_APPROVED || '0' }}
       VALUE_HISTORY_V102_APPROVED: ${{ vars.FFL_HISTORY_V102_APPROVED || '0' }}
       VALUE_HISTORY_V103_APPROVED: ${{ vars.FFL_HISTORY_V103_APPROVED || '0' }}
-      VALUE_HISTORY_V108_APPROVED: '1'
+      VALUE_HISTORY_V108_APPROVED: ${{ vars.FFL_HISTORY_V108_APPROVED || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

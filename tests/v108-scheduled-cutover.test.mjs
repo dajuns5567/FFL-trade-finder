@@ -6,11 +6,11 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {V108_MODEL,V108_STAGE_BLOBS,assertV108Runtime} from '../scripts/idp-v108-release-contract.mjs';
 const read=p=>readFileSync(p,'utf8');
-test('both approved scheduled workflows select deployed V108, retain main-only gates and shared writer lock',()=>{
+test('both scheduled workflows support V108 only through explicit repository variables and retain main-only gates and shared writer lock',()=>{
  for(const path of ['.github/workflows/value-history-headless-refresh.yml','.github/workflows/league-all-time-highs-independent-capture.yml']){
   const yaml=read(path);
-  assert.ok(yaml.includes("VALUE_HISTORY_SCHEDULED_MODEL: '"+V108_MODEL+"'"));
-  assert.ok(yaml.includes("VALUE_HISTORY_V108_APPROVED: '1'"));
+  assert.ok(yaml.includes("vars.FFL_HISTORY_SCHEDULED_MODEL"));
+  assert.ok(yaml.includes("vars.FFL_HISTORY_V108_APPROVED || '0'"));
   assert.match(yaml,/github\.ref == 'refs\/heads\/main'/);
   assert.match(yaml,/group: value-history-durable-write/);
   assert.ok(yaml.indexOf('node scripts/archive-value-history.mjs')<yaml.indexOf('node scripts/archive-league-all-time-highs.mjs'));
@@ -18,7 +18,7 @@ test('both approved scheduled workflows select deployed V108, retain main-only g
   assert.ok(yaml.includes('node scripts/verify-durable-all-time-highs-readback.mjs'));
  }
  const h=read('.github/workflows/value-history-headless-refresh.yml'),a=read('.github/workflows/league-all-time-highs-independent-capture.yml');
- assert.ok(h.includes("VALUE_HISTORY_EXPECTED_MODEL: '"+V108_MODEL+"'"));
+ assert.ok(h.includes("VALUE_HISTORY_EXPECTED_MODEL:")&&h.includes("vars.FFL_HISTORY_V108_APPROVED == '1' && vars.FFL_HISTORY_SCHEDULED_MODEL == '"+V108_MODEL+"'"));
  assert.ok(a.includes('Persist matching V108 canonical history before Awards'));
 });
 test('actual V108 staged runtime required, no branch or unauthorized event accepted',()=>{

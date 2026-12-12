@@ -1,0 +1,21 @@
+name: KTC consistent publisher batch revalidation (read-only)
+on:
+  pull_request:
+    paths:
+      - 'netlify/functions/ktc-adapter.mjs'
+      - 'tests/ktc-dynasty-superflex-recovery.test.mjs'
+      - '.github/workflows/ktc-consistent-publisher-batch.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.head_ref == 'fix/ktc-consistent-publisher-batch-20261212'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/ktc-dynasty-superflex-recovery.test.mjs tests/scheduled-consensus-retry.test.mjs

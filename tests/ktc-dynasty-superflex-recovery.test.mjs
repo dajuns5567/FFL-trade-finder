@@ -383,3 +383,33 @@ test('persistent adjacent page conflict still fails closed after one bounded bat
  assert.equal(result.diagnostics.attempts[0].rendered_html_conflict_retry,true);
  assert.ok(result.diagnostics.attempts[0].rendered_html_rejection.conflict_count>0);
 });
+
+test('a stale cached page conflict recovers only via whole-batch standard HTTP revalidation',async()=>{
+ const requests=[];
+ const result=await refreshKtc({pause:async()=>{},fetchImpl:async (url,options)=>{
+  const u=new URL(url),page=Number(u.searchParams.get('page')||0),revalidate=options?.headers?.['cache-control']==='no-cache';
+  requests.push({page,revalidate,url});
+  let html=page===0?overlappingKtcHtml(1):overlappingKtcHtml(48+(page-1)*43);
+  if(page===6&&!revalidate)html=html.replace('Published Fixture 270</a>','Published Fixture 269</a>');
+  return {ok:true,text:async()=>html};
+ }});
+ assert.equal(result.valid,true);
+ assert.equal(result.diagnostics.attempts[0].rendered_html_conflict_retry_revalidation,true);
+ assert.deepEqual(requests.filter(x=>x.revalidate).map(x=>x.page).sort((a,b)=>a-b),Array.from({length:11},(_,i)=>i));
+ assert.equal(requests.length,22);
+ assert.ok(requests.every(x=>new URL(x.url).searchParams.get('format')==='2'));
+ assert.equal(result.rankings.find(r=>r.rank===270).player,'Published Fixture 270');
+});
+test('an explicit public page denial prevents a revalidation retry even if other pages conflict',async()=>{
+ const requests=[];
+ const result=await refreshKtc({pause:async()=>{},fetchImpl:async (url,options)=>{
+  const u=new URL(url),page=Number(u.searchParams.get('page')||0);
+  requests.push({page,revalidate:options?.headers?.['cache-control']==='no-cache'});
+  if(page===10)return {ok:false,status:403,headers:{get:()=>null},text:async()=> 'Forbidden'};
+  let html=page===0?overlappingKtcHtml(1):overlappingKtcHtml(48+(page-1)*43);
+  if(page===6)html=html.replace('Published Fixture 270</a>','Published Fixture 269</a>');
+  return {ok:true,text:async()=>html};
+ }});
+ assert.equal(result.valid,false);
+ assert.equal(requests.filter(x=>x.revalidate).length,0);
+});

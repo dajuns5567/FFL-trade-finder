@@ -307,17 +307,20 @@ export async function refreshKtc(opts={}){
       // Never synthesize rankings from missing pages or positional filters.
       const pageNumbers=Array.from({length:10},(_,i)=>i+1);
       let publicAccessRestricted=false;
-      const readPage=async page=>{
+      const readPage=async (page,revalidate=false)=>{
         const pageUrl=new URL("https://keeptradecut.com/dynasty-rankings");
         if(page!==0)pageUrl.searchParams.set("page",String(page));
         pageUrl.searchParams.set("format","2");
-        try{return await fetchText(pageUrl.toString(),opts.fetchImpl||fetch,opts.timeoutMs||TIMEOUT_MS)}
+        // Request standard HTTP revalidation only for a rejected batch.
+        // No new endpoint, alternate identity, query token or permission
+        // bypass. The publisher can refuse; respect access restrictions.
+        try{return await fetchText(pageUrl.toString(),opts.fetchImpl||fetch,opts.timeoutMs||TIMEOUT_MS,revalidate?{"cache-control":"no-cache"}:{})}
         catch(error){
           if(/"status":(?:401|403|429)\b|robots-denied/i.test(String(error?.message||error)))publicAccessRestricted=true;
           return "";
         }
       };
-      let pages=[html,...await Promise.all(pageNumbers.map(readPage))];
+      let pages=[html,...await Promise.all(pageNumbers.map(page=>readPage(page)))];
       let rendered=mergeKtcPublishedOverallRanks(pages);
       // A moving publisher leaderboard can straddle two cached versions.
       // If there is a genuine row conflict, retry the public batch ONCE,
@@ -329,7 +332,8 @@ export async function refreshKtc(opts={}){
         if(initial.conflict_count>0&&!initial.below_minimum&&!publicAccessRestricted){
           responseShape.rendered_html_initial_rejection=initial;
           await (opts.pause|| (ms=>new Promise(resolve=>setTimeout(resolve,ms))))(750);
-          const next=await Promise.all([0,...pageNumbers].map(readPage));
+          const next=await Promise.all([0,...pageNumbers].map(page=>readPage(page,true)));
+          responseShape.rendered_html_conflict_retry_revalidation=true;
           pages=next;
           rendered=mergeKtcPublishedOverallRanks(pages);
           responseShape.rendered_html_conflict_retry=true;

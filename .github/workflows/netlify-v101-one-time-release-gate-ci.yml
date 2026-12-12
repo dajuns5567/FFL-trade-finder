@@ -54,6 +54,20 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/ktc-consistent-publisher-batch-20261212'){
+            const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+            assert.equal(git('rev-parse','origin/main'),'d785687361d0faa1c904c26bf715326573625622');
+            assert.deepEqual(git('diff','--name-only','origin/main...HEAD').split('\n').sort(),[".github/workflows/ktc-consistent-publisher-batch.yml",".github/workflows/netlify-v101-one-time-release-gate-ci.yml","netlify.toml","netlify/functions/ktc-adapter.mjs","scripts/build-v109-ktc-release.mjs","tests/ktc-dynasty-superflex-recovery.test.mjs"]);
+            assert.equal(git('rev-parse','HEAD:netlify/functions/ktc-adapter.mjs'),'407ffa6f6a10caea43f3ff2f175bb66354af14ce');
+            const config=git('show','HEAD:netlify.toml'),prior=git('show','origin/main:netlify.toml');
+            assert.equal(config.slice(config.indexOf('[context.deploy-preview]')),prior.slice(prior.indexOf('[context.deploy-preview]')));
+            const entries=execFileSync('git',['ls-tree','HEAD'],{encoding:'utf8'}).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n';
+            const tree=execFileSync('git',['mktree','--missing'],{input:entries,encoding:'utf8'}).trim();
+            assert.ok(config.includes('FFL_V109_RELEASE_TREE='+tree+' FFL_V109_RELEASE_PARENT=d785687361d0faa1c904c26bf715326573625622'));
+            assert.ok(config.includes("FFL_V109_RELEASE_TREE:'"+tree+"',FFL_V109_RELEASE_PARENT:'d785687361d0faa1c904c26bf715326573625622'"));
+            console.log('V109 exact KTC release scope and payload verified',tree);
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='release/v108-final-production-20261209'){
             const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
             assert.equal(git('rev-parse','origin/main'),'cfa689d05c270053ece88c79c94dffe068d4d2f0');

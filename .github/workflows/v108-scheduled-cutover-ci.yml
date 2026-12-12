@@ -1,0 +1,22 @@
+name: V108 scheduled cutover contract (read-only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/value-history-headless-refresh.yml'
+      - '.github/workflows/league-all-time-highs-independent-capture.yml'
+      - 'scripts/value-history-scheduled-due.mjs'
+      - 'tests/v108-scheduled-cutover.test.mjs'
+      - '.github/workflows/v108-scheduled-cutover-ci.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/v108-scheduled-cutover.test.mjs

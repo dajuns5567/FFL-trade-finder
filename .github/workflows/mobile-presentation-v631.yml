@@ -109,6 +109,10 @@ jobs:
             execFileSync('node',['scripts/audit-mobile-shared-preview-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/mobile-valuation-resume-20261212'){
+            execFileSync('node',['scripts/audit-mobile-valuation-resume-scope.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           const base='a1f3d19fe3524f97da9c51c2827607d74de4b38c';
           const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
           const paths=git('diff','--name-only',base,'HEAD').trim().split('\n').filter(Boolean);

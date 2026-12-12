@@ -124,6 +124,9 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   assert.ok(!ids.includes(activePR),'V108 production-only rehearsal must not authorize old-site preview');
   assert.doesNotMatch(toml,/String\(e\.REVIEW_ID\)==='695'/);
   assert.match(toml,/e\.CONTEXT==='production'&&e\.BRANCH==='main'/);
+ }else if(activePR==='704'&&process.env.GITHUB_HEAD_REF==='fix/mobile-valuation-resume-20261212'){
+  assert.ok(!ids.includes(activePR),'Mobile cache correction must not authorize old-site preview');
+  assert.doesNotMatch(toml,/String\(e\.REVIEW_ID\)==='704'/);
  }else if(activePR)assert.ok(ids.includes(activePR),'current reviewed PR '+activePR+' must be explicitly allowlisted');
  assert.match(toml,/e\.CONTEXT==='production'&&e\.BRANCH==='main'/);
  assert.doesNotMatch(toml,/Release FFL Managers/);

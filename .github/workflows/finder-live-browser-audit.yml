@@ -75,6 +75,8 @@ jobs:
           node --check scripts/finder-live-browser-runner.mjs
           if [ "$GITHUB_HEAD_REF" = release/v105-performance-20261206 ] || [ "$GITHUB_HEAD_REF" = release/v105-new-netlify-cutover-20261206 ]; then
             node scripts/run-v105-finder-contract-audit.mjs isolated-v105
+          elif [ "$GITHUB_HEAD_REF" = fix/mobile-valuation-resume-20261212 ]; then
+            node scripts/run-v108-finder-readonly-audit.mjs
           else
             node scripts/finder-live-browser-runner.mjs
           fi

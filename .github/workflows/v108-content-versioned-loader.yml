@@ -1,0 +1,31 @@
+name: V108 content-addressed valuation loader (read-only)
+on:
+  pull_request:
+    paths:
+      - 'netlify/functions/site-v29.mjs'
+      - 'tests/v108-content-versioned-loader.test.mjs'
+      - '.github/workflows/v108-content-versioned-loader.yml'
+permissions:
+  contents: read
+jobs:
+  loader:
+    if: github.head_ref == 'fix/v108-versioned-valuation-assets-20261212'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact pinned loader and cache-busting behavior
+        run: |
+          set -euo pipefail
+          node --test tests/v108-content-versioned-loader.test.mjs
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.deepEqual(git('diff','--name-only','origin/main...HEAD').split('\n').sort(),['.github/workflows/v108-content-versioned-loader.yml','netlify/functions/site-v29.mjs','tests/v108-content-versioned-loader.test.mjs']);
+          NODE

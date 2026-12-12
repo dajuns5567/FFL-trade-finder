@@ -20,7 +20,23 @@ export default async () => {
   raw = raw.replace(viewport, viewport + '<script src="/fleeced-view-mode-v631.js?v=660"></script>');
   raw = raw.replace('</head>', '<link rel="stylesheet" href="/fleeced-mobile-v631.css?v=631"><link rel="stylesheet" href="/fleeced-mobile-density-v645.css?v=645"><link rel="stylesheet" href="/fleeced-mobile-pairs-v646.css?v=646"><link rel="stylesheet" href="/fleeced-mobile-compact-v647.css?v=647"><link rel="stylesheet" href="/fleeced-mobile-clean-v648.css?v=648"><link rel="stylesheet" href="/fleeced-mobile-align-v649.css?v=649"><script defer src="/fleeced-mobile-align-v649.js?v=661"></script><link rel="stylesheet" href="/fleeced-mobile-home-v650.css?v=659"><script defer src="/fleeced-mobile-home-v650.js?v=650"></script><link rel="stylesheet" href="/fleeced-mobile-uniform-v655.css?v=655"><script defer src="/fleeced-presentation-copy-v655.js?v=655"></script></head>');
   const runtimeV21 = runtime;
-  const html = raw.replace('</body>', runtimeV21 + '</body>');
+  // Use the exact released content identities, not the inherited query
+  // versions, for the five V108 files. Preserve every other asset URL and
+  // script order. This makes the first new document load cache-safe even
+  // when an existing Safari/home-screen context has the V103 bytes cached.
+  const versioned = {
+    'valuation-idp-v25-perf.js':'436b999f31727ec43277603d02e486dcbaeca5c0',
+    'valuation-idp-v36.js':'7703d29ca21147cbeb5055df0e739180802d951f',
+    'valuation-idp-v43.js':'d244049534d31df8331587d212b3cbfc8e8b12c8',
+    'sleeper-history-client-v22.js':'06677015c0f3285eaaf816e69f8555cd3d6971c3',
+    'value-history-v276.js':'28c636d43b54832628774ca27469d1d342afd148'
+  };
+  let html = raw.replace('</body>', runtimeV21 + '</body>');
+  for (const [file,blob] of Object.entries(versioned)) {
+    const old=html.match(new RegExp('src="/'+file.replaceAll('.','\\.')+'\\?v=[^"]+"','g'));
+    if(!old||old.length!==1)throw Error('Unexpected V108 loader reference: '+file);
+    html=html.replace(old[0],'src="/'+file+'?v='+blob+'"');
+  }
 
   return new Response(html, {
     status: 200,

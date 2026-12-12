@@ -8,12 +8,24 @@ const expected={...V108_STAGE_BLOBS,'sleeper-history-client-v22.js':'06677015c0f
 const hash=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
 const safePost=new Set(['/api/update','/.netlify/functions/update','/api/picks','/.netlify/functions/picks']);
 const reports=[];
-async function observe(page,label,url,cacheMode){
+async function observe(page,label,url,cacheMode,validatedCache){
  const delivered={},pending=[],errors=[],writesBlocked=[];
  const listener=res=>{
   const u=new URL(res.url()),file=u.pathname.slice(1);
   if(u.origin===origin&&Object.hasOwn(expected,file))pending.push((async()=>{
-   try{const b=await res.body();delivered[file]={url:u.pathname+u.search,status:res.status(),hash:hash(b),cacheControl:res.headers()['cache-control']||null,age:res.headers().age||null};}catch(e){delivered[file]={url:u.pathname+u.search,status:res.status(),error:String(e.message)}}
+   const headers=res.headers(),key=res.url(),etag=headers.etag||null;
+   const info={url:u.pathname+u.search,status:res.status(),etag,cacheControl:headers['cache-control']||null,age:headers.age||null};
+   try{
+    if(res.status()===304){
+     const prior=validatedCache.get(key),requestHeaders=await res.request().allHeaders(),conditional=requestHeaders['if-none-match']||null;
+     if(!prior||!prior.etag||(!etag&&!conditional)||(etag&&etag!==prior.etag)||(conditional&&!conditional.split(',').map(x=>x.trim()).includes(prior.etag)))throw Error('304 lacks verified same-context validator');
+     delivered[file]={...info,hash:prior.hash,revalidated:true};
+    }else{
+     const b=await res.body(),digest=hash(b);
+     delivered[file]={...info,hash:digest};
+     if(res.status()===200&&digest===expected[file]&&etag)validatedCache.set(key,{hash:digest,etag});
+    }
+   }catch(e){delivered[file]={...info,error:String(e.message)}}
   })());
  };
  page.on('response',listener);
@@ -58,9 +70,10 @@ for(const [name,engine,options] of [['desktop',chromium,{viewport:{width:1440,he
    navigator.sendBeacon=()=>false;
   },{safe:[...safePost]});
   const page=await context.newPage();
-  await observe(page,name+'-fresh',origin+'/','normal');
-  await observe(page,name+'-warm-relaunch',origin+'/','same context');
-  await observe(page,name+'-explicit-refresh',origin+'/?v108_readback='+Date.now(),'cache-busted document');
+  const validatedCache=new Map();
+  await observe(page,name+'-fresh',origin+'/','normal',validatedCache);
+  await observe(page,name+'-warm-relaunch',origin+'/','same context',validatedCache);
+  await observe(page,name+'-explicit-refresh',origin+'/?v108_readback='+Date.now(),'cache-busted document',validatedCache);
   await context.close();
  }finally{await browser.close()}
 }

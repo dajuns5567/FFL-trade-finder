@@ -54,6 +54,20 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/v108-award-reader-20261212'){
+            const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+            assert.equal(git('rev-parse','origin/main'),'8ac9f5db4ff8e76fec0282500c00e929c92c02fb');
+            assert.deepEqual(git('diff','--name-only','origin/main...HEAD').split('\n').sort(),[".github/workflows/netlify-v101-one-time-release-gate-ci.yml",".github/workflows/v108-award-ledger-readback.yml","netlify.toml","netlify/functions/lib/league-all-time-highs.mjs","scripts/build-v110-award-reader-release.mjs","tests/league-all-time-highs-durable.test.mjs"]);
+            assert.equal(git('rev-parse','HEAD:netlify/functions/lib/league-all-time-highs.mjs'),'e82b80e12a1e9ea13bcdb5539620e37ce28c3110');
+            const config=git('show','HEAD:netlify.toml'),prior=git('show','origin/main:netlify.toml');
+            assert.equal(config.slice(config.indexOf('[context.deploy-preview]')),prior.slice(prior.indexOf('[context.deploy-preview]')));
+            const entries=execFileSync('git',['ls-tree','HEAD'],{encoding:'utf8'}).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n';
+            const tree=execFileSync('git',['mktree','--missing'],{input:entries,encoding:'utf8'}).trim();
+            assert.ok(config.includes('FFL_V110_RELEASE_TREE='+tree+' FFL_V110_RELEASE_PARENT=8ac9f5db4ff8e76fec0282500c00e929c92c02fb'));
+            assert.ok(config.includes("FFL_V110_RELEASE_TREE:'"+tree+"',FFL_V110_RELEASE_PARENT:'8ac9f5db4ff8e76fec0282500c00e929c92c02fb'"));
+            console.log('V110 exact award reader release scope and payload verified',tree);
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='fix/ktc-consistent-publisher-batch-20261212'){
             const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
             assert.equal(git('rev-parse','origin/main'),'d785687361d0faa1c904c26bf715326573625622');

@@ -54,6 +54,18 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/legacy-site-forwarding-20261212'){
+            const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+            assert.equal(git('rev-parse','origin/main'),'5c40bc2b855a76f37e98c67fe6fe75a44fcc7c9a');
+            assert.deepEqual(git('diff','--name-only','origin/main...HEAD').split('\n').sort(),[".github/workflows/legacy-site-forwarding.yml",".github/workflows/netlify-v101-one-time-release-gate-ci.yml","netlify.toml","scripts/build-legacy-site-forwarding.mjs"]);
+            const config=git('show','HEAD:netlify.toml'),prior=git('show','origin/main:netlify.toml');
+            assert.equal(config.slice(config.indexOf('[context.deploy-preview]')),prior.slice(prior.indexOf('[context.deploy-preview]')));
+            const entries=execFileSync('git',['ls-tree','HEAD'],{encoding:'utf8'}).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n';
+            const tree=execFileSync('git',['mktree','--missing'],{input:entries,encoding:'utf8'}).trim();
+            assert.ok(config.includes('scripts/build-legacy-site-forwarding.mjs '+tree+' 5c40bc2b855a76f37e98c67fe6fe75a44fcc7c9a'));
+            console.log('LEGACY_FORWARD_SCOPE_PASS',tree);
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='fix/mobile-valuation-resume-20261212'){
             execFileSync(process.execPath,['scripts/audit-mobile-valuation-resume-scope.mjs'],{stdio:'inherit'});
             process.exit(0);

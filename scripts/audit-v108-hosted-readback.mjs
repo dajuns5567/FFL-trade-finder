@@ -43,7 +43,7 @@ async function observe(page,label,url,cacheMode,validatedCache){
  // Open the real Player Values tab through the same UI path as a league member.
  const tab=page.locator('.tabs button[data-tab="rankings"]').first();
  let uiError=null;
- try{await tab.click({timeout:15000});await page.locator('#playerValuesBody .valueRow19').first().waitFor({state:'visible',timeout:20000});}catch(e){uiError=String(e.message).slice(0,500)}
+ try{await tab.click({timeout:15000});await page.locator('#fleecedHeaderDropdown.open [data-fleeced-header-action="rank:DEFENSE"]').click({timeout:15000});await page.locator('#playerValuesBody .valueRow19').first().waitFor({state:'visible',timeout:20000});}catch(e){uiError=String(e.message).slice(0,500)}
  const captured=await page.evaluate(async()=>{
   const h=window.state?.sleeperHistory,e=h?.idpProductionEvidence;
   const rows=window.valueHistoryV331?.currentRows?.()||[];

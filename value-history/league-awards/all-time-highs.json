@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-11T22:10:06.845Z",
+  "latest_observation_at": "2026-12-12T04:17:34.285Z",
   "model_used": "idp-v103-production-smoothing-v102-historical-lineage",
   "source_commit": "0dac4eb471f5d8469043699c39f77ee1a4698fda",
-  "canonical_fingerprint": "1wpah71",
+  "canonical_fingerprint": "emxc4s",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -2992,9 +2992,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "11",
-      "score": 22531,
-      "detail": "22,531 combined value across top 5 players",
-      "captured_at": "2026-12-11T15:01:53.752Z"
+      "score": 22540,
+      "detail": "22,540 combined value across top 5 players",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "powerhouse",
@@ -3055,9 +3055,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "20",
-      "score": 27845,
-      "detail": "27,845 combined value across top 5 players",
-      "captured_at": "2026-12-11T22:10:06.845Z"
+      "score": 27848,
+      "detail": "27,848 combined value across top 5 players",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "powerhouse",
@@ -3650,9 +3650,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 1939.1659064086632,
-      "detail": "+1,939 average value edge per trade across 7 trades",
-      "captured_at": "2026-12-11T22:10:06.845Z"
+      "score": 1939.6175449377913,
+      "detail": "+1,940 average value edge per trade across 7 trades",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -3944,9 +3944,9 @@
     {
       "award_key": "veterans",
       "roster_id": "20",
-      "score": 24.6875,
-      "detail": "average roster age 24.7",
-      "captured_at": "2026-12-10T04:15:13.530Z"
+      "score": 24.75,
+      "detail": "average roster age 24.8",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "veterans",
@@ -4021,9 +4021,9 @@
     {
       "award_key": "veterans",
       "roster_id": "31",
-      "score": 24.058823529411764,
+      "score": 24.11764705882353,
       "detail": "average roster age 24.1",
-      "captured_at": "2026-12-02T00:30:27.597Z"
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "veterans",
@@ -6781,9 +6781,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 13574.161344860642,
-      "detail": "+13,574 cumulative trade edge",
-      "captured_at": "2026-12-11T22:10:06.845Z"
+      "score": 13577.322814564539,
+      "detail": "+13,577 cumulative trade edge",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -7467,9 +7467,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "11",
-      "score": 22531,
-      "detail": "22,531 combined value across top 5 players",
-      "captured_at": "2026-12-11T15:01:53.752Z"
+      "score": 22540,
+      "detail": "22,540 combined value across top 5 players",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "powerhouse",
@@ -7530,9 +7530,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "20",
-      "score": 27845,
-      "detail": "27,845 combined value across top 5 players",
-      "captured_at": "2026-12-11T22:10:06.845Z"
+      "score": 27848,
+      "detail": "27,848 combined value across top 5 players",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "powerhouse",
@@ -8125,9 +8125,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 1939.1659064086632,
-      "detail": "+1,939 average value edge per trade across 7 trades",
-      "captured_at": "2026-12-11T22:10:06.845Z"
+      "score": 1939.6175449377913,
+      "detail": "+1,940 average value edge per trade across 7 trades",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -8419,9 +8419,9 @@
     {
       "award_key": "veterans",
       "roster_id": "20",
-      "score": 24.6875,
-      "detail": "average roster age 24.7",
-      "captured_at": "2026-12-10T04:15:13.530Z"
+      "score": 24.75,
+      "detail": "average roster age 24.8",
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "veterans",
@@ -8496,9 +8496,9 @@
     {
       "award_key": "veterans",
       "roster_id": "31",
-      "score": 24.058823529411764,
+      "score": 24.11764705882353,
       "detail": "average roster age 24.1",
-      "captured_at": "2026-12-05T23:11:28.634Z"
+      "captured_at": "2026-12-12T04:17:34.285Z"
     },
     {
       "award_key": "veterans",

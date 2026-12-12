@@ -40,20 +40,33 @@ async function observe(page,label,url,cacheMode,validatedCache){
   window.fllStateBridgeV141?.syncState?.();
   return window.state?.sleeperHistory?.complete===true&&window.__fllConsensusRefresh?.complete===true&&window.__fllValueRefresh?.phase==='complete'&&window.__fllValueRefresh?.inFlight===false&&window.modeledPlayerValuesV319?.ready===true&&typeof window.valueHistoryV331?.currentRows==='function';
  },null,{timeout:180000});}catch{timedOut=true;}
+ // Open the real Player Values tab through the same UI path as a league member.
+ const tab=page.locator('.tabs button[data-tab="rankings"]').first();
+ let uiError=null;
+ try{await tab.click({timeout:15000});await page.locator('#playerValuesBody .valueRow19').first().waitFor({state:'visible',timeout:20000});}catch(e){uiError=String(e.message).slice(0,500)}
  const captured=await page.evaluate(async()=>{
   const h=window.state?.sleeperHistory,e=h?.idpProductionEvidence;
   const rows=window.valueHistoryV331?.currentRows?.()||[];
   const id=Object.keys(window.state?.players||{}).find(id=>String(window.playerName?.(id)||'').toLowerCase()==='dallas turner');
   const row=rows.find(r=>String(r.id)===String(id));
+  const branchId=Object.keys(window.state?.players||{}).find(id=>String(window.playerName?.(id)||'').toLowerCase()==='brian branch');
+  const defenders=rows.filter(r=>r.pos==='IDP');
+  const displayed=Object.fromEntries([['turner',id],['branch',branchId]].map(([key,pid])=>{
+   const el=document.querySelector('#playerValuesBody [data-player-id="'+pid+'"]');
+   return [key,el?{text:el.innerText,meta:el.querySelector('.pv-history-meta')?.textContent||null}:null];
+  }));
+  const branch=rows.find(r=>String(r.id)===String(branchId))||null;
+  const idpNeighbors=defenders.filter(r=>r.posRank>=19&&r.posRank<=37).map(r=>({...r,name:window.playerName?.(r.id)}));
+
   const audit=id?window.idpScoringAudit?.(id):null;
   const a={type:'player',id};
   let model=null,modelError=null;
   try{model=await window.verifyValueHistoryModelV95?.()}catch(e){modelError=String(e.message)}
-  return{url:location.href,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,marker:window.fflIdpScoringModelV94,model,modelError,stageBlobs:window.valueHistoryV108StageBlobs||null,health:window.valueHistoryV108EvidenceHealth?.()||null,history:{complete:h?.complete,generatedAt:h?.generatedAt,week:h?.completedWeek,model:e?.sourceModel,records:Object.keys(e?.records||{}).length,turner:e?.records?.[id]||null},consensus:window.__fllConsensusRefresh||null,refresh:window.__fllValueRefresh||null,rows:rows.length,turner:row||null,prices:id?{base:window.baseValue?.(a),canonical:window.tradeValueNormalizationV139?.canonicalValue?.(a),evaluator:window.valueHistoryV331?.currentEvaluatorValue?.(a),hindsight:window.valueHistoryV331?.hindsightValue?.(a,null)}:null,scoring:audit?{ppg:audit.ppg,productionValue:audit.productionValue,smoothing:audit.idpProductionSmoothing||audit.v25RuntimeTrace?.idpProductionSmoothing||null,seasons:(audit.seasons||[]).map(s=>({season:s.season,games:s.games,ppg:s.ppg}))}:null,scripts:[...document.scripts].filter(s=>s.src&&/valuation-idp-v(25-perf|36|43)\.js|sleeper-history-client-v22\.js|value-history-v276\.js/.test(s.src)).map(s=>s.src),status:document.getElementById('updateStatus')?.textContent||null};
+  return{branch,displayed,idpNeighbors,url:location.href,standalone:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,marker:window.fflIdpScoringModelV94,model,modelError,stageBlobs:window.valueHistoryV108StageBlobs||null,health:window.valueHistoryV108EvidenceHealth?.()||null,history:{complete:h?.complete,generatedAt:h?.generatedAt,week:h?.completedWeek,model:e?.sourceModel,records:Object.keys(e?.records||{}).length,turner:e?.records?.[id]||null},consensus:window.__fllConsensusRefresh||null,refresh:window.__fllValueRefresh||null,rows:rows.length,turner:row||null,prices:id?{base:window.baseValue?.(a),canonical:window.tradeValueNormalizationV139?.canonicalValue?.(a),evaluator:window.valueHistoryV331?.currentEvaluatorValue?.(a),hindsight:window.valueHistoryV331?.hindsightValue?.(a,null)}:null,scoring:audit?{ppg:audit.ppg,productionValue:audit.productionValue,smoothing:audit.idpProductionSmoothing||audit.v25RuntimeTrace?.idpProductionSmoothing||null,seasons:(audit.seasons||[]).map(s=>({season:s.season,games:s.games,ppg:s.ppg}))}:null,scripts:[...document.scripts].filter(s=>s.src&&/valuation-idp-v(25-perf|36|43)\.js|sleeper-history-client-v22\.js|value-history-v276\.js/.test(s.src)).map(s=>s.src),status:document.getElementById('updateStatus')?.textContent||null};
  });
  await Promise.allSettled(pending);
  page.off('response',listener);
- const report={label,cacheMode,timedOut,loaderCache:response.headers()['cache-control']||null,delivered,errors:errors.slice(0,12),...captured};
+ const report={label,cacheMode,timedOut,uiError,loaderCache:response.headers()['cache-control']||null,delivered,errors:errors.slice(0,12),...captured};
  reports.push(report);
  console.log('V108_HOSTED_READBACK '+JSON.stringify(report));
 }
@@ -81,6 +94,12 @@ let failures=[];
 for(const r of reports){
  if(r.timedOut||r.model!==V108_MODEL||!validV108EvidenceHealth(r.health)||!r.turner||r.consensus?.successful!==7)failures.push(r.label+': incomplete current model/evidence/consensus');
  for(const [file,blob] of Object.entries(expected))if(r.delivered[file]?.hash!==blob)failures.push(r.label+': '+file+' served hash '+r.delivered[file]?.hash);
+ if(r.uiError||!r.displayed?.turner?.meta||!r.displayed?.branch?.meta||!r.branch)failures.push(r.label+': visible Player Values rows missing');
+ for(const key of ['turner','branch']){
+  const row=r[key],meta=r.displayed?.[key]?.meta||'';
+  const shown=Number(meta.match(/IDP\s*#(\d+)/)?.[1]);
+  if(row&&shown!==row.posRank)failures.push(r.label+': '+key+' UI rank '+shown+' differs from canonical '+row.posRank);
+ }
  if(r.turner&&Object.values(r.prices||{}).some(p=>Math.round(Number(p))!==Number(r.turner.value)))failures.push(r.label+': Turner value mismatch');
 }
 console.log('V108_HOSTED_SUMMARY '+JSON.stringify({runs:reports.length,failures,turner:reports.map(r=>({label:r.label,model:r.model,rank:r.turner?.posRank,value:r.turner?.value,week:r.history?.week,consensus:r.consensus?.successful}))}));

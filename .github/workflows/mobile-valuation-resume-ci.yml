@@ -1,0 +1,21 @@
+name: Mobile valuation cache and foreground resume (read-only)
+on:
+  pull_request:
+    paths:
+      - 'netlify/functions/site-v29.mjs'
+      - 'tests/mobile-valuation-resume.test.mjs'
+      - '.github/workflows/mobile-valuation-resume-ci.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/mobile-valuation-resume.test.mjs
+      - run: node scripts/build-public-site.mjs

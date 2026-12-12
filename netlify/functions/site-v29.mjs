@@ -20,7 +20,26 @@ export default async () => {
   raw = raw.replace(viewport, viewport + '<script src="/fleeced-view-mode-v631.js?v=660"></script>');
   raw = raw.replace('</head>', '<link rel="stylesheet" href="/fleeced-mobile-v631.css?v=631"><link rel="stylesheet" href="/fleeced-mobile-density-v645.css?v=645"><link rel="stylesheet" href="/fleeced-mobile-pairs-v646.css?v=646"><link rel="stylesheet" href="/fleeced-mobile-compact-v647.css?v=647"><link rel="stylesheet" href="/fleeced-mobile-clean-v648.css?v=648"><link rel="stylesheet" href="/fleeced-mobile-align-v649.css?v=649"><script defer src="/fleeced-mobile-align-v649.js?v=661"></script><link rel="stylesheet" href="/fleeced-mobile-home-v650.css?v=659"><script defer src="/fleeced-mobile-home-v650.js?v=650"></script><link rel="stylesheet" href="/fleeced-mobile-uniform-v655.css?v=655"><script defer src="/fleeced-presentation-copy-v655.js?v=655"></script></head>');
   const runtimeV21 = runtime;
-  const html = raw.replace('</body>', runtimeV21 + '</body>');
+  // Cache identity follows verified released asset bytes; unchanged scripts retain their URLs.
+  const versioned={
+  "valuation-idp-v25-perf.js": "436b999f31727ec43277603d02e486dcbaeca5c0",
+  "valuation-idp-v36.js": "7703d29ca21147cbeb5055df0e739180802d951f",
+  "valuation-idp-v43.js": "d244049534d31df8331587d212b3cbfc8e8b12c8",
+  "sleeper-history-client-v22.js": "06677015c0f3285eaaf816e69f8555cd3d6971c3",
+  "value-history-v276.js": "28c636d43b54832628774ca27469d1d342afd148",
+  "nonblocking-consensus-v277.js": "1bb2abe15584c17ad1866758675d0e4cd0cf70dd",
+  "ui-player-values-v139.js": "9b3dbf6078ecf21f475e396473647997d5099165",
+  "draft-pick-rankings-v527.js": "5de742bd7888808431e195747a9c71d82019b083",
+  "ui-v18.js": "58cfb5fd2b29c1459e6e4b6770a0435540da9403",
+  "league-hub-v451.js": "5f7301baad2dc7b2fa29d2d47a6632ee87f0587f"
+};
+  let html=raw.replace('</body>',runtimeV21+'</body>');
+  for(const [file,blob] of Object.entries(versioned)){
+    const refs=[...html.matchAll(/\bsrc="([^"]+)"/g)].filter(m=>m[1].split('?')[0]==='/'+file);
+    if(refs.length!==1)throw Error('Unexpected valuation loader reference: '+file);
+    html=html.replace(refs[0][0],'src="/'+file+'?v='+blob+'"');
+  }
+  html=html.replace('</body>', '<script id="fll-foreground-refresh-v111">'+"(()=>{'use strict';\nif(window.__fllForegroundRefreshV111)return;\nwindow.__fllForegroundRefreshV111=true;\nconst STALE=5*60*1000,DEBOUNCE=60*1000;\nlet lastAttempt=0,pending=false;\nfunction safeView(){\n const active=document.querySelector('.tab:not([hidden])');\n return active&&['home','rankings','settings'].includes(active.id);\n}\nfunction check(){\n if(document.hidden||!safeView()||window.__fllValueRefresh?.inFlight!==false||\n    typeof window.updateData!=='function')return;\n const now=Date.now(),completed=Date.parse(window.__fllValueRefresh.completedAt||'');\n if(!Number.isFinite(completed)||now-completed<STALE||now-lastAttempt<DEBOUNCE){pending=false;return;}\n pending=false;lastAttempt=now;\n Promise.resolve(window.updateData()).catch(e=>console.warn('Foreground valuation refresh failed',e));\n}\nfunction resume(){pending=true;check();}\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});\nwindow.addEventListener('pageshow',e=>{if(e.persisted)resume()});\nwindow.addEventListener('focus',resume);\n// If a foreground return occurred during Finder/Evaluator work, wait until\n// a safe read-only section is selected. No forced reload or discarded inputs.\ndocument.addEventListener('click',e=>{if(pending&&e.target.closest('.tabs button,#fleecedHeaderDropdown [data-fleeced-header-action]'))setTimeout(check,0)});\n})();"+'</script></body>');
 
   return new Response(html, {
     status: 200,

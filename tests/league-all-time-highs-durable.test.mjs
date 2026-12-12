@@ -170,3 +170,21 @@ test('scheduled archive refuses a forged first-observed history even when canoni
  const forged={...previous,source:'github-verified-netlify-blob-bootstrap'};
  assert.throws(()=>nextDurableHighs(forged,fixture()),/UNTRUSTED_PREVIOUS_ARCHIVE/);
 });
+
+test('approved V108 award era is independently readable and preserves prior model records',async()=>{
+ const {V108_MODEL}=await import('../scripts/idp-v108-release-contract.mjs');
+ const {verifiedCanonicalHighRecords}=await import('../netlify/functions/lib/league-all-time-highs.mjs');
+ const prior=fixture();prior.model_used='idp-v103-production-smoothing-v102-historical-lineage';
+ const env={GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'schedule',VALUE_HISTORY_V103_APPROVED:'1',VALUE_HISTORY_SCHEDULED_MODEL:prior.model_used};
+ const previous=nextDurableHighs(null,prior,env);
+ const next=fixture();next.model_used=V108_MODEL;next.captured_at=new Date(Date.parse(prior.captured_at)+1000).toISOString();
+ const approved={...env,VALUE_HISTORY_SCHEDULED_MODEL:V108_MODEL,VALUE_HISTORY_V108_APPROVED:'1'};
+ assert.throws(()=>nextDurableHighs(previous,next,{...approved,VALUE_HISTORY_V108_APPROVED:'0'}),/INCOMPLETE/);
+ const archive=nextDurableHighs(previous,next,approved);
+ assert.equal(verifiedCanonicalHighRecords(archive,archive.league_id).length,640);
+ assert.deepEqual(archive.verified_history_by_model[prior.model_used],previous.verified_records);
+ const later={...next,captured_at:new Date(Date.parse(next.captured_at)+1000).toISOString()};
+ assert.equal(nextDurableHighs(archive,later,approved).verified_records.length,640);
+ for(const invalid of [{...archive,model_used:'unapproved-future-model'},{...archive,verified_records:archive.verified_records.slice(1)},{...archive,source_commit:'invalid'}])assert.equal(verifiedCanonicalHighRecords(invalid,archive.league_id).length,0);
+ assert.throws(()=>nextDurableHighs(archive,prior,env),/MODEL_ROLLBACK/);
+});

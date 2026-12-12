@@ -1,0 +1,42 @@
+name: V108 existing durable award ledger readback (read-only)
+on:
+  pull_request:
+    paths:
+      - 'netlify/functions/lib/league-all-time-highs.mjs'
+      - 'tests/league-all-time-highs-durable.test.mjs'
+      - '.github/workflows/v108-award-ledger-readback.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/league-all-time-highs-durable.test.mjs
+      - name: Validate actual persisted V108 archive without writes
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {verifiedCanonicalHighRecords} from './netlify/functions/lib/league-all-time-highs.mjs';
+          import {validV108Snapshot,V108_MODEL} from './scripts/idp-v108-release-contract.mjs';
+          const root='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/value-history-data/';
+          const get=async path=>{const r=await fetch(root+path+'?ts='+Date.now(),{cache:'no-store'});assert(r.ok,path+' HTTP '+r.status);return r.json()};
+          const [index,awards]=await Promise.all([get('value-history/index.json'),get('value-history/league-awards/all-time-highs.json')]);
+          const item=index.items.find(x=>x.valuation_model===V108_MODEL);
+          assert(item,'First V108 snapshot missing');
+          const snapshot=await get(item.path);
+          assert(validV108Snapshot(snapshot),'Persisted V108 observation provenance invalid');
+          const rows=verifiedCanonicalHighRecords(awards,'1316867686394769408');
+          assert.equal(awards.model_used,V108_MODEL);
+          assert.equal(rows.length,awards.verified_records.length);
+          assert(rows.length>=500);
+          assert.equal(new Set(rows.map(r=>r.award_key)).size,20);
+          assert.equal(new Set(rows.map(r=>r.roster_id)).size,32);
+          assert(awards.verified_history_by_model['idp-v103-production-smoothing-v102-historical-lineage'].length>=500);
+          console.log('V108_DURABLE_AWARD_READBACK '+JSON.stringify({model:awards.model_used,records:rows.length,categories:20,teams:32,firstSnapshot:item.t,awardCapture:awards.latest_observation_at,previousModels:Object.keys(awards.verified_history_by_model),writes:0}));
+          NODE

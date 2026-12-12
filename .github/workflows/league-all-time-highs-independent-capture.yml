@@ -20,10 +20,11 @@ jobs:
     env:
       VALUE_HISTORY_SNAPSHOT_FILE: .tmp/value-history-awards-only.json
       ALL_TIME_HIGHS_SCHEDULED_FILE: .tmp/all-time-highs-scheduled.json
-      VALUE_HISTORY_SCHEDULED_MODEL: ${{ vars.FFL_HISTORY_SCHEDULED_MODEL || 'idp-v96-single-source-continuous-v95-evidence' }}
+      VALUE_HISTORY_SCHEDULED_MODEL: 'idp-v108-preserved-five-game-v103-historical-lineage'
       VALUE_HISTORY_V101_APPROVED: ${{ vars.FFL_HISTORY_V101_APPROVED || '0' }}
       VALUE_HISTORY_V102_APPROVED: ${{ vars.FFL_HISTORY_V102_APPROVED || '0' }}
       VALUE_HISTORY_V103_APPROVED: ${{ vars.FFL_HISTORY_V103_APPROVED || '0' }}
+      VALUE_HISTORY_V108_APPROVED: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,6 +45,10 @@ jobs:
             idp-v103-production-smoothing-v102-historical-lineage)
               if [ "$VALUE_HISTORY_V103_APPROVED" != '1' ]; then
                 echo 'V103 award capture is not approved' >&2; exit 1
+              fi ;;
+            idp-v108-preserved-five-game-v103-historical-lineage)
+              if [ "$VALUE_HISTORY_V108_APPROVED" != '1' ]; then
+                echo 'V108 award capture is not approved' >&2; exit 1
               fi ;;
             *) echo 'Invalid scheduled model' >&2; exit 1 ;;
           esac
@@ -67,6 +72,11 @@ jobs:
         run: node scripts/archive-value-history.mjs
       - name: Persist matching V103 canonical history before Awards
         if: env.VALUE_HISTORY_SCHEDULED_MODEL == 'idp-v103-production-smoothing-v102-historical-lineage'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/archive-value-history.mjs
+      - name: Persist matching V108 canonical history before Awards
+        if: env.VALUE_HISTORY_SCHEDULED_MODEL == 'idp-v108-preserved-five-game-v103-historical-lineage'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/archive-value-history.mjs

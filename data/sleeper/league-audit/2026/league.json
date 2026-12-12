@@ -78,7 +78,6 @@
   "avatar": "9cfafd8709c8448778dc3733f26f3040",
   "company_id": null,
   "league_id": "1316867686394769408",
-  "last_message_id": "1436950879776292864",
   "scoring_settings": {
     "sack": 1,
     "qb_hit": 0,
@@ -226,8 +225,9 @@
   },
   "season": "2026",
   "season_type": "regular",
-  "sport": "nfl",
   "shard": 773,
+  "sport": "nfl",
+  "last_message_id": "1436950879776292864",
   "last_author_avatar": "2954af518c08da30113478de59d8fab4",
   "last_author_display_name": "jakeslomiak21",
   "last_author_id": "1114227883914022912",

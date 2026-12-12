@@ -54,6 +54,22 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='release/v108-final-production-20261209'){
+            const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+            assert.equal(git('rev-parse','origin/main'),'cfa689d05c270053ece88c79c94dffe068d4d2f0');
+            const inventory=[".github/workflows/idp-v108-history-contract.yml",".github/workflows/netlify-v101-one-time-release-gate-ci.yml",".github/workflows/scheduled-consensus-recovery-acceptance.yml",".github/workflows/v108-production-projection.yml",".github/workflows/value-history-candidate-headless-acceptance.yml",".github/workflows/value-history-headless-refresh.yml","netlify.toml","scripts/archive-league-all-time-highs.mjs","scripts/archive-scheduled-award-records.mjs","scripts/archive-value-history.mjs","scripts/audit-combined-weekly-badge-provenance.mjs","scripts/build-v108-preserved-idp-release.mjs","scripts/candidates/idp-preserved-production/sleeper-history-client-v22.js","scripts/candidates/idp-preserved-production/valuation-idp-v25-perf.js","scripts/candidates/idp-preserved-production/valuation-idp-v36.js","scripts/candidates/idp-preserved-production/valuation-idp-v43.js","scripts/candidates/idp-preserved-production/value-history-v276.js","scripts/current-model-ci-capture.mjs","scripts/current-model-ci-env.mjs","scripts/idp-v108-release-contract.mjs","scripts/test-idp-v108-release-contract.mjs","scripts/value-history-headless-refresh.mjs","scripts/verify-scheduled-all-time-highs.mjs","sleeper-history-client-v22.js","tests/managers-preview-readonly-fallback.test.mjs","tests/value-history-candidate-headless-contract.test.mjs","tests/value-history-model-era-v90.test.mjs","tests/value-history-v107-scheduled-promotion.test.mjs","valuation-idp-v25-perf.js","valuation-idp-v36.js","valuation-idp-v43.js","value-history-v276.js"];
+            assert.deepEqual(git('diff','--name-only','origin/main...HEAD').split('\n').sort(),inventory);
+            const pinned={'valuation-idp-v25-perf.js':'436b999f31727ec43277603d02e486dcbaeca5c0','valuation-idp-v36.js':'7703d29ca21147cbeb5055df0e739180802d951f','valuation-idp-v43.js':'d244049534d31df8331587d212b3cbfc8e8b12c8','value-history-v276.js':'28c636d43b54832628774ca27469d1d342afd148','sleeper-history-client-v22.js':'06677015c0f3285eaaf816e69f8555cd3d6971c3'};
+            for(const [p,b] of Object.entries(pinned))assert.equal(git('rev-parse','HEAD:'+p),b);
+            const config=git('show','HEAD:netlify.toml'),prior=git('show','origin/main:netlify.toml');
+            assert.equal(config.slice(config.indexOf('[context.deploy-preview]')),prior.slice(prior.indexOf('[context.deploy-preview]')));
+            const entries=execFileSync('git',['ls-tree','HEAD'],{encoding:'utf8'}).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n';
+            const tree=execFileSync('git',['mktree','--missing'],{input:entries,encoding:'utf8'}).trim();
+            assert.ok(config.includes('FFL_V108_RELEASE_TREE='+tree+' FFL_V108_RELEASE_PARENT=cfa689d05c270053ece88c79c94dffe068d4d2f0'));
+            assert.ok(config.includes("FFL_V108_RELEASE_TREE:'"+tree+"',FFL_V108_RELEASE_PARENT:'cfa689d05c270053ece88c79c94dffe068d4d2f0'"));
+            console.log('V108 exact release inventory and approved payload verified',tree);
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='release/v107-league-hub-performance-20261208'){
             execFileSync(process.execPath,['scripts/audit-v107-league-hub-release-scope.mjs'],{stdio:'inherit'});
             process.exit(0);

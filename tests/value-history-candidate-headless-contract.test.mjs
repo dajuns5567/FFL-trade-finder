@@ -40,24 +40,28 @@ test('production schedule uses durable GitHub history and runs the archive only 
   assert.match(due,/source\|\|''\)==='scheduled'/);
 });
 
-test('Current headless candidate uses exact V103 prices while preserving legacy model guards',()=>{
+test('Current headless candidate uses exact V103 or V108 prices while preserving legacy model guards',()=>{
  const v101='idp-v101-verified-role-growth-v100-source-free-lineage';
  const v96='idp-v96-single-source-continuous-v95-evidence';
  assert.match(scheduled,/const V96_MODEL='idp-v96-single-source-continuous-v95-evidence'/);
  assert.match(scheduled,/const V101_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage'/);
  assert.match(scheduled,/VALUE_HISTORY_READ_ONLY_CANDIDATE/);
- assert.match(scheduled,/!\[V101_MODEL,V102_MODEL,V103_MODEL\]\.includes\(candidateModel\)/);
+ assert.match(scheduled,/!\[V101_MODEL,V102_MODEL,V103_MODEL,V108_MODEL\]\.includes\(candidateModel\)/);
  assert.match(scheduled,/process\.env\.GITHUB_EVENT_NAME==='schedule'/);
  assert.match(scheduled,/return model===V96_MODEL\?V96_MODEL:null/);
  assert.match(scheduled,/return model===candidateModel\?candidateModel:null/);
  assert.match(scheduled,/candidate_read_only:candidateModel\?true:undefined/);
- assert.match(currentEnv,/VALUE_HISTORY_CANDIDATE_MODEL:V103_MODEL/);
+ assert.match(currentEnv,/VALUE_HISTORY_CANDIDATE_MODEL:model/);
+ assert.match(currentEnv,/blob===V108_BLOB\?V108_MODEL:V103_MODEL/);
+ assert.match(currentEnv,/Object\.entries\(V108_STAGE_BLOBS\)/);
  assert.match(currentEnv,/VALUE_HISTORY_READ_ONLY_CANDIDATE:'1'/);
  assert.match(currentEnv,/VALUE_HISTORY_V103_APPROVED:'0'/);
- assert.match(currentEnv,/assert\.equal\(blob,V103_BLOB/);
- assert.match(currentCi,/assert\.equal\(s\.valuation_model,V103_MODEL\)/);
- assert.match(currentCi,/assert\.throws\(\(\)=>assertV103Archive\(s,approval\)/);
- assert.match(candidateWorkflow,/assert\.equal\(s\.valuation_model,'idp-v103-production-smoothing-v102-historical-lineage'\)/);
+ assert.match(currentEnv,/assert\.ok\(\[V103_BLOB,V108_BLOB\]\.includes\(blob\)/);
+ assert.match(currentCi,/assert\.equal\(s\.valuation_model,model\)/);
+ assert.match(currentCi,/assert\.deepEqual\(s\.provenance\.idp_stage_blobs,V108_STAGE_BLOBS\)/);
+ assert.match(currentCi,/assert\.throws\(\(\)=>archive\(s,approval\)/);
+ assert.match(currentCi,/archive=isV108\?assertV108Archive:assertV103Archive/);
+ assert.match(candidateWorkflow,/assert\.equal\(s\.valuation_model,currentModelCiEnv\(\)\.VALUE_HISTORY_CANDIDATE_MODEL\)/);
  assert.match(candidateWorkflow,/assert\.equal\(s\.provenance\?\.candidate_read_only,true\)/);
  assert.doesNotMatch(candidateWorkflow,/sed -i/,'never counterfeit V101 as V96');
  assert.doesNotMatch(candidateWorkflow,/secrets\./);

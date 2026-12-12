@@ -8,6 +8,7 @@ import {assertAwardsMatchCanonicalRefresh} from './awards-canonical-refresh-pari
 import {V102_MODEL,v102Approved,assertV102AwardPair} from './idp-v102-release-contract.mjs';
 
 import {V103_MODEL,v103Approved,assertV103AwardPair} from './idp-v103-release-contract.mjs';
+import {V108_MODEL,v108Approved,assertV108AwardPair} from './idp-v108-release-contract.mjs';
 
 export const DATA_BRANCH='value-history-data';
 export const RECORD_PATH='value-history/league-awards/all-time-highs.json';
@@ -17,9 +18,10 @@ export function validateScheduledHighs(observation,env=process.env){
  const o=observation;
  if(o?.schema_version!==1||o?.source!=='canonical-live-32-team-awards'||
     o?.team_count!==32||o?.categories!==20||o?.trade_count<1||o?.draft_count<1||
-    !['idp-v96-single-source-continuous-v95-evidence','idp-v101-verified-role-growth-v100-source-free-lineage',V102_MODEL,V103_MODEL].includes(String(o?.model_used||''))||
+    !['idp-v96-single-source-continuous-v95-evidence','idp-v101-verified-role-growth-v100-source-free-lineage',V102_MODEL,V103_MODEL,V108_MODEL].includes(String(o?.model_used||''))||
     o?.model_used===V102_MODEL&&!v102Approved(env)||
     o?.model_used===V103_MODEL&&!v103Approved(env)||
+    o?.model_used===V108_MODEL&&!v108Approved(env)||
     !o?.canonical_fingerprint||typeof o.canonical_fingerprint!=='string'||
     !/^[a-f0-9]{40}$/.test(String(o?.source_commit||''))||
     !Number.isFinite(Date.parse(o?.captured_at))||
@@ -41,9 +43,11 @@ export function nextDurableHighs(previous,observation,env=process.env){
  const input=validateScheduledHighs(observation,env);
  if(previous&&verifiedDurableAwardHighRecords(previous,'1316867686394769408').length!==previous?.records?.length)
   throw Error('AWARD_ARCHIVE_UNTRUSTED_PREVIOUS_ARCHIVE');
- if(previous?.model_used===V103_MODEL&&input.model_used!==V103_MODEL)
+ if(previous?.model_used===V108_MODEL&&input.model_used!==V108_MODEL)
+   throw Error('AWARD_MODEL_ROLLBACK: older model after V108 cutover');
+ if(previous?.model_used===V103_MODEL&&![V103_MODEL,V108_MODEL].includes(input.model_used))
   throw Error('AWARD_ARCHIVE_MODEL_ROLLBACK');
- if(previous?.model_used===V102_MODEL&&![V102_MODEL,V103_MODEL].includes(input.model_used))
+ if(previous?.model_used===V102_MODEL&&![V102_MODEL,V103_MODEL,V108_MODEL].includes(input.model_used))
   throw Error('AWARD_ARCHIVE_MODEL_ROLLBACK');
  if(previous?.model_used==='idp-v101-verified-role-growth-v100-source-free-lineage'&&
     input.model_used==='idp-v96-single-source-continuous-v95-evidence')
@@ -109,6 +113,7 @@ async function run(){
  assertAwardsMatchCanonicalRefresh(input,JSON.parse(fs.readFileSync(pairedFile,'utf8')));
  assertV102AwardPair(input,JSON.parse(fs.readFileSync(pairedFile,'utf8')),process.env);
  assertV103AwardPair(input,JSON.parse(fs.readFileSync(pairedFile,'utf8')),process.env);
+ assertV108AwardPair(input,JSON.parse(fs.readFileSync(pairedFile,'utf8')),process.env);
  const headers={authorization:'Bearer '+token,accept:'application/vnd.github+json',
   'content-type':'application/json','x-github-api-version':'2022-11-28',
   'user-agent':'Fleeced-Automated-Award-Highs/1.0'};

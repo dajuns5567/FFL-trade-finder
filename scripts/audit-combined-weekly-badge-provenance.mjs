@@ -150,6 +150,11 @@ export function verifyLocalBadgeIntegration(){
   if(Object.entries(daily687).every(([file,hash])=>{
    try{return git('hash-object',file).trim()===hash}catch{return false}
   }))return verifyPinnedIntegration(file=>Object.hasOwn(daily687,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
+  // Exact accepted V108 valuation/history successor, all other sources pinned.
+  const v108={...daily687,'value-history-v276.js':'28c636d43b54832628774ca27469d1d342afd148','valuation-idp-v25-perf.js':'436b999f31727ec43277603d02e486dcbaeca5c0','valuation-idp-v36.js':'7703d29ca21147cbeb5055df0e739180802d951f','valuation-idp-v43.js':'d244049534d31df8331587d212b3cbfc8e8b12c8','sleeper-history-client-v22.js':'06677015c0f3285eaaf816e69f8555cd3d6971c3'};
+  if(Object.entries(v108).every(([file,hash])=>{
+   try{return git('hash-object',file).trim()===hash}catch{return false}
+  }))return verifyPinnedIntegration(file=>Object.hasOwn(v108,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
   return original;
  }
  return verifyCombinedBadgeProvenance(

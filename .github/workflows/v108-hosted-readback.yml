@@ -1,0 +1,25 @@
+name: V108 hosted production and home-screen cache readback (read-only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-v108-hosted-readback.mjs'
+      - '.github/workflows/v108-hosted-readback.yml'
+permissions:
+  contents: read
+jobs:
+  readback:
+    if: github.head_ref == 'audit/v108-hosted-home-screen-readback-20261212'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium webkit
+      - run: node scripts/audit-v108-hosted-readback.mjs

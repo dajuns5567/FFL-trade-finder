@@ -19,7 +19,10 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/audit-mobile-valuation-resume-scope.mjs
-      - run: node scripts/build-public-site.mjs
+      - run: |
+          node scripts/build-public-site.mjs
+          git restore --worktree -- netlify/functions/lib/inquirer-preview-build-context.mjs
+          test -z "$(git status --porcelain --untracked-files=no)"
       - name: Rehearse exact isolated mobile production projection
         env:
           SITE_ID: 226ade73-7e75-4e48-86b1-dc98684a5c36

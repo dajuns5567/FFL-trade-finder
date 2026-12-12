@@ -1,3 +1,4 @@
+import {V108_MODEL,V108_CONTRACT,V108_BLOB,V108_STAGE_BLOBS,v108Approved,assertV108Runtime,validV108Snapshot,assertV108Archive} from '../scripts/idp-v108-release-contract.mjs';
 import {V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive} from '../scripts/idp-v103-release-contract.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +27,7 @@ const writerEnd=writer.indexOf('  payload={schema_version:1',writerStart);
 assert.ok(writerStart>0&&writerEnd>writerStart);
 const guard=writer.slice(writerStart,writerEnd);
 function choose(env={},candidateModel=''){
- const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env,cwd:()=>process.cwd()},createHash,readFileSync:()=>src,join,V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime};
+ const ctx={V108_MODEL,V108_CONTRACT,V108_BLOB,V108_STAGE_BLOBS,v108Approved,assertV108Runtime,validV108Snapshot,assertV108Archive,V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env,cwd:()=>process.cwd()},createHash,readFileSync:()=>src,join,V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime};
  const declarations="const V96_MODEL="+JSON.stringify(V96)+
   ";const V101_MODEL="+JSON.stringify(V101)+
   ";const V101_APPROVED_MODEL_BLOB="+JSON.stringify(blob)+
@@ -49,7 +50,7 @@ function snap(model=V101,contract=V101_CONTRACT){
    git_commit:sha,model_blob_sha:blob}};
 }
 function archiveGuard(snapshot,env={}){
- const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,snap:snapshot,process:{env},V96_MODEL:V96,V101_MODEL:V101,V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,
+ const ctx={V108_MODEL,V108_CONTRACT,V108_BLOB,V108_STAGE_BLOBS,v108Approved,assertV108Runtime,validV108Snapshot,assertV108Archive,V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,snap:snapshot,process:{env},V96_MODEL:V96,V101_MODEL:V101,V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,
   V101_SCHEDULED_CONTRACT:V101_CONTRACT,
   SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',
   V101_AUDITED_BLOB:blob};
@@ -165,7 +166,7 @@ test('scheduled GitHub workflow remains main-only with explicit two-variable opt
 test('existing archive imports accept verified V101 model era but never V101 candidate or forged model ID',()=>{
  const start=writer.indexOf('function validSnapshot(s){'),end=writer.indexOf('function monthOf(t){',start);
  assert.ok(start>0&&end>start);
- const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,V96_MODEL:V96,V101_MODEL:V101,V102_MODEL,V102_CONTRACT,validV102Snapshot,
+ const ctx={V108_MODEL,V108_CONTRACT,V108_BLOB,V108_STAGE_BLOBS,v108Approved,assertV108Runtime,validV108Snapshot,assertV108Archive,V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,V96_MODEL:V96,V101_MODEL:V101,V102_MODEL,V102_CONTRACT,validV102Snapshot,
   V101_SCHEDULED_CONTRACT:V101_CONTRACT,
   SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',
   V101_AUDITED_BLOB:blob,

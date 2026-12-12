@@ -1,0 +1,51 @@
+name: V108 exact production projection rehearsal (read-only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-v108-preserved-idp-release.mjs'
+      - '.github/workflows/v108-production-projection.yml'
+      - 'valuation-idp-v25-perf.js'
+      - 'value-history-v276.js'
+      - 'sleeper-history-client-v22.js'
+      - 'netlify.toml'
+permissions:
+  contents: read
+jobs:
+  project:
+    if: github.head_ref == 'release/v108-final-production-20261209'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rehearse exact merge payload and reject wrong site, parent and payload
+        env:
+          SITE_ID: 226ade73-7e75-4e48-86b1-dc98684a5c36
+          CONTEXT: production
+          BRANCH: main
+          NETLIFY: 'true'
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse HEAD^1)
+          head=$(git rev-parse HEAD^2)
+          tree=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)
+          export FFL_V108_RELEASE_PARENT="$parent" FFL_V108_RELEASE_TREE="$tree"
+          synthetic=$(git -c user.name='Read-only CI' -c user.email='ci@example.invalid' commit-tree "$(git rev-parse HEAD^{tree})" -p "$parent" -p "$head" -m 'Release FFL V108 preserved IDP production once 2026-12-09')
+          git checkout --detach "$synthetic"
+          export COMMIT_REF="$synthetic"
+          node scripts/build-v108-preserved-idp-release.mjs "$tree" "$parent" --check-only
+          if SITE_ID=00000000-0000-0000-0000-000000000000 node scripts/build-v108-preserved-idp-release.mjs "$tree" "$parent" --check-only; then exit 1; fi
+          if FFL_V108_RELEASE_TREE=bad node scripts/build-v108-preserved-idp-release.mjs "$tree" "$parent" --check-only; then exit 1; fi
+          if FFL_V108_RELEASE_PARENT=bad node scripts/build-v108-preserved-idp-release.mjs "$tree" "$parent" --check-only; then exit 1; fi
+          node scripts/build-v108-preserved-idp-release.mjs "$tree" "$parent"
+          test "$(git hash-object .public-site/valuation-idp-v25-perf.js)" = 436b999f31727ec43277603d02e486dcbaeca5c0
+          test "$(git hash-object .public-site/valuation-idp-v36.js)" = 7703d29ca21147cbeb5055df0e739180802d951f
+          test "$(git hash-object .public-site/valuation-idp-v43.js)" = d244049534d31df8331587d212b3cbfc8e8b12c8
+          test "$(git hash-object .public-site/sleeper-history-client-v22.js)" = 06677015c0f3285eaaf816e69f8555cd3d6971c3
+          test ! -e .public-site/data/v108-preserved-preview-offense-history.json
+          grep -F 'X-Robots-Tag: noindex, nofollow, noarchive' .public-site/_headers
+          echo 'V108_PRODUCTION_PROJECTION_PASS; no deployment or archival authorized'

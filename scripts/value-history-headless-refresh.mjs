@@ -5,6 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { createHash } from 'node:crypto';
 import {V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime} from './idp-v102-release-contract.mjs';
 import {V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103EvidenceHealth} from './idp-v103-release-contract.mjs';
+import {V108_MODEL,V108_CONTRACT,V108_BLOB,V108_STAGE_BLOBS,v108Approved,assertV108Runtime,validV108EvidenceHealth} from './idp-v108-release-contract.mjs';
 import siteV29 from '../netlify/functions/site-v29.mjs';
 import updateHandler from '../netlify/functions/update.mjs';
 import {retryScheduledConsensus} from './scheduled-consensus-retry.mjs';
@@ -26,7 +27,7 @@ const V101_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage';
 // never write candidate values to the existing V96 history.
 const candidateModel=String(process.env.VALUE_HISTORY_CANDIDATE_MODEL||'').trim();
 if(candidateModel&&(
-  (![V101_MODEL,V102_MODEL,V103_MODEL].includes(candidateModel))||
+  (![V101_MODEL,V102_MODEL,V103_MODEL,V108_MODEL].includes(candidateModel))||
   process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1'||
   process.env.GITHUB_EVENT_NAME==='schedule'
 ))throw Error('Refuse unapproved or potentially durable Value History candidate model');
@@ -42,9 +43,10 @@ const approvedScheduledModel=requestedScheduledModel===V101_MODEL&&
   ['schedule','workflow_run','workflow_dispatch'].includes(String(process.env.GITHUB_EVENT_NAME||''));
 const approvedV102=v102Approved(process.env);
 const approvedV103=v103Approved(process.env);
-if(![V96_MODEL,V101_MODEL,V102_MODEL,V103_MODEL].includes(requestedScheduledModel)||
+const approvedV108=v108Approved(process.env);
+if(![V96_MODEL,V101_MODEL,V102_MODEL,V103_MODEL,V108_MODEL].includes(requestedScheduledModel)||
    requestedScheduledModel===V101_MODEL&&!approvedScheduledModel||
-   requestedScheduledModel===V102_MODEL&&!approvedV102||requestedScheduledModel===V103_MODEL&&!approvedV103)
+   requestedScheduledModel===V102_MODEL&&!approvedV102||requestedScheduledModel===V103_MODEL&&!approvedV103||requestedScheduledModel===V108_MODEL&&!approvedV108)
   throw new Error('VALUE_HISTORY_PROMOTION_GUARD: unapproved scheduled model selection');
 if(approvedScheduledModel){
  const source=readFileSync(join(process.cwd(),'valuation-idp-v25-perf.js'));
@@ -56,6 +58,16 @@ if(approvedScheduledModel){
 }
 if(approvedV102)assertV102Runtime(process.env,readFileSync(join(process.cwd(),'valuation-idp-v25-perf.js')),sourceCommit);
 if(approvedV103)assertV103Runtime(process.env,readFileSync(join(process.cwd(),'valuation-idp-v25-perf.js')),sourceCommit);
+let v108StageBlobs=null;
+if(approvedV108||candidateModel===V108_MODEL){
+ const sources=Object.fromEntries(Object.keys(V108_STAGE_BLOBS).map(p=>[p,readFileSync(join(process.cwd(),p))]));
+ if(approvedV108)v108StageBlobs=assertV108Runtime(process.env,sources,sourceCommit);
+ else{
+  if(process.env.GITHUB_REF==='refs/heads/main'||process.env.GITHUB_EVENT_NAME!=='pull_request'||!sourceCommit||!/^[a-f0-9]{40}$/.test(sourceCommit))throw Error('V108 candidate must be a read-only PR runtime');
+  v108StageBlobs=Object.fromEntries(Object.entries(sources).map(([p,bytes])=>[p,createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')]));
+  if(Object.entries(V108_STAGE_BLOBS).some(([p,sha])=>v108StageBlobs[p]!==sha))throw Error('V108 candidate source mismatch');
+ }
+}
 if(candidateModel===V103_MODEL){
  const bytes=readFileSync(join(process.cwd(),'valuation-idp-v25-perf.js'));
  const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
@@ -70,12 +82,13 @@ if(candidateModel===V102_MODEL){
 const acceptedValuationModel=value=>{
  const model=String(value||'').trim();
  if(candidateModel)return model===candidateModel?candidateModel:null;
+ if(approvedV108)return model===V108_MODEL?V108_MODEL:null;
  if(approvedV103)return model===V103_MODEL?V103_MODEL:null;
  if(approvedV102)return model===V102_MODEL?V102_MODEL:null;
  if(approvedScheduledModel)return model===V101_MODEL?V101_MODEL:null;
  return model===V96_MODEL?V96_MODEL:null;
 };
-const scheduledContract=approvedV103?V103_CONTRACT:candidateModel===V103_MODEL?'precision-idp-runtime-v103-candidate-readonly-20261205':approvedV102?V102_CONTRACT:candidateModel===V102_MODEL?'precision-idp-runtime-v102-candidate-readonly-20261204':approvedScheduledModel?V101_SCHEDULED_CONTRACT:SCHEDULED_VALUATION_CONTRACT;
+const scheduledContract=approvedV108?V108_CONTRACT:candidateModel===V108_MODEL?'precision-idp-runtime-v108-candidate-readonly':approvedV103?V103_CONTRACT:candidateModel===V103_MODEL?'precision-idp-runtime-v103-candidate-readonly-20261205':approvedV102?V102_CONTRACT:candidateModel===V102_MODEL?'precision-idp-runtime-v102-candidate-readonly-20261204':approvedScheduledModel?V101_SCHEDULED_CONTRACT:SCHEDULED_VALUATION_CONTRACT;
 const league='1316867686394769408';
 
 function fingerprint(rows,picks=[],teams=[]){
@@ -115,6 +128,7 @@ function historyReadStub(url){
 async function valueHistory(req){
   const url=new URL(req.url);
   if(req.method!=='POST')return historyReadStub(url);
+  if(candidateModel===V108_MODEL||approvedV108)return json({ok:false,error:'V108 capture forbids browser history writes'},403);
   let payload={};try{payload=await req.json()}catch{return json({ok:false,error:'Invalid JSON'},400)}
   const rows=Array.isArray(payload.rows)?payload.rows:[],picks=Array.isArray(payload.picks)?payload.picks:[],teams=Array.isArray(payload.teams)?payload.teams:[];
   if(String(payload.league)!==league||rows.length<100)return json({ok:false,error:'Scheduled snapshot payload incomplete'},400);
@@ -162,6 +176,12 @@ async function genericFunction(name,req){
 }
 async function proxySleeperData(url){
   const suffix=url.pathname.replace(/^\/sleeper-data\//,'');
+  // An immutable local scoring fixture is permitted only for the read-only
+  // V108 PR capture. Durable runs must use the published Sleeper snapshot.
+  if(suffix==='offense-history.json'&&process.env.V108_READ_ONLY_COMPACT_FILE){
+    if(candidateModel!==V108_MODEL||process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1'||process.env.GITHUB_EVENT_NAME!=='pull_request')throw Error('V108 local fixture forbidden outside read-only PR');
+    return new Response(readFileSync(process.env.V108_READ_ONLY_COMPACT_FILE),{headers:{'content-type':'application/json','cache-control':'no-store'}});
+  }
   const ref=/^[a-f0-9]{40}$/.test(String(process.env.V100_SLEEPER_SOURCE_SHA||''))?process.env.V100_SLEEPER_SOURCE_SHA:'sleeper-data';
   const target=`https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/${ref}/data/sleeper/${suffix}${url.search}`;
   const r=await fetch(target,{headers:{'user-agent':'Fleeced-Scheduled-Local-Runtime/1.0',accept:'application/json'},cache:'no-store'});
@@ -441,7 +461,7 @@ try{
       compare('sample-package','normalization.package',canonical.canonicalPackageValue?.(sample),expected);
       compare('sample-package','global.package',window.packageValue?.(sample),expected);
     }else valueParityMismatches.push({consumer:'package',error:'insufficient rostered assets'});
-    return {rows,picks,teams,sourceManifest,valuationModel:verifiedModel,idpSmoothingEvidence:verifiedModel==='idp-v103-production-smoothing-v102-historical-lineage'?window.valueHistoryV103EvidenceHealth?.():null,refresh:window.__fllValueRefresh||null,modeledReady:modeled?.ready===true,modeledVersion:Number(modeled?.meta?.version)||0,consumerReady,consumerCount:engines.length+8,valueParityMismatches,status:String(document.getElementById('updateStatus')?.textContent||'')};
+    return {rows,picks,teams,sourceManifest,valuationModel:verifiedModel,idpSmoothingEvidence:verifiedModel==='idp-v108-preserved-five-game-v103-historical-lineage'?window.valueHistoryV108EvidenceHealth?.():verifiedModel==='idp-v103-production-smoothing-v102-historical-lineage'?window.valueHistoryV103EvidenceHealth?.():null,idpStageBlobs:verifiedModel==='idp-v108-preserved-five-game-v103-historical-lineage'?window.valueHistoryV108StageBlobs:null,refresh:window.__fllValueRefresh||null,modeledReady:modeled?.ready===true,modeledVersion:Number(modeled?.meta?.version)||0,consumerReady,consumerCount:engines.length+8,valueParityMismatches,status:String(document.getElementById('updateStatus')?.textContent||'')};
   });
   const sameRows=(a,b)=>{
     if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;
@@ -475,6 +495,7 @@ try{
   if(!captured)throw new Error('Scheduled capture never reached stable canonical value parity: '+JSON.stringify(lastDiagnosis));
   const valuationModel=acceptedValuationModel(captured.valuationModel);
   if(!valuationModel)throw new Error('Scheduled capture lacks the approved live valuation model contract');
+  if(valuationModel===V108_MODEL&&(!validV108EvidenceHealth(captured.idpSmoothingEvidence)||Object.entries(V108_STAGE_BLOBS).some(([p,sha])=>captured.idpStageBlobs?.[p]!==sha||v108StageBlobs?.[p]!==sha)))throw Error('VALUE_HISTORY_MODEL_GUARD: incomplete V108 source/evidence verification');
   if(valuationModel===V103_MODEL&&!validV103EvidenceHealth(captured.idpSmoothingEvidence))throw Error('VALUE_HISTORY_MODEL_GUARD: incomplete V103 smoothing evidence');
   if(!Array.isArray(captured.rows)||captured.rows.length<700)throw new Error(`Scheduled capture returned only ${captured.rows?.length||0} player rows`);
   if(captured.rows.some(r=>!Number.isFinite(Number(r?.value))||!Number.isFinite(Number(r?.overall))))throw new Error('Scheduled capture contains non-finite player values/ranks');
@@ -511,7 +532,7 @@ try{
   }
 
   const t=new Date().toISOString(),fp=fingerprint(captured.rows,captured.picks,captured.teams);
-  const snap={version:5,league,t,fingerprint:fp,source:'scheduled',valuation_contract:scheduledContract,valuation_model:valuationModel,provenance:{git_commit:sourceCommit,modeled_version:captured.modeledVersion,consensus_sources:Number(readiness.consensusMarker?.successful)||0,source_manifest:captured.sourceManifest,canonical_parity:'exact',candidate_read_only:candidateModel?true:undefined,model_blob_sha:approvedV103||candidateModel===V103_MODEL?V103_BLOB:approvedV102?V102_BLOB:approvedScheduledModel?V101_APPROVED_MODEL_BLOB:undefined,idp_smoothing_evidence:valuationModel===V103_MODEL?captured.idpSmoothingEvidence:undefined},rows:captured.rows,picks:captured.picks,teams:captured.teams};
+  const snap={version:5,league,t,fingerprint:fp,source:'scheduled',valuation_contract:scheduledContract,valuation_model:valuationModel,provenance:{git_commit:sourceCommit,modeled_version:captured.modeledVersion,consensus_sources:Number(readiness.consensusMarker?.successful)||0,source_manifest:captured.sourceManifest,canonical_parity:'exact',candidate_read_only:candidateModel?true:undefined,model_blob_sha:valuationModel===V108_MODEL?V108_BLOB:approvedV103||candidateModel===V103_MODEL?V103_BLOB:approvedV102?V102_BLOB:approvedScheduledModel?V101_APPROVED_MODEL_BLOB:undefined,idp_stage_blobs:valuationModel===V108_MODEL?v108StageBlobs:undefined,idp_smoothing_evidence:[V103_MODEL,V108_MODEL].includes(valuationModel)?captured.idpSmoothingEvidence:undefined},rows:captured.rows,picks:captured.picks,teams:captured.teams};
   mkdirSync(join(process.cwd(),'.tmp'),{recursive:true});
   writeFileSync(snapshotFile,JSON.stringify(snap,null,2)+'\n');
   // Separate award observation: failures must not fabricate highs or roll

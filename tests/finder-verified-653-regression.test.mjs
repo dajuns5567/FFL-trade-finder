@@ -213,7 +213,15 @@ test('actual assembled page retains every verified Finder dependency and cache r
  for(const [path,version] of graph){
   const matches=urls.map((url,i)=>({url,i})).filter(x=>x.url.split('?')[0]==='/'+path);
   assert.equal(matches.length,1,'Missing or duplicate verified Finder dependency: '+path);
-  assert.equal(matches[0].url,'/'+path+'?v='+version,'Wrong deployed cache revision: '+path);
+  // Content-addressed successor retains exact verified bytes and order.
+  const approvedCache={
+   'draft-pick-rankings-v527.js':'5de742bd7888808431e195747a9c71d82019b083',
+   'ui-player-values-v139.js':'9b3dbf6078ecf21f475e396473647997d5099165',
+   'nonblocking-consensus-v277.js':'1bb2abe15584c17ad1866758675d0e4cd0cf70dd'
+  };
+  const expectedVersion=html.includes('id="fll-foreground-refresh-v111"')&&approvedCache[path]?approvedCache[path]:version;
+  if(expectedVersion!==version)assert.equal(git('hash-object',path).toString().trim(),expectedVersion,path);
+  assert.equal(matches[0].url,'/'+path+'?v='+expectedVersion,'Wrong deployed cache revision: '+path);
   assert(matches[0].i>last,'Verified Finder script order changed: '+path);
   last=matches[0].i;
  }

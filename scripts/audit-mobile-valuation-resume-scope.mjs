@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import site from '../netlify/functions/site-v29.mjs';
+const git=(...a)=>execFileSync('git',a,{encoding:'utf8'}).trim();
+const base='180d90acd04905232381f993d1bbf3b185943f0b';
+assert.equal(git('rev-parse','HEAD^1'),base,'Production base moved');
+assert.deepEqual(git('diff','--name-only',base,'HEAD').split('\n').sort(),[".github/workflows/finder-live-browser-audit.yml",".github/workflows/mobile-presentation-v631.yml",".github/workflows/mobile-valuation-resume-ci.yml","netlify/functions/site-v29.mjs","scripts/audit-mobile-valuation-resume-scope.mjs","scripts/run-v108-finder-readonly-audit.mjs","tests/finder-verified-653-regression.test.mjs","tests/managers-preview-readonly-fallback.test.mjs","tests/mobile-valuation-resume.test.mjs"]);
+const old=git('show',base+':netlify/functions/site-v29.mjs');
+const fresh=readFileSync('netlify/functions/site-v29.mjs','utf8');
+const clean=fresh.replace("import {createHash} from 'node:crypto';\n",'').replace(/  \/\/ Cache identity follows[\s\S]*?(?=\n  return new Response\(html)/,"  const html = raw.replace('</body>', runtimeV21 + '</body>');\n").replace("      'x-fll-client-revision':revision,\n",'').trim();
+assert.equal(clean,old,'Only versioned URLs and lifecycle extension may change');
+assert.equal(git('show',base+':netlify.toml'),git('show','HEAD:netlify.toml'));
+execFileSync(process.execPath,['--test','tests/mobile-valuation-resume.test.mjs'],{stdio:'inherit'});
+console.log('MOBILE_RELEASE_SCOPE_EXACT');

@@ -17,6 +17,8 @@ const expected={
 };
 const response=await site();assert.equal(response.status,200);
 const html=await response.text();
+assert.match(response.headers.get('x-fll-client-revision'),/^[a-f0-9]{64}$/);
+assert(html.includes('<meta name="fll-client-revision" content="'+response.headers.get('x-fll-client-revision')+'">'));
 const script=html.match(/<script id="fll-foreground-refresh-v111">([\s\S]*?)<\/script>/)?.[1];
 assert(script);
 test('every corrected runtime uses exact content cache identity, without changing bytes',()=>{
@@ -28,7 +30,7 @@ test('every corrected runtime uses exact content cache identity, without changin
  }
 });
 function fixture({age=360000,view='rankings',inFlight=false,hidden=false}={}){
- let now=Date.now(),calls=0;const handlers={},doc={hidden,querySelector:()=>({id:view}),addEventListener:(n,f)=>handlers[n]=f};
+ let now=Date.now(),calls=0;const handlers={},doc={hidden,querySelector:s=>s.includes('fll-client-revision')?null:s.includes('.tab:not')?{id:view}:null,addEventListener:(n,f)=>handlers[n]=f};
  const window={__fllValueRefresh:{inFlight,completedAt:new Date(now-age).toISOString()},updateData:async()=>{calls++;window.__fllValueRefresh.inFlight=true},addEventListener:(n,f)=>handlers[n]=f};
  vm.runInNewContext(script,{window,document:doc,Date:{now:()=>now,parse:Date.parse},Promise,console,setTimeout:f=>f()});
  return {window,doc,handlers,calls:()=>calls,setView:v=>view=v,advance:ms=>now+=ms};
@@ -45,4 +47,17 @@ test('active Finder or evaluator inputs are not reset; update on subsequent safe
 });
 test('BFCache resume works and normal initial pageshow does not duplicate startup',()=>{
  const f=fixture();f.handlers.pageshow({persisted:false});assert.equal(f.calls(),0);f.handlers.pageshow({persisted:true});assert.equal(f.calls(),1);
+});
+
+test('future release mismatch reloads once only on safe view and without trade work',async()=>{
+ const revision='old',next='new';let now=Date.now(),reloads=0,requests=0,view='rankings',work=false;
+ const handlers={},storage=new Map();
+ const document={hidden:false,querySelector:s=>s.includes('fll-client-revision')?{content:revision}:s.includes('.tab:not')?{id:view}:work?{}:null,addEventListener:(n,f)=>handlers[n]=f};
+ const window={__fllValueRefresh:{inFlight:false,completedAt:new Date(now).toISOString()},updateData:async()=>{},addEventListener:(n,f)=>handlers[n]=f};
+ vm.runInNewContext(script,{window,document,Date:{now:()=>now,parse:Date.parse},Promise,console,setTimeout:f=>f(),location:{pathname:'/',reload:()=>reloads++},sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:async(u,o)=>{requests++;assert.equal(o.cache,'no-store');assert.equal(o.method,'HEAD');return{ok:true,headers:{get:()=>next}}}});
+ const flush=()=>new Promise(r=>setImmediate(r));
+ view='finder';handlers.focus();await flush();assert.equal(requests,0);
+ view='rankings';work=true;handlers.focus();await flush();assert.equal(reloads,0);
+ work=false;now+=61000;handlers.focus();await flush();assert.equal(reloads,1);
+ now+=61000;handlers.focus();await flush();assert.equal(reloads,1);
 });

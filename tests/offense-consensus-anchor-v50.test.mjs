@@ -5,6 +5,12 @@ import {runInNewContext} from 'node:vm';
 
 const source=readFileSync(new URL('../valuation-offense-v40.js',import.meta.url),'utf8');
 const precisionSource=readFileSync(new URL('../combined-market-precision-v386.js',import.meta.url),'utf8');
+// Freeze only the test VM clock to preserve the original recent/stale fixture dates.
+const fixtureNow=Date.parse('2026-11-20T00:00:00.000Z');
+class FixtureDate extends Date {
+  constructor(...args){super(...(args.length?args:[fixtureNow]));}
+  static now(){return fixtureNow;}
+}
 function fixture(rows){
   const byId={},detailsById={};
   for(const r of rows){if(r.c!=null)byId[r.id]=r.c;detailsById[r.id]={offenseRank:r.rank??100,offenseSources:r.sources??[]}}
@@ -12,7 +18,7 @@ function fixture(rows){
     context:r.context??r.c??500,production:{ageFactor:r.ageFactor??1,
       correctedAudit:{value:r.production,rawValue:r.rawValue??r.production,qualifyingSeasons:r.seasons,
         samples:r.games!=null?[{games:r.games,currentSeason:r.currentSeason??true}]:[]}}}));
-  const sandbox={window:{assetCurveAudit:raw=>({exact:raw,curved:Math.round(raw)})},
+  const sandbox={Date:FixtureDate,window:{assetCurveAudit:raw=>({exact:raw,curved:Math.round(raw)})},
     state:{sleeperHistory:{completedWeek:9},consensusComposite:{byId,detailsById},rankings:{'FantasyPros':{updated:'2026-11-10T00:00:00.000Z'},'KTC':{updated:'2026-01-01T00:00:00.000Z'}},players:Object.fromEntries(rows.map(r=>[r.id,{age:r.age??null,years_exp:r.yearsExp??null}]))},groupPos:x=>x.pos,
     masterRankings:()=>master,ensureMaster:()=>master,masterRankCache:null,
     playerRankValue:()=>({}),baseValue:()=>0,playerName:()=>'',pickValue:()=>30,

@@ -24,6 +24,7 @@ W06: performance optimization and advanced features, one subsystem per release.
 These are ordered objectives, not blanket approval to implement or release later stages.
 
 ## Usage discipline
+- Resource conservation is a standing acceptance requirement, not a later phase. Apply MASTER_BACKLOG R01–R08 (Netlify credits, deployment avoidance, live request/compute efficiency, AI usage, CI/local compute, tool selection, budgets and guardrails) before every assignment. Plan and report usage, preserve essential services and mandatory checks; no additional spending or unauthorized billing changes. Do not claim savings without measurement.
 - Use fresh, focused sessions with this checkpoint; do not import entire project/chat histories or upload all historical site versions. Fetch only necessary source paths/ranges or use local checkout searches.
 - Prepare tasks and make routine GitHub edits in ordinary chat or a suitable coding environment; use deterministic scripts/CI for repeated checks. Work is for bounded high-value assignments, not monitoring or polling. Do not assume separate or unlimited quotas.
 - Default to one implementation writer and one independent reviewer; add specialists only for material risk. Share compact findings, exact source references, fixture IDs and artifact links. Avoid duplicated full scans and parallel write conflicts. If independent execution is unavailable, do not claim it occurred; runtime candidate remains blocked at independent review.

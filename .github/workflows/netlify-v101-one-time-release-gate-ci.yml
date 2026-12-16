@@ -54,6 +54,10 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/league-hub-postseason-20261215'){
+            execFileSync(process.execPath,['scripts/build-league-hub-postseason-preview.mjs','--scope'],{stdio:'inherit'});
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='fix/legacy-site-forwarding-20261212'){
             const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
             assert.equal(git('rev-parse','origin/main'),'5c40bc2b855a76f37e98c67fe6fe75a44fcc7c9a');

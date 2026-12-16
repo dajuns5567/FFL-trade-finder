@@ -2,9 +2,9 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "latest": {
-    "t": "2026-12-16T06:37:38.529Z",
-    "path": "value-history/snapshots/2026/12/2026-12-16T06-37-38-529Z.json",
-    "fingerprint": "89s12m",
+    "t": "2026-12-16T12:30:06.427Z",
+    "path": "value-history/snapshots/2026/12/2026-12-16T12-30-06-427Z.json",
+    "fingerprint": "q69all",
     "count": 1172,
     "source": "scheduled",
     "valuation_model": "idp-v108-preserved-five-game-v103-historical-lineage",

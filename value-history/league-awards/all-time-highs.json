@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-16T01:14:56.323Z",
+  "latest_observation_at": "2026-12-16T01:24:12.054Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "63bf8a2f9f1826524d9e3eec7a9e24522cf57396",
-  "canonical_fingerprint": "7lj8w7",
+  "canonical_fingerprint": "1wtkwzf",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -507,9 +507,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "8",
-      "score": 7269,
-      "detail": "Trey McBride • 2024 pick #87 • current value 7,884 • delta +7,269",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 7326,
+      "detail": "Trey McBride • 2024 pick #87 • current value 7,941 • delta +7,326",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -1179,9 +1179,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "8",
-      "score": 839,
-      "detail": "Trey McBride • 7,884 vs next asset 7,045 • crown gap +839",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 896,
+      "detail": "Trey McBride • 7,941 vs next asset 7,045 • crown gap +896",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "crown-jewel",
@@ -4499,9 +4499,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": 0.8702222013242437,
-      "detail": "14 trades • +5,451 net edge",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 0.8702698203718627,
+      "detail": "14 trades • +5,449 net edge",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4555,9 +4555,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "11",
-      "score": 0.36950756820943187,
-      "detail": "7 trades • -13,240 net edge",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 0.3721742348760986,
+      "detail": "7 trades • -13,184 net edge",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4625,9 +4625,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "21",
-      "score": 0.9896462012180928,
-      "detail": "3 trades • +93 net edge",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 0.9897573123292038,
+      "detail": "3 trades • +92 net edge",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4982,9 +4982,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "8",
-      "score": 7269,
-      "detail": "Trey McBride • 2024 pick #87 • current value 7,884 • delta +7,269",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 7326,
+      "detail": "Trey McBride • 2024 pick #87 • current value 7,941 • delta +7,326",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5654,9 +5654,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "8",
-      "score": 839,
-      "detail": "Trey McBride • 7,884 vs next asset 7,045 • crown gap +839",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 896,
+      "detail": "Trey McBride • 7,941 vs next asset 7,045 • crown gap +896",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6515,9 +6515,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": -5450.667544381766,
-      "detail": "+5,451 cumulative trade edge",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": -5448.667544381766,
+      "detail": "+5,449 cumulative trade edge",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6641,9 +6641,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "21",
-      "score": -93.1841890371652,
-      "detail": "+93 cumulative trade edge",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": -92.1841890371652,
+      "detail": "+92 cumulative trade edge",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6795,9 +6795,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "11",
-      "score": -13240.34106760193,
-      "detail": "-13,240 cumulative trade edge",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": -13184.34106760193,
+      "detail": "-13,184 cumulative trade edge",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -8139,9 +8139,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "11",
-      "score": -1891.4772953717043,
-      "detail": "-1,891 average value edge per trade across 7 trades",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": -1883.4772953717043,
+      "detail": "-1,883 average value edge per trade across 7 trades",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -8580,9 +8580,9 @@
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "11",
-      "score": 286759.6589323981,
-      "detail": "3 wins • -13,240 edge",
-      "captured_at": "2026-12-16T01:14:56.323Z"
+      "score": 286815.6589323981,
+      "detail": "3 wins • -13,184 edge",
+      "captured_at": "2026-12-16T01:24:12.054Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",

@@ -7,7 +7,8 @@ const start=source.indexOf('let leagueHubRenderGeneration=0;');
 const end=source.indexOf('\nfunction wireSection',start);
 assert.ok(start>=0&&end>start,'extract the actual installed async League Hub renderer');
 const hallHelper=source.slice(source.indexOf('async function collectHallRowsV659('),source.indexOf('function hallHTML('));
-const section=hallHelper+source.slice(start,end);
+const coverageHelper=source.slice(source.indexOf('function verifiedLiveLeagueWeek('),source.indexOf('let liveLeagueWeekPendingV656='));
+const section=coverageHelper+hallHelper+source.slice(start,end);
 function fixture({week=null,selection='latest',openArticle='',weekPending=null}={}){
  let resolveFirst,rejectFirst;
  const pendingFirst=new Promise((resolve,reject)=>{resolveFirst=resolve;rejectFirst=reject});

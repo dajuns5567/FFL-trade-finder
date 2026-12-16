@@ -32,7 +32,7 @@ test('historical trade and newspaper selectors never substitute another week',as
 test('backend exact week route uses the finalized week validator without latest fallback',()=>{
  assert.match(hub,/latestCompletedLeagueWeek\(Number\(u.searchParams.get\('league_week'\)\)\)/);
  assert.match(hub,/const start=explicit\?requestedWeek:newest,end=explicit\?requestedWeek:/);
- assert.match(hub,/const finalized=await completedPublicationWeek\(week\)/);
+ assert.match(hub,/const finalized=await completedPublicationWeek\(week,\{league,rosters,completedThrough:newest\}\)/);
  assert.match(ui,/playersOfWeekHTML\(leagueWeek\|\|w\)/);
  assert.match(ui,/selection!==dailyWeekSelection\)return/);
 });

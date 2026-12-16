@@ -155,6 +155,8 @@ export function verifyLocalBadgeIntegration(){
   if(Object.entries(v108).every(([file,hash])=>{
    try{return git('hash-object',file).trim()===hash}catch{return false}
   }))return verifyPinnedIntegration(file=>Object.hasOwn(v108,file)?INTEGRATED_RUNTIME_BLOBS[file]:git('hash-object',file).trim());
+  const v112={"netlify/functions/league-hub.mjs":"44a4ad0c90ec2189909ee658b60e3828b115e95f","league-hub-v451.js":"492a452c43e26077441f51d79c96945697ea247d","netlify/functions/weekly-awards-refresh.mjs":"c3f0c3527e7fb9ef2bb8920f92cfd5e66dcf1596","netlify/functions/value-history.mjs":"bdf138b18bf9948c36786ec85bac52064837b3d9","value-history-v276.js":"28c636d43b54832628774ca27469d1d342afd148","netlify/functions/lib/player-weekly-milestone-awards.mjs":"74baf9df3761e4b2aedc76e58aa3819cc5b821a6"};
+  if(Object.entries(v112).every(([file,hash])=>{try{return git('hash-object',file).trim()===hash}catch{return false}}))return verifyPinnedIntegration(file=>INTEGRATED_RUNTIME_BLOBS[file]);
   return original;
  }
  return verifyCombinedBadgeProvenance(

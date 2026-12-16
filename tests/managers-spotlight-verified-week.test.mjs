@@ -9,7 +9,11 @@ const start=ui.indexOf('function spotlightBlock(md,w){');
 const end=ui.indexOf('function graveyardScoringHTML(',start);
 assert.ok(start>=0&&end>start,'Use the real Spotlight rendering code');
 const source=ui.slice(start,end);
-const render=(md,w)=>vm.runInNewContext(source+';spotlightBlock(md,w)',{md,w,esc:x=>String(x)},{timeout:2000});
+const gateStart=ui.indexOf('function verifiedLiveLeagueWeek(w){');
+const gateEnd=ui.indexOf('let liveLeagueWeekPendingV656=',gateStart);
+assert.ok(gateStart>=0&&gateEnd>gateStart);
+const gateSource=ui.slice(gateStart,gateEnd);
+const render=(md,w)=>vm.runInNewContext(gateSource+source+';spotlightBlock(md,w)',{md,w,esc:x=>String(x)},{timeout:2000});
 const baseManager={current:[{roster_id:'1',sleeper_id:'Manager One'},{roster_id:'3',sleeper_id:'Manager Three'}],
  career:[{user_id:'1',sleeper_id:'Manager One',wins:8,losses:2,championships:1},
  {user_id:'3',sleeper_id:'Manager Three',wins:5,losses:5,championships:0}],
@@ -73,7 +77,7 @@ test('independent backend week feed uses real Sleeper projections, not final-sco
  const end=backend.indexOf('async function draftAwards(){',begin);
  assert.ok(begin>=0&&end>begin);
  const body=backend.slice(begin,end);
- assert.match(body,/completedWeekProjections\(\{season,week,scoring:league\?\.scoring_settings\|\|\{\},matchups:finalized\.rows,fetchJson\}\)/);
+ assert.match(body,/completedWeekProjections\(\{season,week,scoring:league\?\.scoring_settings\|\|\{\},matchups:finalized\.championship\?\.eligible\|\|finalized\.rows,fetchJson\}\)/);
  assert.match(body,/const scoredProjections=projectionResult\.map/);
  assert.match(body,/playerProjections:scoredProjections/);
  assert.doesNotMatch(body,/playerProjections:finalized\.rows/);
@@ -91,3 +95,12 @@ test('independent backend week feed uses real Sleeper projections, not final-sco
  ctx.liveLeagueWeekCache=null;
  assert.match(render([], {current:[],graveyard:[]},null),/SPOTLIGHT-undefined-undefined/);
  });
+
+test('Spotlight championship coverage requires verified eligible roster counts',()=>{
+ const gate=vm.runInNewContext(gateSource+';verifiedLiveLeagueWeek');
+ for(const [week,count] of [[14,12],[15,8],[16,4],[17,2]]){
+  const w={available:true,week,teams:teams.slice(0,count),championship_only:true,verified_roster_count:32,eligible_roster_count:count};
+  assert.equal(gate(w),true);assert.equal(gate({...w,teams}),false);
+  assert.equal(gate({...w,championship_only:false}),false);assert.equal(gate({...w,verified_roster_count:31}),false);
+ }
+});

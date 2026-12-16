@@ -15,7 +15,7 @@ export const contract=[
  ['Weekly awards','netlify/functions/weekly-awards-refresh.mjs',/weeklyAwards\(\{persist:true,strictPersist:true\}\)/,'verified awards persisted only with strict source validation'],
  ['Weekly awards','netlify/functions/league-hub.mjs',/weeklyAwardsChanged=JSON\.stringify\(records\)!==JSON\.stringify\(persisted\)/,'same-count award corrections persisted'],
  ['Weekly awards','netlify/functions/league-hub.mjs',/isTrustedWeeklyAwardCache\(/,'award provenance guard preserved'],
- ['Completed weeks','netlify/functions/lib/league-completed-week.mjs',/matchups\.length!==32/,'all 32 matchup rows required'],
+ ['Completed weeks','netlify/functions/lib/league-completed-week.mjs',/(?=[\s\S]*expected=postseason\?\(\{14:12,15:8,16:4,17:2\}\)\[Number\(week\)\]:32)(?=[\s\S]*championship\.verifiedRosterCount!==32)(?=[\s\S]*matchups\.length!==expected)/,'32 regular rosters; exact verified championship playoff field'],
  ['Completed weeks','netlify/functions/lib/league-completed-week.mjs',/playerProjections/,'weekly projected favorite/Hot Seat uses actual projections'],
  ['Player milestones','netlify/functions/value-history.mjs',/async function canonicalWeeklyAwards\(/,'canonical weekly archive readback available'],
  ['Player milestones','value-history-v276.js',/mergeCanonicalPlayerAwardMilestones\(/,'all years and players may accumulate badges'],

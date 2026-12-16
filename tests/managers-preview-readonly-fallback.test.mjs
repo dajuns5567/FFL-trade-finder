@@ -127,6 +127,10 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
  }else if(activePR==='704'&&process.env.GITHUB_HEAD_REF==='fix/mobile-valuation-resume-20261212'){
   assert.ok(!ids.includes(activePR),'Mobile cache correction must not authorize old-site preview');
   assert.doesNotMatch(toml,/String\(e\.REVIEW_ID\)==='704'/);
+ }else if(activePR==='708'&&process.env.GITHUB_HEAD_REF==='release/v112-league-hub-postseason-20261215'){
+  assert.ok(!ids.includes(activePR),'Production-only release must not enable a new preview');
+  assert.doesNotMatch(toml,/String\(e\.REVIEW_ID\)==='708'/);
+  execFileSync(process.execPath,['scripts/build-v112-league-hub-postseason-release.mjs','--scope'],{stdio:'inherit'});
  }else if(activePR)assert.ok(ids.includes(activePR),'current reviewed PR '+activePR+' must be explicitly allowlisted');
  assert.match(toml,/e\.CONTEXT==='production'&&e\.BRANCH==='main'/);
  assert.doesNotMatch(toml,/Release FFL Managers/);
@@ -191,7 +195,7 @@ test('Managers refresh revalidates completed trade activity and invalidates depe
 });
 
 test('new matchup-derived Manager records invalidate earlier stale cached standings',()=>{
- assert.match(source,/const MANAGER_CACHE_VERSION=14;/);
+ assert.match(source,/const MANAGER_CACHE_VERSION=15;/);
  assert.match(preview,/cached\?\.cache_version===MANAGER_CACHE_VERSION/);
  const live=source.slice(source.indexOf("if(u.searchParams.get('league_latest')"));
  assert.match(live,/cached\?\.cache_version===MANAGER_CACHE_VERSION/);

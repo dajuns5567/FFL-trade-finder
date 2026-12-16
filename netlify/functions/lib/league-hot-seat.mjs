@@ -1,3 +1,7 @@
+function completeEligibleField(week){
+ const n=Number(week?.week),expected=n>=14&&n<=17?({14:12,15:8,16:4,17:2})[n]:32;
+ return Number.isInteger(n)&&n>=1&&n<=17&&Array.isArray(week.teams)&&week.teams.length===expected&&new Set(week.teams.map(t=>String(t.roster_id))).size===expected&&(n<=13?week.championship_only!==true:week.championship_only===true&&week.verified_roster_count===32&&week.eligible_roster_count===expected);
+}
 // Hot Seat must be a genuine projected upset: a verified favorite that lost.
 // Projections come from Sleeper weekly player projection data under this
 // league's scoring settings. No result-margin substitution is permitted.
@@ -25,7 +29,7 @@ export function selectHotSeat(teams=[]){
 export function supplementCompletedHotSeat(cache,completed){
  const records=Array.isArray(cache?.records)?cache.records:[];
  if(completed?.available!==true||!Array.isArray(completed.teams)||
-    completed.teams.length!==32||!records.length)return cache;
+    !completeEligibleField(completed)||!records.length)return cache;
  const missing=records.some(rec=>Number(rec.season)===Number(completed.season)&&
   Number(rec.week)===Number(completed.week)&&
   !(rec.manager_awards||[]).some(a=>a.type==='hot-seat'));
@@ -51,8 +55,7 @@ export function supplementCompletedHotSeat(cache,completed){
 // Partial coverage remains a labeled live-only fallback, never a durable winner.
 export function completeHotSeatCoverage(week){
  const teams=week?.teams;
- return week?.available===true&&Array.isArray(teams)&&teams.length===32&&
- new Set(teams.map(t=>String(t.roster_id))).size===32&&teams.every(t=>
+ return week?.available===true&&Array.isArray(teams)&&completeEligibleField(week)&&teams.every(t=>
  t.projection_coverage===1&&t.projected!=null&&t.opponent_projected!=null&&
  Number.isFinite(Number(t.projected))&&Number.isFinite(Number(t.opponent_projected)));
 }
@@ -73,7 +76,7 @@ export async function repairMissingHotSeats({records,latest,readWeek,persist=fal
     if(persist)out[index]={...r,hot_seat_projection_verified:true};
     return;
    }
-   const awards=candidate.manager_awards.map(a=>a.type==='hot-seat'?{...a,provisional:!persist,projection_roster_count:32,projection_basis:'sum-of-published-sleeper-scoring-components',projection_no_published_scoring_count:week.teams.reduce((n,t)=>n+(Number(t.projection_no_published_scoring_count)||0),0)}:a);
+   const awards=candidate.manager_awards.map(a=>a.type==='hot-seat'?{...a,provisional:!persist,projection_roster_count:week.teams.length,projection_basis:'sum-of-published-sleeper-scoring-components',projection_no_published_scoring_count:week.teams.reduce((n,t)=>n+(Number(t.projection_no_published_scoring_count)||0),0)}:a);
    out[index]={...candidate,manager_awards:awards,...(persist?{hot_seat_projection_verified:true}:{})};
   }));
  }

@@ -1,6 +1,7 @@
 // GitHub-native Sleeper -> Inquirer publisher. No Netlify API, Blobs, host,
 // deploy, SSO, publication secret, or site environment required.
 import fs from 'node:fs/promises';
+import {finishSystemicInquirerCopy,pruneRepeatedFanRhetoric} from '../netlify/functions/lib/inquirer-systemic-final-edit.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -607,6 +608,8 @@ export function selectEditorialEdition({rawInquirer,rawOverview,season,week,prev
    league_overview:drafted.leagueOverview};
   restoreWeeklyPlayoffDesk(edition);
   const completedMarketDesks=completeVerifiedMarketDesk(edition);
+  finishSystemicInquirerCopy(edition);
+  pruneRepeatedFanRhetoric(edition,[previous,...historical]);
   let verdict=verifyEditorialEdition(edition,previous,historical);
   if(!verdict.ok){
    // Try repairs on a detached copy; retain original when any check fails.

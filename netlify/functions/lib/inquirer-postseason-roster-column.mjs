@@ -1,6 +1,8 @@
 // Roster-only postseason columns: never turn a null opponent or the
 // deliberately zeroed Week 14 bye score into a fictional game result.
 // All production, market and transaction claims use the supplied evidence.
+import {INQUIRER_TEAM_DESKS} from '../inquirer-format-contract.mjs';
+
 const finite=x=>x!=null&&Number.isFinite(Number(x));
 const one=x=>Number(x).toFixed(1);
 const integer=x=>Math.round(Number(x)).toLocaleString('en-US');
@@ -417,7 +419,16 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
  const mover=movers[0];
  const market=hasMarket?value+(mover?' '+mover.player_name+': '+integer(mover.delta)+' dynasty points.':''):'No verified market movement is available for '+name+'.';
  const content={lede:[lead],players:[playerDesk],management:[management],'hot-seat':[hot],'cool-throne':[cool],value:[market],sentiment:[fan1,fan2],outlook:[finalOutlook]};
+ // Restore omitted desks from the same canonical structure the reader requires.
+ // Preserve existing headings, order and invalid/duplicate desks for admission.
+ const headings={lede:'The Opening Argument',players:'The Players Behind the Numbers',management:'The Front Office', 'hot-seat':'Under the Microscope','cool-throne':'Credit Where It Is Due',value:'The Dynasty Ledger',sentiment:'From the Stands',outlook:'What Comes Next'};
  const sections=(a.sections||[]).map(s=>({...s,paragraphs:content[s.kind]||[]}));
+ for(const kind of INQUIRER_TEAM_DESKS){
+  if(sections.some(s=>s.kind===kind))continue;
+  const desk={kind,heading:headings[kind],paragraphs:content[kind]};
+  const index=kind==='lede'?0:kind==='outlook'?sections.length:sections.findIndex(s=>s.kind==='outlook');
+  sections.splice(index<0?sections.length:index,0,desk);
+ }
  // The legacy editorial layer normalizes absent names to display strings.
  // Preserve reciprocal bye evidence, but restore the actual null opponent
  // contract for clubs outside the championship bracket.

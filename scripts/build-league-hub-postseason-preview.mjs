@@ -49,11 +49,14 @@ if(process.argv.includes('--check-only')){console.log('PR707_PRIVATE_PREVIEW_GAT
 have(LIVE);
 git('restore','--source='+LIVE,'--staged','--worktree','--','.',':(exclude)netlify.toml',':(exclude)'+SELF);
 git('restore','--source='+head,'--staged','--worktree','--',...Object.keys(RUNTIME));
-function verify(){
+function verify(afterBuild=false){
  assert.deepEqual(git('diff','--cached','--name-only',LIVE).split('\n').filter(Boolean).sort(),[...Object.keys(RUNTIME),'netlify.toml',SELF].sort());
- assert.equal(git('diff','--name-only'),'');
+ const generated='netlify/functions/lib/inquirer-preview-build-context.mjs';
+ const changed=git('diff','--name-only');
+ if(afterBuild){assert.ok(changed===''||changed===generated,'Unexpected generated file');assert.equal(readFileSync(generated,'utf8'),'// Generated for this build only.\nexport const inquirerPreviewBuild=false;\n');}
+ else assert.equal(changed,'');
  assert.equal(git('rev-parse','HEAD'),head);
  for(const [f,sha] of Object.entries(RUNTIME))assert.equal(git('hash-object',f),sha,f);
 }
-verify();execFileSync(process.execPath,['scripts/build-public-site.mjs'],{stdio:'inherit'});verify();
+verify();execFileSync(process.execPath,['scripts/build-public-site.mjs'],{stdio:'inherit'});verify(true);
 console.log('PRIVATE_LEAGUE_HUB_PREVIEW_SOURCE '+JSON.stringify({head,liveBase:LIVE,projectedTree:git('write-tree'),runtime:RUNTIME,productionDeployment:false}));

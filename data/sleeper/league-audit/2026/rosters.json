@@ -326,7 +326,7 @@
       "allow_pn_scoring": "on",
       "p_nick_11651": "Geranimo",
       "p_nick_1339": "Wyocum3 sr.",
-      "p_nick_9506": "More elite",
+      "p_nick_9506": "Not retired",
       "p_nick_11617": "Hasnt earned a nickname",
       "p_nick_11619": "Trash",
       "restrict_pn_scoring_starters_only": "on",
@@ -619,6 +619,7 @@
       "allow_pn_inactive_starters": "off",
       "allow_pn_player_injury_status": "off",
       "allow_pn_scoring": "off",
+      "p_nick_11584": "Antonio Brown 2.0",
       "p_nick_11703": "Waddup Big Pimpin?",
       "record": "LLWLWWWWWWWLWT",
       "restrict_pn_scoring_starters_only": "on",
@@ -637,9 +638,9 @@
       "12474",
       "12547",
       "12552",
+      "12787",
       "13272",
       "13330",
-      "2130",
       "4983",
       "5870",
       "6770",
@@ -663,8 +664,8 @@
       "ppts_decimal": 38,
       "ties": 1,
       "total_moves": 0,
-      "waiver_budget_used": 61,
-      "waiver_position": 29,
+      "waiver_budget_used": 130,
+      "waiver_position": 30,
       "wins": 9
     },
     "starters": [
@@ -753,7 +754,7 @@
       "ties": 2,
       "total_moves": 0,
       "waiver_budget_used": 200,
-      "waiver_position": 30,
+      "waiver_position": 28,
       "wins": 4
     },
     "starters": [
@@ -979,6 +980,7 @@
       "4968",
       "5378",
       "5859",
+      "6131",
       "6183",
       "7569",
       "7588",
@@ -1016,7 +1018,7 @@
       "12514",
       "3163",
       "7672",
-      "5378"
+      "6131"
     ],
     "taxi": [
       "12561",
@@ -1124,7 +1126,10 @@
     "player_map": null,
     "players": [
       "11370",
+      "11470",
+      "11588",
       "11608",
+      "11668",
       "12455",
       "12511",
       "12641",
@@ -1148,17 +1153,17 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 175,
-      "waiver_position": 27,
+      "waiver_position": 32,
       "wins": 1
     },
     "starters": [
+      "11588",
+      "8204",
+      "11370",
+      "11608",
       "0",
-      "0",
-      "0",
-      "0",
-      "0",
-      "0",
-      "0"
+      "11470",
+      "11668"
     ],
     "taxi": [
       "12455"
@@ -1216,7 +1221,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 195,
-      "waiver_position": 32,
+      "waiver_position": 29,
       "wins": 8
     },
     "starters": [
@@ -1694,7 +1699,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 52,
-      "waiver_position": 28,
+      "waiver_position": 27,
       "wins": 9
     },
     "starters": [

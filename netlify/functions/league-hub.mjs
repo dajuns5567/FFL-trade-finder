@@ -1,6 +1,7 @@
 import {AWARD_RECORDS_PATH,mergeDraftRecords,mergeAwardPeriods,verifiedAwardRecords} from './lib/award-records-durable.mjs';
 import {rejectArchiveWrite,readBoundedJson} from './lib/public-release-authorization.mjs';
 import {inquirerMarketCutoff,editionAvailability} from './lib/inquirer-market-window.mjs';
+import {verifiedLeaguePlayoffWeek} from './lib/league-hub-verified-playoff-week.mjs';
 import {completedLeagueWeekView} from './lib/league-completed-week.mjs';
 import {completedWeekProjections} from './lib/league-week-projections.mjs';
 import {selectHotSeat,supplementCompletedHotSeat,repairMissingHotSeats} from './lib/league-hot-seat.mjs';
@@ -31,7 +32,7 @@ const reviewedReaderEdition=edition=>addWeekTenEditorialHumor(correctWeekNineRea
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
 const fetchJson=async url=>{const r=await fetch(url,{headers:{accept:'application/json','user-agent':'Fleeced-League-Hub/2.0'},cache:'no-store'});if(!r.ok)throw new Error(`Sleeper ${r.status}`);return r.json()};
 const store=()=>getStore('fleeced-league-hub',{consistency:'strong'});
-const MANAGER_CACHE_VERSION=14;
+const MANAGER_CACHE_VERSION=15;
 const VERIFIED_HISTORICAL_MANAGER_ASSIGNMENTS={
   2025:{
     '8':{user_id:'1114044533941133312',sleeper_id:'ryanpuccino',source:'sleeper-data audit: 2024 roster continuity + 2025 roster-8 activity'},
@@ -177,23 +178,36 @@ function playoffRoundComplete(bracket,week){
  const round=playoffRoundNumber(week),nodes=(bracket||[]).filter(x=>Number(x?.r)===round);
  return nodes.length>0&&nodes.every(x=>resolvedBracketRoster(x?.w)&&resolvedBracketRoster(x?.l));
 }
-async function regularWeekAppliedToRosterRecords(week,rows){
- const rosters=await fetchJson(`${API}/league/${LEAGUE}/rosters`).catch(()=>[]),
+async function regularWeekAppliedToRosterRecords(week,rows,knownRosters=null){
+ const rosters=knownRosters||await fetchJson(`${API}/league/${LEAGUE}/rosters`).catch(()=>[]),
   prior=week>1?await Promise.all(Array.from({length:Math.min(13,week-1)},(_,i)=>fetchJson(`${API}/league/${LEAGUE}/matchups/${i+1}`).catch(()=>[]))):[],record={};
  const tally=source=>{for(const pair of matchupGroups(source).values())if(pair.length===2){const[a,b]=pair,ai=String(a.roster_id),bi=String(b.roster_id);record[ai]??={wins:0,losses:0};record[bi]??={wins:0,losses:0};if(Number(a.points)>Number(b.points)){record[ai].wins++;record[bi].losses++}else if(Number(b.points)>Number(a.points)){record[bi].wins++;record[ai].losses++}}};
  for(const p of prior)tally(p);tally(rows);
  return{applied:rows.every(m=>{const r=rosters.find(x=>String(x.roster_id)===String(m.roster_id)),x=record[String(m.roster_id)];return r&&x&&Number(r?.settings?.wins||0)>=x.wins&&Number(r?.settings?.losses||0)>=x.losses}),rosters,prior};
 }
-async function completedPublicationWeek(week){
+async function completedPublicationWeek(week,{league=null,rosters=null,completedThrough=null}={}){
  const rows=await fetchJson(`${API}/league/${LEAGUE}/matchups/${week}`).catch(()=>[]);
- if(!matchupComplete(rows))return{complete:false,rows,reason:'player scoring is not complete'};
  if(Number(week)<INQUIRER_PLAYOFF_START_WEEK){
-  const check=await regularWeekAppliedToRosterRecords(Number(week),rows);
+  if(!matchupComplete(rows))return{complete:false,rows,reason:'player scoring is not complete'};
+  const check=await regularWeekAppliedToRosterRecords(Number(week),rows,rosters);
   return{complete:check.applied,rows,rosters:check.rosters,prior:check.prior,reason:check.applied?'complete':'Sleeper has not applied the completed result to roster records'};
  }
- const bracket=await fetchJson(`${API}/league/${LEAGUE}/winners_bracket`).catch(()=>[]);
- const resolved=playoffRoundComplete(bracket,week);
- return{complete:resolved,rows,bracket,reason:resolved?'complete':'Sleeper has not resolved every championship-bracket result for this playoff round'};
+ try{
+  const [lg,rs,nfl,wild,bracket]=await Promise.all([
+   league||fetchJson(`${API}/league/${LEAGUE}`),
+   rosters||fetchJson(`${API}/league/${LEAGUE}/rosters`),
+   completedThrough==null?fetchJson(`${API}/state/nfl`):null,
+   Number(week)===14?rows:fetchJson(`${API}/league/${LEAGUE}/matchups/14`),
+   Number(week)===14?[]:fetchJson(`${API}/league/${LEAGUE}/winners_bracket`)
+  ]);
+  if(nfl&&Number(nfl.season)!==Number(lg.season))throw Error('Season mismatch');
+  const prior=await Promise.all(Array.from({length:13},(_,i)=>fetchJson(`${API}/league/${LEAGUE}/matchups/${i+1}`)));
+  if(prior.some(r=>!verifiedManagerMatchupWeek(r)))throw Error('Incomplete regular season evidence');
+  const regular=leagueSeasonContext(Object.fromEntries(prior.map((r,i)=>[i+1,r])),rs,13,lg);
+  const conferenceById=Object.fromEntries(rs.map(r=>[String(r.roster_id),sleeperConference(lg,r.settings?.division)]));
+  const championship=verifiedLeaguePlayoffWeek({week:Number(week),completedThrough:completedThrough??Number(nfl.week)-1,rosters:rs,conferenceById,regular,matchups:rows,wildcardMatchups:wild,bracket});
+  return{complete:true,rows,bracket,championship,reason:'complete'};
+ }catch(error){return{complete:false,rows,reason:String(error?.message||error)}}
 }
 function raceSort(a,b,context){
  const ca=context[String(a.roster_id)]||{},cb=context[String(b.roster_id)]||{},ar=ca.record||{},br=cb.record||{},
@@ -830,6 +844,10 @@ function weeklyPlayersOfWeek(stats,players,scoring){
 // revision-14 newspaper. Require a verified newsroom provenance stamp for
 // Week 5+ awards, without re-downloading every 3MB newspaper on every page
 // view. New/missing awards are always built from a validated source edition.
+function verifiedLeagueWeekCoverage(w){
+ const n=Number(w?.week),expected=n>=14&&n<=17?({14:12,15:8,16:4,17:2})[n]:32;
+ return w?.available===true&&Number.isInteger(n)&&n>=1&&n<=17&&Array.isArray(w.teams)&&w.teams.length===expected&&new Set(w.teams.map(t=>String(t.roster_id))).size===expected&&(n<=13?w.championship_only!==true:w.championship_only===true&&w.verified_roster_count===32&&w.eligible_roster_count===expected);
+}
 export function isTrustedWeeklyAwardCache(rec,season,week){
  if(Number(rec?.season)!==Number(season)||Number(rec?.week)!==Number(week))return false;
  for(const group of ['offense','defense']){
@@ -843,8 +861,11 @@ export function isTrustedWeeklyAwardCache(rec,season,week){
  // Sleeper-finalized Fleeced Daily awards are independent of the newspaper.
  // Provenance is attached only after the same 32-roster completion gate used
  // by the live League Hub, never to an unfinished or inferred week.
+ // Current-era playoff awards require championship-only matchup provenance.
+ // Legacy newsroom rows remain stored for recovery but cannot block a verified rebuild.
+ if(Number(season)>=2026&&Number(week)>=14&&Number(week)<=17&&rec?.award_source!=='sleeper-finalized-matchups')return false;
  if(rec?.award_source==='sleeper-finalized-matchups')
-  return rec?.verified_roster_count===32;
+  return rec?.verified_roster_count===32&&(Number(week)<=13?rec.championship_only!==true:rec.championship_only===true&&rec.eligible_roster_count===({14:12,15:8,16:4,17:2})[Number(week)]);
  if(Number(season)>2026||(Number(season)===2026&&Number(week)>=5))
   return Number(rec?.newsroom_editorial_revision)>=39&&rec?.newsroom_engine==='v31-forward';
  return true;
@@ -886,7 +907,7 @@ export async function weeklyAwards({additionalLockedEditions=[],persist=true,str
   console.warn('weekly-awards-independent-source-unavailable',String(error?.message||error));
   return null;
  });
- if(independent?.available===true&&Array.isArray(independent.teams)&&independent.teams.length===32){
+ if(verifiedLeagueWeekCoverage(independent)){
   for(let week=1;week<=Number(independent.week);week++){
    const key=Number(independent.season)+'|'+week;
    if(!seen.has(key)){seen.add(key);pairs.push({season:Number(independent.season),week,captured_at:'',independent:true})}
@@ -911,7 +932,7 @@ export async function weeklyAwards({additionalLockedEditions=[],persist=true,str
  if(missing.length){
   const verified=await Promise.all(missing.map(async p=>{
    const edition=cutoverEditions.get(p.season+'|'+p.week)||await broadcastStored(p.season,p.week).catch(()=>null);
-   if(isLockedInquirerEdition(edition,p.season,p.week))return{...p,edition};
+   if(Number(p.week)<=13&&isLockedInquirerEdition(edition,p.season,p.week))return{...p,edition};
    if(!independent?.available||Number(p.season)!==Number(independent.season)||
       Number(p.week)>Number(independent.week))return null;
    try{
@@ -925,9 +946,9 @@ export async function weeklyAwards({additionalLockedEditions=[],persist=true,str
       fetchJson(`${API}/league/${LEAGUE}/users`)
      ]);
      live=completedLeagueWeekView({season:Number(p.season),week:Number(p.week),
-      matchups:completed.rows,rosters,users});
+      matchups:completed.rows,rosters,users,championship:completed.championship||null});
     }
-    return live?.available===true&&live.teams?.length===32?
+    return verifiedLeagueWeekCoverage(live)?
       {...p,edition:live,independent:true}:null;
    }catch(error){
     console.warn('weekly-awards-completed-week-held',p.season,p.week,String(error?.message||error));
@@ -957,7 +978,7 @@ export async function weeklyAwards({additionalLockedEditions=[],persist=true,str
      newsroom_editorial_revision:Number(broadcast.editorial_revision)||null,
      newsroom_engine:String(broadcast?.editorial_generation?.engine||''),
      ...(p.independent?{award_source:'sleeper-finalized-matchups',
-      verified_roster_count:broadcast.teams.length}:{}),
+      verified_roster_count:32,...(broadcast.championship_only?{championship_only:true,eligible_roster_count:broadcast.eligible_roster_count}:{})}:{}),
      manager_awards:weeklyManagerAwards(broadcast),
      players_of_week:weeklyPlayersOfWeek(stats,players,scoring)};
     // Newly built current-season awards must use the independent full-roster
@@ -1026,12 +1047,12 @@ export async function latestCompletedLeagueWeek(requestedWeek=null){
  if(explicit&&(!Number.isInteger(requestedWeek)||requestedWeek<1||requestedWeek>newest))return{available:false,season,week:requestedWeek,reason:'Requested week is not finalized'};
  const start=explicit?requestedWeek:newest,end=explicit?requestedWeek:Math.max(1,newest-2);
  for(let week=start;week>=end;week--){
-  const finalized=await completedPublicationWeek(week);
+  const finalized=await completedPublicationWeek(week,{league,rosters,completedThrough:newest});
   if(!finalized.complete)continue;
-  const projectionResult=await completedWeekProjections({season,week,scoring:league?.scoring_settings||{},matchups:finalized.rows,fetchJson});
+  const projectionResult=await completedWeekProjections({season,week,scoring:league?.scoring_settings||{},matchups:finalized.championship?.eligible||finalized.rows,fetchJson});
   const scoredProjections=projectionResult.map;
   const view=completedLeagueWeekView({season,week,matchups:finalized.rows,rosters,users,
-   playerProjections:scoredProjections,noPublishedScoring:projectionResult.noScoring});
+   playerProjections:scoredProjections,noPublishedScoring:projectionResult.noScoring,championship:finalized.championship||null});
   if(view)return {...view,projection_diagnostics:projectionResult.diagnostics};
  }
  return{available:false,season,week:requestedWeek,reason:'Sleeper has not finalized league matchup results'};
@@ -1112,10 +1133,10 @@ async function managerHistory({persist=true,snapshotSeason=null,snapshotWeek=nul
  const s=persist?store():null,nfl=await fetchJson(`${API}/state/nfl`).catch(()=>({})),currentSeason=Number(snapshotSeason)||Number(nfl?.season)||new Date().getFullYear(),currentWeek=snapshotWeek==null?(Number(nfl?.week)||1):Number(snapshotWeek)+1;
  let league=await fetchJson(`${API}/league/${LEAGUE}`),chain=[];for(let guard=0;league&&guard<12;guard++){chain.push(league);if(!league.previous_league_id)break;league=await fetchJson(`${API}/league/${league.previous_league_id}`).catch(()=>null)}chain.sort((a,b)=>Number(a.season)-Number(b.season));
  const career={},assignments=[],current=[],games=[],scoringGames=[],assignmentKeys=new Set();
- const ensure=(uid,u={})=>career[uid]||(career[uid]={user_id:uid,sleeper_id:String(u.display_name||u.username||uid),wins:0,losses:0,playoff_wins:0,playoff_appearances:0,championships:0,division_wins:0,division_championships:0,regular_season_titles:0,seasons:[]});
+ const ensure=(uid,u={})=>career[uid]||(career[uid]={user_id:uid,sleeper_id:String(u.display_name||u.username||uid),wins:0,losses:0,playoff_wins:0,playoff_losses:0,playoff_appearances:0,championships:0,division_wins:0,division_championships:0,regular_season_titles:0,seasons:[]});
  const addAssignment=(season,rosterId,uid,u,source)=>{const id=String(uid||'');if(!id)return;ensure(id,u||{});const key=Number(season)+'|'+String(rosterId)+'|'+id;if(assignmentKeys.has(key))return;assignmentKeys.add(key);assignments.push({season:Number(season),roster_id:String(rosterId),user_id:id,sleeper_id:career[id].sleeper_id,source:String(source||'sleeper')})};
  const verifiedHistoricalAssignment=(season,rosterId)=>VERIFIED_HISTORICAL_MANAGER_ASSIGNMENTS?.[Number(season)]?.[String(rosterId)]||null;
- for(const lg of chain){const lid=String(lg.league_id),season=Number(lg.season),playoffStart=Math.max(2,Math.min(18,Number(lg?.settings?.playoff_week_start)||15)),regularEnd=playoffStart-1,regularMax=season<currentSeason?regularEnd:Math.min(regularEnd,Math.max(0,currentWeek-1));
+ for(const lg of chain){const lid=String(lg.league_id),season=Number(lg.season),playoffStart=Math.max(2,Math.min(18,Number(lg?.settings?.playoff_week_start)||15)),regularEnd=13,regularMax=season<currentSeason?regularEnd:Math.min(regularEnd,Math.max(0,currentWeek-1));
   const weekNums=Array.from({length:regularMax},(_,i)=>i+1);
   const [rosters,users,bracket,weekRows]=await Promise.all([
    fetchJson(`${API}/league/${lid}/rosters`).catch(()=>[]),
@@ -1138,14 +1159,35 @@ async function managerHistory({persist=true,snapshotSeason=null,snapshotWeek=nul
   for(const r of rosters){const uid=ownerByRoster[String(r.roster_id)];if(!uid)continue;let rw=0,rl=0;for(const rows of weekRows){const m=rows.find(x=>String(x.roster_id)===String(r.roster_id)),o=m&&rows.find(x=>x.matchup_id===m.matchup_id&&String(x.roster_id)!==String(r.roster_id));if(!m||!o)throw Error('Manager history matchup incomplete');if(Number(m.points)>Number(o.points))rw++;else if(Number(m.points)<Number(o.points))rl++}career[uid].wins+=rw;career[uid].losses+=rl;seasonWins[uid]=rw}
   for(let wi=0;wi<weekRows.length;wi++){const w=weekNums[wi],ms=weekRows[wi]||[],groups={};for(const m of ms){const k=String(m.matchup_id??'');if(k)(groups[k]||(groups[k]=[])).push(m)}for(const pair of Object.values(groups)){if(pair.length!==2)continue;const [a,b]=pair;for(const [m,o] of [[a,b],[b,a]]){const uid=ownerByRoster[String(m.roster_id)];if(!uid)continue;const pts=Number(m.points)||0,opt=Number(o.points)||0,won=pts>opt;seasonPoints[uid]=(seasonPoints[uid]||0)+pts;const rd=rb.get(String(m.roster_id))?.settings?.division,od=rb.get(String(o.roster_id))?.settings?.division;if(won&&rd!=null&&od!=null&&String(rd)===String(od))career[uid].division_wins++;const division=rb.get(String(m.roster_id))?.settings?.division,conference=sleeperConference(lg,division),game={season,week:w,user_id:uid,roster_id:String(m.roster_id),opponent_roster_id:String(o.roster_id),points:pts,opponent_points:opt,won,playoff:false,conference,round_label:''};games.push(game);if(season>=2024)scoringGames.push(game)}}}
   if(regularMax>=regularEnd){let top=null;const divTop={};for(const r of rosters){const uid=ownerByRoster[String(r.roster_id)];if(!uid)continue;const score=(seasonWins[uid]||0)*1e9+(seasonPoints[uid]||0),d=r.settings?.division;if(!top||score>top.score)top={uid,score};if(d!=null&&(!divTop[d]||score>divTop[d].score))divTop[d]={uid,score}}if(top)career[top.uid].regular_season_titles++;for(const x of Object.values(divTop))career[x.uid].division_championships++}
-  if(season<currentSeason){const playoffEnd=Math.max(playoffStart-1,Math.min(17,Number(lg?.settings?.last_scored_leg)||17)),playoffNums=Array.from({length:Math.max(0,playoffEnd-playoffStart+1)},(_,i)=>playoffStart+i),playoffWeeks=await Promise.all(playoffNums.map(w=>fetchJson(`${API}/league/${lid}/matchups/${w}`).catch(()=>[]))),bracketRosters=playoffBracketRosters(bracket),appearanceRosters=new Set(bracketRosters);for(let i=0;i<playoffWeeks.length;i++){const w=playoffNums[i],roundRosters=playoffRoundRosters(bracket,w,playoffStart),roundPairs=playoffRoundPairs(bracket,w,playoffStart),groups={};for(const m of playoffWeeks[i]){const k=String(m.matchup_id??'');if(k)(groups[k]||(groups[k]=[])).push(m)}for(const pair of Object.values(groups)){if(pair.length!==2||!matchupComplete(pair))continue;const [a,b]=pair,pairKey=playoffPairKey(a.roster_id,b.roster_id);if(!roundPairs.has(pairKey))continue;const ap=Number(a.points),bp=Number(b.points);if(!Number.isFinite(ap)||!Number.isFinite(bp))continue;if(season>=2024)for(const [m,o] of [[a,b],[b,a]]){const rid=String(m.roster_id);if(!roundRosters.has(rid))continue;const uid=ownerByRoster[rid];if(!uid)continue;const division=rb.get(rid)?.settings?.division,conference=sleeperConference(lg,division),round_label=managerPlayoffRoundLabel(w,conference);scoringGames.push({season,week:w,user_id:uid,roster_id:rid,opponent_roster_id:String(o.roster_id),points:Number(m.points),opponent_points:Number(o.points),won:Number(m.points)>Number(o.points),playoff:true,conference,round_label})}if(ap===bp)continue;const win=ap>bp?a:b,lose=ap>bp?b:a;for(const [m,o,won] of [[win,lose,true],[lose,win,false]]){const rid=String(m.roster_id);if(!roundRosters.has(rid))continue;const uid=ownerByRoster[rid];if(!uid)continue;const division=rb.get(rid)?.settings?.division,conference=sleeperConference(lg,division),round_label=managerPlayoffRoundLabel(w,conference);if(won)career[uid].playoff_wins++;games.push({season,week:w,user_id:uid,roster_id:rid,opponent_roster_id:String(o.roster_id),points:Number(m.points)||0,opponent_points:Number(o.points)||0,won,playoff:true,conference,round_label})}}}for(const rid of appearanceRosters){const uid=ownerByRoster[rid];if(uid)career[uid].playoff_appearances++}
-   const champ=(bracket||[]).find(x=>Number(x.p)===1),champRoster=String(champ?.w||champ?.roster_id||'');if(champRoster&&ownerByRoster[champRoster])career[ownerByRoster[champRoster]].championships++}
-  else if(season===currentSeason&&currentWeek>playoffStart){
-   const maxPlayoffWeek=Math.min(17,currentWeek-1),playoffNums=Array.from({length:Math.max(0,maxPlayoffWeek-playoffStart+1)},(_,i)=>playoffStart+i),playoffRows=await Promise.all(playoffNums.map(w=>fetchJson(`${API}/league/${lid}/matchups/${w}`).catch(()=>[])));
-   for(let i=0;i<playoffRows.length;i++){const w=playoffNums[i],roundRosters=playoffRoundRosters(bracket,w,playoffStart),roundPairs=playoffRoundPairs(bracket,w,playoffStart),groups={};for(const m of playoffRows[i]||[]){const k=String(m.matchup_id??'');if(k)(groups[k]||(groups[k]=[])).push(m)}for(const pair of Object.values(groups)){if(pair.length!==2||!matchupComplete(pair))continue;const [a,b]=pair,pairKey=playoffPairKey(a.roster_id,b.roster_id);if(!roundPairs.has(pairKey)||!Number.isFinite(Number(a.points))||!Number.isFinite(Number(b.points)))continue;for(const [m,o] of [[a,b],[b,a]]){const rid=String(m.roster_id);if(!roundRosters.has(rid))continue;const uid=ownerByRoster[rid];if(!uid)continue;const division=rb.get(rid)?.settings?.division,conference=sleeperConference(lg,division),round_label=managerPlayoffRoundLabel(w,conference);scoringGames.push({season,week:w,user_id:uid,roster_id:rid,opponent_roster_id:String(o.roster_id),points:Number(m.points),opponent_points:Number(o.points),won:Number(m.points)>Number(o.points),playoff:true,conference,round_label})}}}
+  const lastCompleted=season<currentSeason?Math.min(17,Number(lg?.settings?.last_scored_leg)||17):Math.min(17,currentWeek-1);
+  if(lastCompleted>=14){
+   const nums=Array.from({length:lastCompleted-13},(_,i)=>14+i);
+   const postseason=await Promise.all(nums.map(w=>fetchJson(`${API}/league/${lid}/matchups/${w}`)));
+   const regular=Object.fromEntries(rosters.map(r=>[String(r.roster_id),{record:{wins:0,losses:0,ties:0}}]));
+   for(const rows of weekRows)for(const pair of matchupGroups(rows).values()){
+    if(pair.length!==2)throw Error('Regular season pair incomplete');
+    const [a,b]=pair;
+    for(const [m,o] of [[a,b],[b,a]])regular[String(m.roster_id)].record[Number(m.points)>Number(o.points)?'wins':Number(m.points)<Number(o.points)?'losses':'ties']++;
+   }
+   const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),sleeperConference(lg,r.settings?.division)]));
+   for(let i=0;i<nums.length;i++){
+    const w=nums[i],verified=verifiedLeaguePlayoffWeek({week:w,completedThrough:lastCompleted,rosters,conferenceById,regular,matchups:postseason[i],wildcardMatchups:postseason[0],bracket});
+    if(i===0)for(const [rid,ctx] of Object.entries(verified.contexts))if(ctx.made_playoffs&&ownerByRoster[rid])career[ownerByRoster[rid]].playoff_appearances++;
+    const byId=new Map(verified.eligible.map(m=>[String(m.roster_id),m]));
+    for(const m of verified.eligible){
+     const rid=String(m.roster_id),oid=verified.verifiedPairs.get(rid),o=byId.get(oid),uid=ownerByRoster[rid];
+     if(!o)throw Error('Missing verified championship opponent');
+     if(!uid)continue;
+     const won=verified.contexts[oid].eliminated_this_week===true,conference=conferenceById[rid];
+     const game={season,week:w,user_id:uid,roster_id:rid,opponent_roster_id:oid,points:Number(m.points),opponent_points:Number(o.points),won,playoff:true,conference,round_label:managerPlayoffRoundLabel(w,conference)};
+     if(won)career[uid].playoff_wins++;else career[uid].playoff_losses=(career[uid].playoff_losses||0)+1;
+     games.push(game);if(season>=2024)scoringGames.push(game);
+    }
+    if(verified.champion&&ownerByRoster[verified.champion])career[ownerByRoster[verified.champion]].championships++;
+   }
   }
  }
- const currentUsers=new Set(current.map(x=>x.user_id)),scoring_history=managerScoringSummary(scoringGames,career,currentSeason,currentWeek),graveyard=Object.values(career).filter(x=>!currentUsers.has(x.user_id)).map(x=>{const as=assignments.filter(a=>a.user_id===x.user_id).sort((a,b)=>Number(a.season)-Number(b.season)),last=as[as.length-1],seasonRosterKeys=new Set(as.map(a=>Number(a.season)+'|'+String(a.roster_id))),scoring=(scoring_history.games||[]).filter(g=>seasonRosterKeys.has(Number(g.season)+'|'+String(g.roster_id))).sort((a,b)=>Number(a.season)-Number(b.season)||Number(a.week)-Number(b.week));return{user_id:x.user_id,sleeper_id:x.sleeper_id,roster_id:last?.roster_id||'',retired_at:last?.season?String(last.season):'',seasons:[...new Set(as.map(a=>Number(a.season)).filter(Boolean))],played_2025:as.some(a=>Number(a.season)===2025),assignments:as,scoring_games:scoring,career:{wins:x.wins,losses:x.losses,playoff_wins:x.playoff_wins,playoff_appearances:x.playoff_appearances,championships:x.championships,division_wins:x.division_wins,division_championships:x.division_championships,regular_season_titles:x.regular_season_titles}}});
+ const currentUsers=new Set(current.map(x=>x.user_id)),scoring_history=managerScoringSummary(scoringGames,career,currentSeason,currentWeek),graveyard=Object.values(career).filter(x=>!currentUsers.has(x.user_id)).map(x=>{const as=assignments.filter(a=>a.user_id===x.user_id).sort((a,b)=>Number(a.season)-Number(b.season)),last=as[as.length-1],seasonRosterKeys=new Set(as.map(a=>Number(a.season)+'|'+String(a.roster_id))),scoring=(scoring_history.games||[]).filter(g=>seasonRosterKeys.has(Number(g.season)+'|'+String(g.roster_id))).sort((a,b)=>Number(a.season)-Number(b.season)||Number(a.week)-Number(b.week));return{user_id:x.user_id,sleeper_id:x.sleeper_id,roster_id:last?.roster_id||'',retired_at:last?.season?String(last.season):'',seasons:[...new Set(as.map(a=>Number(a.season)).filter(Boolean))],played_2025:as.some(a=>Number(a.season)===2025),assignments:as,scoring_games:scoring,career:{wins:x.wins,losses:x.losses,playoff_wins:x.playoff_wins,playoff_losses:x.playoff_losses||0,playoff_appearances:x.playoff_appearances,championships:x.championships,division_wins:x.division_wins,division_championships:x.division_championships,regular_season_titles:x.regular_season_titles}}});
  const now=new Date().toISOString(),cache_version=MANAGER_CACHE_VERSION,registry={current:Object.fromEntries(current.map(x=>[x.roster_id,{user_id:x.user_id,sleeper_id:x.sleeper_id,since:now}])),graveyard},result={current,graveyard,career:Object.values(career),assignments,games,scoring_history,generated_at:now,cache_version};if(persist)await Promise.all([s.setJSON('managers/registry.json',registry),s.setJSON('managers/history-cache.json',{...result,cached_at:now})]);return persist?result:{...result,preview_read_only:true};
 }
 async function githubDurableAwardHighs(){

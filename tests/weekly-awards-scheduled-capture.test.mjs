@@ -64,7 +64,9 @@ test('only actual changes to verified awards are persisted, including same-lengt
  assert.doesNotMatch(hub,/if\(persist&&s&&\(missing\.length\|\|records\.length!==next\.length\)\)/);
  assert.match(hub,/isTrustedWeeklyAwardCache\(rec,rec\.season,rec\.week\)/);
  assert.match(hub,/award_source:'sleeper-finalized-matchups'/);
- assert.match(hub,/verified_roster_count:broadcast\.teams\.length/);
+ assert.match(hub,/verified_roster_count:32/);
+ assert.match(hub,/verifiedLeagueWeekCoverage\(live\)/);
+ assert.match(hub,/eligible_roster_count:broadcast\.eligible_roster_count/);
 });
 
 test('weekly capture preserves old unverified records, corrects verified weeks and appends new awards without a publisher',()=>{

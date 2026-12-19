@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-19T17:04:54.795Z",
+  "latest_observation_at": "2026-12-19T20:17:44.352Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "7e8721385242a4b70cd46a8765209bec073f2dc5",
-  "canonical_fingerprint": "6me5ml",
+  "canonical_fingerprint": "btv9cz",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -1284,9 +1284,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "23",
-      "score": 1753,
-      "detail": "Fernando Mendoza • 6,777 vs next asset 5,024 • crown gap +1,753",
-      "captured_at": "2026-12-19T06:18:18.001Z"
+      "score": 1759,
+      "detail": "Fernando Mendoza • 6,778 vs next asset 5,019 • crown gap +1,759",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "crown-jewel",
@@ -2166,9 +2166,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "21",
-      "score": 776.2255819539205,
-      "detail": "-776 cumulative trade edge",
-      "captured_at": "2026-12-19T14:14:24.017Z"
+      "score": 804.2255819539205,
+      "detail": "-804 cumulative trade edge",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -5318,9 +5318,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "24",
-      "score": 9056.849595051079,
-      "detail": "9,057 largest current trade deficit",
-      "captured_at": "2026-12-19T17:04:54.795Z"
+      "score": 9058.435896370656,
+      "detail": "9,058 largest current trade deficit",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5402,9 +5402,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "4",
-      "score": 9056.849595051079,
-      "detail": "+9,057 largest single trade win",
-      "captured_at": "2026-12-19T17:04:54.795Z"
+      "score": 9058.435896370656,
+      "detail": "+9,058 largest single trade win",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5759,9 +5759,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "23",
-      "score": 1753,
-      "detail": "Fernando Mendoza • 6,777 vs next asset 5,024 • crown gap +1,753",
-      "captured_at": "2026-12-19T06:18:18.001Z"
+      "score": 1759,
+      "detail": "Fernando Mendoza • 6,778 vs next asset 5,019 • crown gap +1,759",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6641,9 +6641,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "21",
-      "score": 776.2255819539205,
-      "detail": "-776 cumulative trade edge",
-      "captured_at": "2026-12-19T14:14:24.017Z"
+      "score": 804.2255819539205,
+      "detail": "-804 cumulative trade edge",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6669,9 +6669,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "25",
-      "score": 7326.709434433706,
-      "detail": "-7,327 cumulative trade edge",
-      "captured_at": "2026-12-19T17:04:54.795Z"
+      "score": 7332.64990354614,
+      "detail": "-7,333 cumulative trade edge",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6872,9 +6872,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "22",
-      "score": 7200.5490431119615,
-      "detail": "+7,201 cumulative trade edge",
-      "captured_at": "2026-12-19T17:04:54.795Z"
+      "score": 7246.19280134206,
+      "detail": "+7,246 cumulative trade edge",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -8216,9 +8216,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "22",
-      "score": 92.31473132194823,
-      "detail": "+92 average value edge per trade across 78 trades",
-      "captured_at": "2026-12-19T17:04:54.795Z"
+      "score": 92.8999077095136,
+      "detail": "+93 average value edge per trade across 78 trades",
+      "captured_at": "2026-12-19T20:17:44.352Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",

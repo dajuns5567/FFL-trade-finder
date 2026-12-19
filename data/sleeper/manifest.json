@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-19T01:16:32.329Z",
+  "generatedAt": "2026-12-19T06:16:12.576Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -2495,14 +2495,6 @@
         "nullSlots": [],
         "slots": [
           {
-            "id": "401873124",
-            "state": "final",
-            "teams": [
-              "LAC",
-              "SF"
-            ]
-          },
-          {
             "id": "401873125",
             "state": "blocking",
             "teams": [
@@ -2516,6 +2508,14 @@
             "teams": [
               "BUF",
               "CHI"
+            ]
+          },
+          {
+            "id": "401873124",
+            "state": "final",
+            "teams": [
+              "LAC",
+              "SF"
             ]
           },
           {

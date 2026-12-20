@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-20T01:56:59.033Z",
+  "latest_observation_at": "2026-12-20T06:24:18.116Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "7e8721385242a4b70cd46a8765209bec073f2dc5",
-  "canonical_fingerprint": "fp8vs6",
+  "canonical_fingerprint": "1q0p7x",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -213,9 +213,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "30",
-      "score": 0.82427938287452,
-      "detail": "12 trades • +6,326 net edge",
-      "captured_at": "2026-12-17T11:47:52.144Z"
+      "score": 0.8389798731729635,
+      "detail": "12 trades • +5,797 net edge",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -1137,9 +1137,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "2",
-      "score": 699,
-      "detail": "Jahmyr Gibbs • 9,465 vs next asset 8,766 • crown gap +699",
-      "captured_at": "2026-12-19T23:06:13.478Z"
+      "score": 703,
+      "detail": "Jahmyr Gibbs • 9,465 vs next asset 8,762 • crown gap +703",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "crown-jewel",
@@ -2229,9 +2229,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "30",
-      "score": -6325.942216517282,
-      "detail": "+6,326 cumulative trade edge",
-      "captured_at": "2026-12-17T11:47:52.144Z"
+      "score": -5796.724565773315,
+      "detail": "+5,797 cumulative trade edge",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -4688,9 +4688,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "30",
-      "score": 0.82427938287452,
-      "detail": "12 trades • +6,326 net edge",
-      "captured_at": "2026-12-17T11:47:52.144Z"
+      "score": 0.8389798731729635,
+      "detail": "12 trades • +5,797 net edge",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4947,9 +4947,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "3",
-      "score": 4702,
-      "detail": "Tee Higgins • 2024 pick #63 • current value 6,632 • delta +4,702",
-      "captured_at": "2026-12-19T10:54:13.298Z"
+      "score": 4703,
+      "detail": "Tee Higgins • 2024 pick #63 • current value 6,633 • delta +4,703",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5612,9 +5612,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "2",
-      "score": 699,
-      "detail": "Jahmyr Gibbs • 9,465 vs next asset 8,766 • crown gap +699",
-      "captured_at": "2026-12-19T23:06:13.478Z"
+      "score": 703,
+      "detail": "Jahmyr Gibbs • 9,465 vs next asset 8,762 • crown gap +703",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6669,9 +6669,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "25",
-      "score": 7343.2079172343465,
-      "detail": "-7,343 cumulative trade edge",
-      "captured_at": "2026-12-20T01:56:59.033Z"
+      "score": 7350.377562171314,
+      "detail": "-7,350 cumulative trade edge",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6704,9 +6704,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "30",
-      "score": -6325.942216517282,
-      "detail": "+6,326 cumulative trade edge",
-      "captured_at": "2026-12-17T11:47:52.144Z"
+      "score": -5796.724565773315,
+      "detail": "+5,797 cumulative trade edge",
+      "captured_at": "2026-12-20T06:24:18.116Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",

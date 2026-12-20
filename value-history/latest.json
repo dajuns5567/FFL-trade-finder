@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "latest": {
-    "t": "2026-12-20T01:56:57.168Z",
-    "path": "value-history/snapshots/2026/12/2026-12-20T01-56-57-168Z.json",
-    "fingerprint": "fp8vs6",
-    "count": 1086,
+    "t": "2026-12-20T06:24:16.804Z",
+    "path": "value-history/snapshots/2026/12/2026-12-20T06-24-16-804Z.json",
+    "fingerprint": "1q0p7x",
+    "count": 1087,
     "source": "scheduled",
     "valuation_model": "idp-v108-preserved-five-game-v103-historical-lineage",
     "valuation_contract": "precision-idp-runtime-v108-five-game-v1"

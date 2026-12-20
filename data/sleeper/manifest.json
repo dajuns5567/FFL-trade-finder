@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-19T23:03:40.300Z",
+  "generatedAt": "2026-12-20T01:55:09.897Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -677,6 +677,8 @@
         "PIT"
       ],
       "15": [
+        "PHI",
+        "SEA",
         "LAC",
         "SF"
       ]
@@ -2488,26 +2490,26 @@
       },
       "15": {
         "scheduledGames": 16,
-        "finalGames": 1,
+        "finalGames": 2,
         "ignoredGames": 0,
-        "blockingGames": 15,
+        "blockingGames": 14,
         "complete": false,
         "nullSlots": [],
         "slots": [
-          {
-            "id": "401873125",
-            "state": "blocking",
-            "teams": [
-              "PHI",
-              "SEA"
-            ]
-          },
           {
             "id": "401873126",
             "state": "blocking",
             "teams": [
               "BUF",
               "CHI"
+            ]
+          },
+          {
+            "id": "401873125",
+            "state": "final",
+            "teams": [
+              "PHI",
+              "SEA"
             ]
           },
           {
@@ -2626,9 +2628,9 @@
       }
     },
     "diagnostics": {
-      "finalGames": 209,
-      "qualifiedPlayerGames": 13761,
-      "rejectedPlayerGames": 16094,
+      "finalGames": 210,
+      "qualifiedPlayerGames": 13782,
+      "rejectedPlayerGames": 16222,
       "ignoredGames": 0
     }
   },

@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-21T19:01:00.063Z",
+  "latest_observation_at": "2026-12-21T19:03:07.047Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "7e8721385242a4b70cd46a8765209bec073f2dc5",
-  "canonical_fingerprint": "aw0d50",
+  "canonical_fingerprint": "wel0sk",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -6872,9 +6872,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "22",
-      "score": 8370.02231996013,
-      "detail": "+8,370 cumulative trade edge",
-      "captured_at": "2026-12-21T19:01:00.063Z"
+      "score": 8372.02230301321,
+      "detail": "+8,372 cumulative trade edge",
+      "captured_at": "2026-12-21T19:03:07.047Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -8216,9 +8216,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "22",
-      "score": 107.3079784610273,
+      "score": 107.33361926940012,
       "detail": "+107 average value edge per trade across 78 trades",
-      "captured_at": "2026-12-21T19:01:00.063Z"
+      "captured_at": "2026-12-21T19:03:07.047Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",
@@ -8657,9 +8657,9 @@
     {
       "award_key": "volume-wins:trade-adjusted-v1",
       "roster_id": "22",
-      "score": 4308370.02231996,
-      "detail": "43 wins • +8,370 edge",
-      "captured_at": "2026-12-21T19:01:00.063Z"
+      "score": 4308372.022303013,
+      "detail": "43 wins • +8,372 edge",
+      "captured_at": "2026-12-21T19:03:07.047Z"
     },
     {
       "award_key": "volume-wins:trade-adjusted-v1",

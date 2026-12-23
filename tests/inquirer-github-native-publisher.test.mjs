@@ -705,3 +705,31 @@ test('owner-approved Week 12 cannot be regenerated or staged from altered bytes 
  const altered=structuredClone(preview);altered.reports[2].sha256=createHash('sha256').update('{}').digest('hex');
  assert.throws(()=>validateApprovedWeek12Bytes(Buffer.from('{}'),altered,production),/digest or ledger mismatch/);
 });
+
+test('2026 playoff publication holds until Thursday 06:00 Eastern and permits late recovery',async()=>{
+ const {playoffPublicationDue}=await import('../scripts/publish-inquirer-github-native.mjs');
+ for(const [week,gate] of [[14,'2026-12-17T11:00:00Z'],[15,'2026-12-24T11:00:00Z'],[16,'2026-12-31T11:00:00Z'],[17,'2027-01-07T11:00:00Z']]){
+  const t=Date.parse(gate);
+  assert.equal(playoffPublicationDue({season:2026,week,now:new Date(t-1)}),false);
+  assert.equal(playoffPublicationDue({season:2026,week,now:new Date(t)}),true);
+  assert.equal(playoffPublicationDue({season:2026,week,now:new Date(t+86400000)}),true);
+ }
+ assert.equal(playoffPublicationDue({season:2026,week:13,now:new Date('2026-12-01')}),true);
+ assert.equal(playoffPublicationDue({season:2027,week:1,now:new Date('2027-09-01')}),true);
+});
+test('established official bracket supersedes zeroed or reversed wildcard points',async()=>{
+ const {championshipContext}=await import('../netlify/functions/lib/inquirer-championship-context.mjs');
+ const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),r.roster_id<=16?'AFC':'NFC']));
+ const byePair=['1','17'];
+ const wild=[[1,17],[2,7],[3,6],[4,5],[18,23],[19,22],[20,21]];
+ const official=[[1,2],[3,4],[17,18],[19,20]];
+ const rows=(pairs,zero=false)=>pairs.flatMap(([a,b],i)=>[{roster_id:a,matchup_id:i+1,points:zero?0:120,players_points:{a:120}},{roster_id:b,matchup_id:i+1,points:zero?0:100,players_points:{b:100}}]);
+ const bracket=official.map(([a,b])=>({r:1,t1:a,t2:b,w:a,l:b}));
+ const input={week:15,bracket,rosters,conferenceById,matchups:rows(official),wildcardMatchups:rows(wild,true),byePair};
+ const result=championshipContext(input);
+ assert.equal(result.verifiedPairs.size,8);
+ assert.equal(result.contexts['7'].eliminated_week,14);
+ assert.equal(result.contexts['2'].eliminated_week,15);
+ const invalid=structuredClone(bracket);invalid[0].t2=8;invalid[0].l=8;
+ assert.throws(()=>championshipContext({...input,bracket:invalid}),/official championship field/);
+});

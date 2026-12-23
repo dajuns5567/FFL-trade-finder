@@ -23,6 +23,8 @@ on:
       - 'tests/inquirer-github-public-readback.test.mjs'
   schedule:
     - cron: '19,49 * * * *'
+    # Thursday 06:00 Eastern during the December/January playoff season.
+    - cron: '0 11 * 12,1 4'
   workflow_dispatch:
 
 permissions:

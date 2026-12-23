@@ -855,7 +855,8 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
   let byePair;
   try{byePair=scheduledWildcardByePair({rosters,conferenceById,wildcardMatchups:wildcard,regular});}
   catch(error){return{state:'not-ready',season,week,reason:String(error?.message||error),stage:'championship-bracket'};}
-  championship=championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups:wildcard,byePair});
+  const completedRoundMatchups=Object.fromEntries(await Promise.all(Array.from({length:Math.max(0,week-15)},(_,i)=>i+15).map(async w=>[w,await req(API+'/league/'+LEAGUE_ID+'/matchups/'+w,fetcher)])));
+  championship=championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups:wildcard,byePair,completedRoundMatchups});
   console.info('github-inquirer-championship-evidence',JSON.stringify({week,byePair,championship_games:[...championship.verifiedPairs.entries()].length/2,champion:championship.champion,runner:championship.runner}));
  }
  const market=await archivedMarketForWeek(season,week,fetcher);

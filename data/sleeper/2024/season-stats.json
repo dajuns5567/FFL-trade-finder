@@ -13771,6 +13771,23 @@
     "idp_sack_yd": 11,
     "pts_idp": 3
   },
+  "7451": {
+    "gp": 9,
+    "_ppr_native_weeks": 0,
+    "_ppr_reconstructed_weeks": 0,
+    "def_snp": 211,
+    "pos_rank_half_ppr": 8991,
+    "pos_rank_ppr": 8991,
+    "pos_rank_std": 8991,
+    "st_snp": 150,
+    "tm_def_snp": 668,
+    "tm_off_snp": 546,
+    "tm_st_snp": 252,
+    "idp_tkl": 21,
+    "idp_tkl_ast": 15,
+    "idp_tkl_solo": 6,
+    "idp_qb_hit": 4
+  },
   "7496": {
     "gp": 15,
     "_ppr_native_weeks": 13,

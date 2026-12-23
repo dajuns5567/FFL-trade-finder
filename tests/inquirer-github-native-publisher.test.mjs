@@ -652,7 +652,7 @@ test('isolated full publisher simulation for Weeks 13 through 17',{skip:process.
    };
    const before=JSON.parse(await readFile(indexPath,'utf8'));
    let result;
-   try{result=await runGithubInquirerPublisher({archiveRoot:root,fetcher,now:new Date(stamp(week+1))});}
+   try{result=await runGithubInquirerPublisher({archiveRoot:root,fetcher,now:new Date(week>=14?Date.UTC(2026,11,17+(week-14)*7,11):Date.parse(stamp(week+1)))});}
    catch(error){result={state:'exception',reason:String(error?.stack||error)}}
    const after=JSON.parse(await readFile(indexPath,'utf8'));
    if(result.state==='completed'){

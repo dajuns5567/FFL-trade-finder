@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-23T02:29:11.198Z",
+  "latest_observation_at": "2026-12-23T06:00:01.271Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "7e8721385242a4b70cd46a8765209bec073f2dc5",
-  "canonical_fingerprint": "17ol6sn",
+  "canonical_fingerprint": "1ij8hzv",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -24,9 +24,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": 0.8970223000688708,
-      "detail": "14 trades • +4,325 net edge",
-      "captured_at": "2026-12-23T02:29:11.198Z"
+      "score": 0.8971256577578464,
+      "detail": "14 trades • +4,321 net edge",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -941,9 +941,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "6",
-      "score": 6328,
-      "detail": "+6,328 largest single trade win",
-      "captured_at": "2026-12-23T02:29:11.198Z"
+      "score": 6332,
+      "detail": "+6,332 largest single trade win",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -1200,9 +1200,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "11",
-      "score": 897,
-      "detail": "Cam Ward • 5,950 vs next asset 5,053 • crown gap +897",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": 903,
+      "detail": "Cam Ward • 5,953 vs next asset 5,050 • crown gap +903",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "crown-jewel",
@@ -1284,9 +1284,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "23",
-      "score": 1848,
-      "detail": "Fernando Mendoza • 6,807 vs next asset 4,959 • crown gap +1,848",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 1856,
+      "detail": "Fernando Mendoza • 6,798 vs next asset 4,942 • crown gap +1,856",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "crown-jewel",
@@ -2040,9 +2040,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": -4325.063397107427,
-      "detail": "+4,325 cumulative trade edge",
-      "captured_at": "2026-12-23T02:29:11.198Z"
+      "score": -4320.722374170455,
+      "detail": "+4,321 cumulative trade edge",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -2985,9 +2985,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "10",
-      "score": 28453,
-      "detail": "28,453 combined value across top 5 players",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 28484,
+      "detail": "28,484 combined value across top 5 players",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "powerhouse",
@@ -4499,9 +4499,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": 0.8970223000688708,
-      "detail": "14 trades • +4,325 net edge",
-      "captured_at": "2026-12-23T02:29:11.198Z"
+      "score": 0.8971256577578464,
+      "detail": "14 trades • +4,321 net edge",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4548,9 +4548,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "10",
-      "score": 0.7877610087732604,
-      "detail": "17 trades • -10,824 net edge",
-      "captured_at": "2026-12-21T02:10:01.118Z"
+      "score": 0.7888986199227832,
+      "detail": "17 trades • -10,766 net edge",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4835,9 +4835,9 @@
     {
       "award_key": "best-draft",
       "roster_id": "19",
-      "score": 35601,
-      "detail": "35,601 cumulative current value from 16 drafted players",
-      "captured_at": "2026-12-15T16:49:00.534Z"
+      "score": 35786,
+      "detail": "35,786 cumulative current value from 16 drafted players",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "best-draft",
@@ -5416,9 +5416,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "6",
-      "score": 6328,
-      "detail": "+6,328 largest single trade win",
-      "captured_at": "2026-12-23T02:29:11.198Z"
+      "score": 6332,
+      "detail": "+6,332 largest single trade win",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5675,9 +5675,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "11",
-      "score": 897,
-      "detail": "Cam Ward • 5,950 vs next asset 5,053 • crown gap +897",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": 903,
+      "detail": "Cam Ward • 5,953 vs next asset 5,050 • crown gap +903",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5710,9 +5710,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "16",
-      "score": 106,
-      "detail": "Jeremiyah Love • 7,626 vs next asset 7,520 • crown gap +106",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": 110,
+      "detail": "Jeremiyah Love • 7,630 vs next asset 7,520 • crown gap +110",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5759,9 +5759,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "23",
-      "score": 1848,
-      "detail": "Fernando Mendoza • 6,807 vs next asset 4,959 • crown gap +1,848",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 1856,
+      "detail": "Fernando Mendoza • 6,798 vs next asset 4,942 • crown gap +1,856",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5815,9 +5815,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "31",
-      "score": 904,
-      "detail": "Josh Allen • 9,999 vs next asset 9,095 • crown gap +904",
-      "captured_at": "2026-12-22T12:51:23.532Z"
+      "score": 920,
+      "detail": "Josh Allen • 9,999 vs next asset 9,079 • crown gap +920",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6515,9 +6515,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": -4325.063397107427,
-      "detail": "+4,325 cumulative trade edge",
-      "captured_at": "2026-12-23T02:29:11.198Z"
+      "score": -4320.722374170455,
+      "detail": "+4,321 cumulative trade edge",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6788,9 +6788,9 @@
     {
       "award_key": "fleecer:trade-adjusted-v1",
       "roster_id": "10",
-      "score": -10824.18855256372,
-      "detail": "-10,824 cumulative trade edge",
-      "captured_at": "2026-12-21T02:10:01.118Z"
+      "score": -10766.170383938059,
+      "detail": "-10,766 cumulative trade edge",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -7460,9 +7460,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "10",
-      "score": 28453,
-      "detail": "28,453 combined value across top 5 players",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 28484,
+      "detail": "28,484 combined value across top 5 players",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "powerhouse",
@@ -8132,9 +8132,9 @@
     {
       "award_key": "trade-average:trade-adjusted-v1",
       "roster_id": "10",
-      "score": -636.7169736802189,
-      "detail": "-637 average value edge per trade across 17 trades",
-      "captured_at": "2026-12-21T02:10:01.118Z"
+      "score": -633.3041402316505,
+      "detail": "-633 average value edge per trade across 17 trades",
+      "captured_at": "2026-12-23T06:00:01.271Z"
     },
     {
       "award_key": "trade-average:trade-adjusted-v1",

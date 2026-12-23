@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-23T02:24:10.585Z",
+  "latest_observation_at": "2026-12-23T02:29:11.198Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "7e8721385242a4b70cd46a8765209bec073f2dc5",
-  "canonical_fingerprint": "arrww9",
+  "canonical_fingerprint": "17ol6sn",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -24,9 +24,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": 0.8968756373098827,
-      "detail": "14 trades • +4,331 net edge",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": 0.8970223000688708,
+      "detail": "14 trades • +4,325 net edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -66,9 +66,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 0.6014318913697583,
-      "detail": "7 trades • +8,370 net edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 0.602007807221179,
+      "detail": "7 trades • +8,358 net edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -941,9 +941,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "6",
-      "score": 6327,
-      "detail": "+6,327 largest single trade win",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 6328,
+      "detail": "+6,328 largest single trade win",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -1130,9 +1130,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "1",
-      "score": 1892,
-      "detail": "Bhayshul Tuten • 5,722 vs next asset 3,830 • crown gap +1,892",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": 1897,
+      "detail": "Bhayshul Tuten • 5,723 vs next asset 3,826 • crown gap +1,897",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "crown-jewel",
@@ -2040,9 +2040,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": -4331.223232984926,
-      "detail": "+4,331 cumulative trade edge",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": -4325.063397107427,
+      "detail": "+4,325 cumulative trade edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -2082,9 +2082,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "9",
-      "score": -8369.930281235076,
-      "detail": "+8,370 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": -8357.836048355242,
+      "detail": "+8,358 cumulative trade edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -4499,9 +4499,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": 0.8968756373098827,
-      "detail": "14 trades • +4,331 net edge",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": 0.8970223000688708,
+      "detail": "14 trades • +4,325 net edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4541,9 +4541,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "9",
-      "score": 0.6014318913697583,
-      "detail": "7 trades • +8,370 net edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 0.602007807221179,
+      "detail": "7 trades • +8,358 net edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -5416,9 +5416,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "6",
-      "score": 6327,
-      "detail": "+6,327 largest single trade win",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 6328,
+      "detail": "+6,328 largest single trade win",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5605,9 +5605,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "1",
-      "score": 1892,
-      "detail": "Bhayshul Tuten • 5,722 vs next asset 3,830 • crown gap +1,892",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": 1897,
+      "detail": "Bhayshul Tuten • 5,723 vs next asset 3,826 • crown gap +1,897",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6515,9 +6515,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": -4331.223232984926,
-      "detail": "+4,331 cumulative trade edge",
-      "captured_at": "2026-12-23T02:24:10.585Z"
+      "score": -4325.063397107427,
+      "detail": "+4,325 cumulative trade edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6557,9 +6557,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "9",
-      "score": -8369.930281235076,
-      "detail": "+8,370 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": -8357.836048355242,
+      "detail": "+8,358 cumulative trade edge",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -7565,9 +7565,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "25",
-      "score": 17934,
-      "detail": "17,934 combined value across top 5 players",
-      "captured_at": "2026-12-20T13:49:26.510Z"
+      "score": 17935,
+      "detail": "17,935 combined value across top 5 players",
+      "captured_at": "2026-12-23T02:29:11.198Z"
     },
     {
       "award_key": "powerhouse",

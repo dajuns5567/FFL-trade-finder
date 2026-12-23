@@ -730,6 +730,20 @@ test('established official bracket supersedes zeroed or reversed wildcard points
  assert.equal(result.verifiedPairs.size,8);
  assert.equal(result.contexts['7'].eliminated_week,14);
  assert.equal(result.contexts['2'].eliminated_week,15);
+ // Real Sleeper returned official t1/t2 but null w/l despite final scoring.
+ const blank=bracket.map(n=>({...n,w:null,l:null}));
+ const fallback=championshipContext({...input,bracket:blank});
+ assert.deepEqual(fallback,result);
+ const tie=rows(official);tie[0].points=tie[1].points;
+ assert.throws(()=>championshipContext({...input,bracket:blank,matchups:tie}),/winner not verified/);
+ const partial=structuredClone(blank);partial[0].w=1;
+ assert.throws(()=>championshipContext({...input,bracket:partial}),/Invalid official championship advancement/);
+ const second=[[1,3],[17,19]];
+ const past=[...blank,...second.map(([a,b])=>({r:2,t1:a,t2:b,w:null,l:null,t1_from:{w:1},t2_from:{w:2}}))];
+ const next=championshipContext({...input,week:16,bracket:past,matchups:rows(second),completedRoundMatchups:{15:rows(official)}});
+ assert.equal(next.contexts['1'].advanced_this_week,true);
+ assert.equal(next.contexts['3'].eliminated_week,16);
+ assert.throws(()=>championshipContext({...input,week:16,bracket:past,matchups:rows(second)}),/scoring not finalized/);
  const invalid=structuredClone(bracket);invalid[0].t2=8;invalid[0].l=8;
  assert.throws(()=>championshipContext({...input,bracket:invalid}),/official championship field/);
 });

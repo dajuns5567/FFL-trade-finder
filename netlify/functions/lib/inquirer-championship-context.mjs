@@ -97,7 +97,7 @@ export function championshipContext({week,bracket,rosters,conferenceById,matchup
   const next=new Set(),seen=new Set();
   for(const n of nodes){
    const a=id(n.t1),b=id(n.t2),w=id(n.w),l=id(n.l);
-   if(a===b||!alive.has(a)||!alive.has(b)||seen.has(a)||seen.has(b)||!([a,b].includes(w)&&[a,b].includes(l))||w===l||(round<3?conf(a)!==conf(b):conf(a)===conf(b)))throw Error('Invalid official championship advancement');
+   if(a===b||!alive.has(a)||!alive.has(b)||seen.has(a)||seen.has(b)||!([a,b].includes(w)&&[a,b].includes(l))||w===l||(round<3?conf(a)!==conf(b):conf(a)===conf(b)))throw Error('Invalid official championship advancement: '+JSON.stringify({week,round,node:{match:n.m??null,a,b,w,l,t1_from:n.t1_from??null,t2_from:n.t2_from??null},conferences:[conf(a),conf(b)],alive:[...alive],seen:[...seen],actualMatchup:[...current.values()].find(p=>p.some(m=>id(m.roster_id)===a)&&p.some(m=>id(m.roster_id)===b))?.map(m=>({roster_id:id(m.roster_id),points:m.points}))??null}));
    seen.add(a);seen.add(b);next.add(w);eliminated.set(l,round+14);
    if(round===week-14){
     const pair=checked([...current.values()].find(p=>p.length===2&&p.some(m=>id(m.roster_id)===a)&&p.some(m=>id(m.roster_id)===b)));

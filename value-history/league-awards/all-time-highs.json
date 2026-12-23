@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-23T12:30:16.503Z",
+  "latest_observation_at": "2026-12-23T17:21:39.213Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "7e8721385242a4b70cd46a8765209bec073f2dc5",
-  "canonical_fingerprint": "18tmqwk",
+  "canonical_fingerprint": "1c6lauv",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -465,9 +465,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "2",
-      "score": 6252,
-      "detail": "Bryce Young • 2024 pick #202 • current value 6,437 • delta +6,252",
-      "captured_at": "2026-12-23T10:07:04.034Z"
+      "score": 6255,
+      "detail": "Bryce Young • 2024 pick #202 • current value 6,440 • delta +6,255",
+      "captured_at": "2026-12-23T17:21:39.213Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -3055,9 +3055,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "20",
-      "score": 28269,
-      "detail": "28,269 combined value across top 5 players",
-      "captured_at": "2026-12-16T18:57:53.723Z"
+      "score": 28370,
+      "detail": "28,370 combined value across top 5 players",
+      "captured_at": "2026-12-23T17:21:39.213Z"
     },
     {
       "award_key": "powerhouse",
@@ -4940,9 +4940,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "2",
-      "score": 6252,
-      "detail": "Bryce Young • 2024 pick #202 • current value 6,437 • delta +6,252",
-      "captured_at": "2026-12-23T10:07:04.034Z"
+      "score": 6255,
+      "detail": "Bryce Young • 2024 pick #202 • current value 6,440 • delta +6,255",
+      "captured_at": "2026-12-23T17:21:39.213Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5283,9 +5283,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "19",
-      "score": 5276,
-      "detail": "5,276 largest current trade deficit",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 5293,
+      "detail": "5,293 largest current trade deficit",
+      "captured_at": "2026-12-23T17:21:39.213Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5332,9 +5332,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "26",
-      "score": 4302,
-      "detail": "4,302 largest current trade deficit",
-      "captured_at": "2026-12-23T10:07:04.034Z"
+      "score": 4306,
+      "detail": "4,306 largest current trade deficit",
+      "captured_at": "2026-12-23T17:21:39.213Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -7530,9 +7530,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "20",
-      "score": 28269,
-      "detail": "28,269 combined value across top 5 players",
-      "captured_at": "2026-12-16T18:57:53.723Z"
+      "score": 28370,
+      "detail": "28,370 combined value across top 5 players",
+      "captured_at": "2026-12-23T17:21:39.213Z"
     },
     {
       "award_key": "powerhouse",

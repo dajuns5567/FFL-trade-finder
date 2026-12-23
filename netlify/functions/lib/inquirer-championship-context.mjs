@@ -65,12 +65,32 @@ export function championshipContext({week,bracket,rosters,conferenceById,matchup
   if(field.has(x)||field.has(y)||conf(x)!==conf(y))throw Error('Invalid manual wildcard pairing');
   counts[conf(x)]++;
   field.add(x);field.add(y);
-  if(Number(a.points)===Number(b.points))throw Error('Wildcard winner not verified');
+  if(week===14&&Number(a.points)===Number(b.points))throw Error('Wildcard winner not verified');
   const [w,l]=Number(a.points)>Number(b.points)?[x,y]:[y,x];
   alive.add(w);eliminated.set(l,14);
   if(week===14){add(x,y);advanced.add(w);currentLosers.add(l)}
  }
  if(counts.AFC!==3||counts.NFC!==3)throw Error('Invalid manual wildcard conference count');
+ // Once the commissioner establishes the official eight-team bracket, its
+ // first-round participants certify wildcard advancement, not mutable scores.
+ if(week>=15){
+  const first=(bracket||[]).filter(n=>Number(n.r)===1);
+  const official=first.flatMap(n=>[id(n.t1),id(n.t2)]);
+  if(first.length!==4||new Set(official).size!==8||
+    official.some(x=>!field.has(x))||byes.some(x=>!official.includes(x))||
+    first.some(n=>conf(id(n.t1))!==conf(id(n.t2)))||
+    ['AFC','NFC'].some(c=>official.filter(x=>conf(x)===c).length!==4))
+   throw Error('Unverified official championship field');
+  const officialSet=new Set(official);
+  for(const pair of titleGroups.filter(p=>p!==cross[0])){
+   const participants=pair.map(m=>id(m.roster_id));
+   if(participants.filter(x=>officialSet.has(x)).length!==1)
+    throw Error('Official bracket conflicts with wildcard pairing');
+  }
+  alive=officialSet;
+  eliminated.clear();
+  for(const x of field)if(!alive.has(x))eliminated.set(x,14);
+ }
  for(let round=1;round<=week-14;round++){
   const nodes=(bracket||[]).filter(n=>Number(n.r)===round&&(round===1||round===2&&n.t1_from?.w!=null&&n.t2_from?.w!=null||round===3&&Number(n.p)===1));
   if(nodes.length!==[4,2,1][round-1])throw Error('Incomplete official championship round');

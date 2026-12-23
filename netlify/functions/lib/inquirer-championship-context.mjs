@@ -39,7 +39,7 @@ export function scheduledWildcardByePair({rosters,conferenceById,wildcardMatchup
   throw Error('Week 14 bye conflicts with conference-leading regular-season record');
  return ['AFC','NFC'].map(conf=>bye.find(x=>conferenceById[x]===conf));
 }
-export function championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups=matchups,byePair}){
+export function championshipContext({week,bracket,rosters,conferenceById,matchups,wildcardMatchups=matchups,byePair,completedRoundMatchups={}}){
  if(!Number.isInteger(week)||week<14||week>17)throw Error('Invalid championship week');
  const ids=new Set(rosters.map(r=>id(r.roster_id)));
  if(ids.size!==32||ids.has('')||[...ids].some(x=>!['AFC','NFC'].includes(conferenceById[x])))throw Error('Invalid championship roster identities');
@@ -65,23 +65,56 @@ export function championshipContext({week,bracket,rosters,conferenceById,matchup
   if(field.has(x)||field.has(y)||conf(x)!==conf(y))throw Error('Invalid manual wildcard pairing');
   counts[conf(x)]++;
   field.add(x);field.add(y);
-  if(Number(a.points)===Number(b.points))throw Error('Wildcard winner not verified');
+  if(week===14&&Number(a.points)===Number(b.points))throw Error('Wildcard winner not verified');
   const [w,l]=Number(a.points)>Number(b.points)?[x,y]:[y,x];
   alive.add(w);eliminated.set(l,14);
   if(week===14){add(x,y);advanced.add(w);currentLosers.add(l)}
  }
  if(counts.AFC!==3||counts.NFC!==3)throw Error('Invalid manual wildcard conference count');
+ // Once the commissioner establishes the official eight-team bracket, its
+ // first-round participants certify wildcard advancement, not mutable scores.
+ if(week>=15){
+  const first=(bracket||[]).filter(n=>Number(n.r)===1);
+  const official=first.flatMap(n=>[id(n.t1),id(n.t2)]);
+  if(first.length!==4||new Set(official).size!==8||
+    official.some(x=>!field.has(x))||byes.some(x=>!official.includes(x))||
+    first.some(n=>conf(id(n.t1))!==conf(id(n.t2)))||
+    ['AFC','NFC'].some(c=>official.filter(x=>conf(x)===c).length!==4))
+   throw Error('Unverified official championship field');
+  const officialSet=new Set(official);
+  for(const pair of titleGroups.filter(p=>p!==cross[0])){
+   const participants=pair.map(m=>id(m.roster_id));
+   if(participants.filter(x=>officialSet.has(x)).length!==1)
+    throw Error('Official bracket conflicts with wildcard pairing');
+  }
+  alive=officialSet;
+  eliminated.clear();
+  for(const x of field)if(!alive.has(x))eliminated.set(x,14);
+ }
  for(let round=1;round<=week-14;round++){
   const nodes=(bracket||[]).filter(n=>Number(n.r)===round&&(round===1||round===2&&n.t1_from?.w!=null&&n.t2_from?.w!=null||round===3&&Number(n.p)===1));
   if(nodes.length!==[4,2,1][round-1])throw Error('Incomplete official championship round');
   const next=new Set(),seen=new Set();
   for(const n of nodes){
-   const a=id(n.t1),b=id(n.t2),w=id(n.w),l=id(n.l);
-   if(a===b||!alive.has(a)||!alive.has(b)||seen.has(a)||seen.has(b)||!([a,b].includes(w)&&[a,b].includes(l))||w===l||(round<3?conf(a)!==conf(b):conf(a)===conf(b)))throw Error('Invalid official championship advancement');
+   const a=id(n.t1),b=id(n.t2);
+   let w=id(n.w),l=id(n.l);
+   // Sleeper may omit w/l even after the official participants' scores finalize.
+   // Use the verified completed pair, never a consolation game or ambiguous tie.
+   const evidence=round===week-14?current:completedRoundMatchups[round+14]?grouped(completedRoundMatchups[round+14]):null;
+   const scorePair=evidence&&[...evidence.values()].find(p=>p.length===2&&p.some(m=>id(m.roster_id)===a)&&p.some(m=>id(m.roster_id)===b));
+   if(!w&&!l){
+    const pair=checked(scorePair);
+    const pa=Number(pair.find(m=>id(m.roster_id)===a).points),pb=Number(pair.find(m=>id(m.roster_id)===b).points);
+    if(pa===pb)throw Error('Official championship winner not verified');
+    [w,l]=pa>pb?[a,b]:[b,a];
+   }
+   if(a===b||!alive.has(a)||!alive.has(b)||seen.has(a)||seen.has(b)||!([a,b].includes(w)&&[a,b].includes(l))||w===l||(round<3?conf(a)!==conf(b):conf(a)===conf(b)))throw Error('Invalid official championship advancement: '+JSON.stringify({week,round,node:{match:n.m??null,a,b,w,l,t1_from:n.t1_from??null,t2_from:n.t2_from??null},conferences:[conf(a),conf(b)],alive:[...alive],seen:[...seen],actualMatchup:[...current.values()].find(p=>p.some(m=>id(m.roster_id)===a)&&p.some(m=>id(m.roster_id)===b))?.map(m=>({roster_id:id(m.roster_id),points:m.points}))??null}));
    seen.add(a);seen.add(b);next.add(w);eliminated.set(l,round+14);
-   if(round===week-14){
-    const pair=checked([...current.values()].find(p=>p.length===2&&p.some(m=>id(m.roster_id)===a)&&p.some(m=>id(m.roster_id)===b)));
+   if(evidence){
+    const pair=checked(scorePair);
     if(Number(pair.find(m=>id(m.roster_id)===w).points)<Number(pair.find(m=>id(m.roster_id)===l).points))throw Error('Championship score disagrees with bracket');
+   }
+   if(round===week-14){
     add(a,b);advanced.add(w);currentLosers.add(l);
    }
    if(round===3){champion=w;runner=l}

@@ -652,7 +652,7 @@ test('isolated full publisher simulation for Weeks 13 through 17',{skip:process.
    };
    const before=JSON.parse(await readFile(indexPath,'utf8'));
    let result;
-   try{result=await runGithubInquirerPublisher({archiveRoot:root,fetcher,now:new Date(stamp(week+1))});}
+   try{result=await runGithubInquirerPublisher({archiveRoot:root,fetcher,now:new Date(week>=14?Date.UTC(2026,11,17+(week-14)*7,11):Date.parse(stamp(week+1)))});}
    catch(error){result={state:'exception',reason:String(error?.stack||error)}}
    const after=JSON.parse(await readFile(indexPath,'utf8'));
    if(result.state==='completed'){
@@ -704,4 +704,46 @@ test('owner-approved Week 12 cannot be regenerated or staged from altered bytes 
  assert.throws(()=>validateApprovedWeek12Bytes(Buffer.from('{}'),preview,{schema_version:1,reports:[]}),/exact Week 10–11 predecessors/);
  const altered=structuredClone(preview);altered.reports[2].sha256=createHash('sha256').update('{}').digest('hex');
  assert.throws(()=>validateApprovedWeek12Bytes(Buffer.from('{}'),altered,production),/digest or ledger mismatch/);
+});
+
+test('2026 playoff publication holds until Thursday 06:00 Eastern and permits late recovery',async()=>{
+ const {playoffPublicationDue}=await import('../scripts/publish-inquirer-github-native.mjs');
+ for(const [week,gate] of [[14,'2026-12-17T11:00:00Z'],[15,'2026-12-24T11:00:00Z'],[16,'2026-12-31T11:00:00Z'],[17,'2027-01-07T11:00:00Z']]){
+  const t=Date.parse(gate);
+  assert.equal(playoffPublicationDue({season:2026,week,now:new Date(t-1)}),false);
+  assert.equal(playoffPublicationDue({season:2026,week,now:new Date(t)}),true);
+  assert.equal(playoffPublicationDue({season:2026,week,now:new Date(t+86400000)}),true);
+ }
+ assert.equal(playoffPublicationDue({season:2026,week:13,now:new Date('2026-12-01')}),true);
+ assert.equal(playoffPublicationDue({season:2027,week:1,now:new Date('2027-09-01')}),true);
+});
+test('established official bracket supersedes zeroed or reversed wildcard points',async()=>{
+ const {championshipContext}=await import('../netlify/functions/lib/inquirer-championship-context.mjs');
+ const conferenceById=Object.fromEntries(rosters.map(r=>[String(r.roster_id),r.roster_id<=16?'AFC':'NFC']));
+ const byePair=['1','17'];
+ const wild=[[1,17],[2,7],[3,6],[4,5],[18,23],[19,22],[20,21]];
+ const official=[[1,2],[3,4],[17,18],[19,20]];
+ const rows=(pairs,zero=false)=>pairs.flatMap(([a,b],i)=>[{roster_id:a,matchup_id:i+1,points:zero?0:120,players_points:{a:120}},{roster_id:b,matchup_id:i+1,points:zero?0:100,players_points:{b:100}}]);
+ const bracket=official.map(([a,b])=>({r:1,t1:a,t2:b,w:a,l:b}));
+ const input={week:15,bracket,rosters,conferenceById,matchups:rows(official),wildcardMatchups:rows(wild,true),byePair};
+ const result=championshipContext(input);
+ assert.equal(result.verifiedPairs.size,8);
+ assert.equal(result.contexts['7'].eliminated_week,14);
+ assert.equal(result.contexts['2'].eliminated_week,15);
+ // Real Sleeper returned official t1/t2 but null w/l despite final scoring.
+ const blank=bracket.map(n=>({...n,w:null,l:null}));
+ const fallback=championshipContext({...input,bracket:blank});
+ assert.deepEqual(fallback,result);
+ const tie=rows(official);tie[0].points=tie[1].points;
+ assert.throws(()=>championshipContext({...input,bracket:blank,matchups:tie}),/winner not verified/);
+ const partial=structuredClone(blank);partial[0].w=1;
+ assert.throws(()=>championshipContext({...input,bracket:partial}),/Invalid official championship advancement/);
+ const second=[[1,3],[17,19]];
+ const past=[...blank,...second.map(([a,b])=>({r:2,t1:a,t2:b,w:null,l:null,t1_from:{w:1},t2_from:{w:2}}))];
+ const next=championshipContext({...input,week:16,bracket:past,matchups:rows(second),completedRoundMatchups:{15:rows(official)}});
+ assert.equal(next.contexts['1'].advanced_this_week,true);
+ assert.equal(next.contexts['3'].eliminated_week,16);
+ assert.throws(()=>championshipContext({...input,week:16,bracket:past,matchups:rows(second)}),/scoring not finalized/);
+ const invalid=structuredClone(bracket);invalid[0].t2=8;invalid[0].l=8;
+ assert.throws(()=>championshipContext({...input,bracket:invalid}),/official championship field/);
 });

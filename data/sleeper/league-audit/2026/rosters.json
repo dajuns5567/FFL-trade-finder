@@ -978,6 +978,7 @@
       "13423",
       "2359",
       "3163",
+      "4118",
       "4968",
       "5378",
       "5859",
@@ -985,7 +986,6 @@
       "6183",
       "7569",
       "7588",
-      "7666",
       "7672",
       "8137",
       "8172",
@@ -1009,7 +1009,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 155,
-      "waiver_position": 31,
+      "waiver_position": 32,
       "wins": 13
     },
     "starters": [
@@ -1162,7 +1162,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 175,
-      "waiver_position": 32,
+      "waiver_position": 31,
       "wins": 1
     },
     "starters": [

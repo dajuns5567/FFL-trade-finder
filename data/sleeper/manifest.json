@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-23T05:57:59.767Z",
+  "generatedAt": "2026-12-23T13:43:56.471Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -2658,7 +2658,7 @@
     "diagnostics": {
       "finalGames": 224,
       "qualifiedPlayerGames": 14752,
-      "rejectedPlayerGames": 17395,
+      "rejectedPlayerGames": 17399,
       "ignoredGames": 0
     }
   },

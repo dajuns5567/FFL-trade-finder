@@ -1,7 +1,7 @@
 // Disposable archive checkout only; no write credentials, git push, or deployment.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {runGithubInquirerPublisher,verifyForwardPublicationLedger,inquirerPublicationPlan} from './publish-inquirer-github-native.mjs';
+import {runGithubInquirerPublisher,verifyForwardPublicationLedger,inquirerPublicationPlan,playoffPublicationDue} from './publish-inquirer-github-native.mjs';
 import {githubPublishedInquirerIndex,githubPublishedInquirerEdition} from '../netlify/functions/lib/inquirer-github-published.mjs';
 import {verifyDeployedInquirerCompatibility} from './verify-deployed-inquirer-compatibility.mjs';
 const root=path.resolve(process.env.INQUIRER_GITHUB_ARCHIVE_ROOT||'../history/inquirer-archive');
@@ -10,7 +10,21 @@ const readIndex=()=>fs.readFile(indexFile,'utf8').then(JSON.parse).catch(e=>{if(
 let result;
 try{
  const before=await readIndex();
- result=await runGithubInquirerPublisher({archiveRoot:root});
+ const clock=new Date();
+ result=await runGithubInquirerPublisher({archiveRoot:root,now:clock});
+ if(result.state==='scheduled-hold'){
+  // Shadow only: first verify the real clock held the archive unchanged,
+  // then test generation after the gate without modifying the real clock
+  // or providing writer permissions. NFL finalization remains a live check.
+  if(JSON.stringify(await readIndex())!==JSON.stringify(before))throw Error('Scheduled hold changed the archive');
+  let simulated=new Date(clock);
+  const bound=clock.getTime()+7*86400000;
+  while(!playoffPublicationDue({season:result.season,week:result.week,now:simulated})&&simulated.getTime()<bound)
+   simulated=new Date(simulated.getTime()+60000);
+  if(!playoffPublicationDue({season:result.season,week:result.week,now:simulated}))throw Error('Shadow could not find the verified playoff gate');
+  console.log('INQUIRER_SHADOW_CLOCK '+JSON.stringify({held:true,actual:clock.toISOString(),simulated:simulated.toISOString(),week:result.week}));
+  result=await runGithubInquirerPublisher({archiveRoot:root,now:simulated});
+ }
  console.log('INQUIRER_SHADOW_RESULT '+JSON.stringify(result));
  if(!['completed','up-to-date'].includes(result.state))throw Error('Shadow cannot certify publication: '+JSON.stringify(result));
  const after=await readIndex();

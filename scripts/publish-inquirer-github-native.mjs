@@ -756,6 +756,16 @@ async function stageApprovedWeek12({archiveRoot,index,previous,historical,fetche
  return{...resultStatus,stage:'staged',sha256:row.sha256,path:row.path,generated_at:row.generated_at,approved_preview_preserved:true};
 }
 
+// Fixed 2026 league playoff calendar; no effect on other seasons or weeks.
+export function playoffPublicationDue({season,week,now=new Date()}){
+ if(season!==2026||week<14||week>17)return true;
+ if(!Number.isInteger(week)||!Number.isFinite(now.getTime()))throw Error('Invalid playoff publication clock');
+ // Weeks 14–17 finish before the following Thursdays (Eastern Standard Time).
+ // Explicit dates avoid moving the gate if the NFL schedule changes weekdays.
+ const gates={14:'2026-12-17T11:00:00Z',15:'2026-12-24T11:00:00Z',16:'2026-12-31T11:00:00Z',17:'2027-01-07T11:00:00Z'};
+ return now.getTime()>=Date.parse(gates[week]);
+}
+
 export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=new Date(),retryBank=0}={}){
  if(!archiveRoot)throw Error('Required GitHub archive worktree path missing');
  const read=async(file)=>JSON.parse(await fs.readFile(path.join(archiveRoot,file),'utf8'));
@@ -788,6 +798,7 @@ export async function runGithubInquirerPublisher({archiveRoot,fetcher=fetch,now=
  const plan=inquirerPublicationPlan({season,current,index});
  if(plan.state!=='due')return plan;
  const week=plan.week;
+ if(!playoffPublicationDue({season,week,now}))return{state:'scheduled-hold',season,week,reason:'Playoff edition scheduled for Thursday 6 AM Eastern',stage:'playoff-publication-clock'};
  console.info('github-inquirer-backlog',JSON.stringify({season,first_unpublished_week:week,finalized_through:plan.finalized_through,missing_weeks:plan.missing_weeks}));
  // The forward index binds the exact previous issue. An old orphan file
  // must never override the canonical predecessor for Week 11 onward.

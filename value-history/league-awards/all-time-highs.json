@@ -2,17 +2,17 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-22T22:03:54.668Z",
+  "latest_observation_at": "2026-12-23T02:24:10.585Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "7e8721385242a4b70cd46a8765209bec073f2dc5",
-  "canonical_fingerprint": "1yt5u1j",
+  "canonical_fingerprint": "arrww9",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "1",
-      "score": 0.790566285128562,
-      "detail": "6 trades • +3,770 net edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 0.7918918766521016,
+      "detail": "6 trades • +3,746 net edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -24,9 +24,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": 0.8962065738134711,
-      "detail": "14 trades • +4,359 net edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 0.8968756373098827,
+      "detail": "14 trades • +4,331 net edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -1130,9 +1130,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "1",
-      "score": 1887,
-      "detail": "Bhayshul Tuten • 5,724 vs next asset 3,837 • crown gap +1,887",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 1892,
+      "detail": "Bhayshul Tuten • 5,722 vs next asset 3,830 • crown gap +1,892",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "crown-jewel",
@@ -1200,9 +1200,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "11",
-      "score": 852,
-      "detail": "Cam Ward • 5,912 vs next asset 5,060 • crown gap +852",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 897,
+      "detail": "Cam Ward • 5,950 vs next asset 5,053 • crown gap +897",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "crown-jewel",
@@ -2026,9 +2026,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "1",
-      "score": -3769.8068676858848,
-      "detail": "+3,770 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": -3745.9462202621717,
+      "detail": "+3,746 cumulative trade edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -2040,9 +2040,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": -4359.323899834211,
-      "detail": "+4,359 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": -4331.223232984926,
+      "detail": "+4,331 cumulative trade edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -2243,9 +2243,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "32",
-      "score": 7445.75,
-      "detail": "-7,446 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 7449.75,
+      "detail": "-7,450 cumulative trade edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -3398,9 +3398,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "5",
-      "score": 51452,
-      "detail": "51,452 current player value",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 51476,
+      "detail": "51,476 current player value",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "roster-value",
@@ -4485,9 +4485,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "1",
-      "score": 0.790566285128562,
-      "detail": "6 trades • +3,770 net edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 0.7918918766521016,
+      "detail": "6 trades • +3,746 net edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -4499,9 +4499,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": 0.8962065738134711,
-      "detail": "14 trades • +4,359 net edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 0.8968756373098827,
+      "detail": "14 trades • +4,331 net edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -5374,9 +5374,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "32",
-      "score": 3759,
-      "detail": "3,759 largest current trade deficit",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 3766,
+      "detail": "3,766 largest current trade deficit",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -5605,9 +5605,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "1",
-      "score": 1887,
-      "detail": "Bhayshul Tuten • 5,724 vs next asset 3,837 • crown gap +1,887",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 1892,
+      "detail": "Bhayshul Tuten • 5,722 vs next asset 3,830 • crown gap +1,892",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5675,9 +5675,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "11",
-      "score": 852,
-      "detail": "Cam Ward • 5,912 vs next asset 5,060 • crown gap +852",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 897,
+      "detail": "Cam Ward • 5,950 vs next asset 5,053 • crown gap +897",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5710,9 +5710,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "16",
-      "score": 102,
-      "detail": "Jeremiyah Love • 7,622 vs next asset 7,520 • crown gap +102",
-      "captured_at": "2026-12-22T16:50:01.183Z"
+      "score": 106,
+      "detail": "Jeremiyah Love • 7,626 vs next asset 7,520 • crown gap +106",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6501,9 +6501,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "1",
-      "score": -3769.8068676858848,
-      "detail": "+3,770 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": -3745.9462202621717,
+      "detail": "+3,746 cumulative trade edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6515,9 +6515,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "3",
-      "score": -4359.323899834211,
-      "detail": "+4,359 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": -4331.223232984926,
+      "detail": "+4,331 cumulative trade edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6718,9 +6718,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "32",
-      "score": 7445.75,
-      "detail": "-7,446 cumulative trade edge",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 7449.75,
+      "detail": "-7,450 cumulative trade edge",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "fleecer:trade-adjusted-v1",
@@ -7873,9 +7873,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "5",
-      "score": 51452,
-      "detail": "51,452 current player value",
-      "captured_at": "2026-12-22T22:00:18.438Z"
+      "score": 51476,
+      "detail": "51,476 current player value",
+      "captured_at": "2026-12-23T02:24:10.585Z"
     },
     {
       "award_key": "roster-value",

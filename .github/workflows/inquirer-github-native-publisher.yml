@@ -187,7 +187,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -235,6 +235,44 @@ jobs:
         env:
           INQUIRER_GITHUB_ARCHIVE_ROOT: ../history/inquirer-archive
         run: node scripts/verify-inquirer-published-readback.mjs
+      - name: Verify real Week 15 generation in a disposable archive before release
+        if: github.head_ref == 'fix/inquirer-playoff-thursday-20261222'
+        working-directory: source
+        timeout-minutes: 20
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          import os from 'node:os';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import {runGithubInquirerPublisher,verifyForwardPublicationLedger} from './scripts/publish-inquirer-github-native.mjs';
+          import {githubPublishedInquirerIndex,githubPublishedInquirerEdition} from './netlify/functions/lib/inquirer-github-published.mjs';
+          const root=await fs.mkdtemp(path.join(os.tmpdir(),'inquirer-week15-shadow-'));
+          try{
+            await fs.cp('../history/inquirer-archive',root,{recursive:true});
+            const before=JSON.parse(await fs.readFile(path.join(root,'forward/index.json'),'utf8'));
+            assert.equal(before.reports.at(-1)?.week,14,'Expected the immutable Week 14 predecessor');
+            // Simulate the first authorized clock instant without changing NFL
+            // completion, bracket, score, projection, or editorial admission checks.
+            const result=await runGithubInquirerPublisher({archiveRoot:root,now:new Date(Math.max(Date.now(),Date.parse('2026-12-24T11:00:00Z')))});
+            assert.equal(result.state,'completed',JSON.stringify(result));
+            assert.equal(result.week,15);
+            const after=JSON.parse(await fs.readFile(path.join(root,'forward/index.json'),'utf8'));
+            assert.deepEqual(after.reports.slice(0,-1),before.reports);
+            assert.equal(after.reports.length,before.reports.length+1);
+            await verifyForwardPublicationLedger(after,root);
+            const fetchLocal=async url=>{
+              const rel='forward/'+url.split('/forward/').at(-1).split('?')[0];
+              assert.match(rel,/^forward\/(index\.json|2026\/week-\d{2}\.json)$/);
+              return new Response(await fs.readFile(path.join(root,rel)),{status:200});
+            };
+            const index=await githubPublishedInquirerIndex(fetchLocal);
+            assert.equal(index.reports.at(-1).week,15);
+            const issue=await githubPublishedInquirerEdition(2026,15,fetchLocal);
+            assert.equal(issue?.teams?.length,32);
+            console.log('REAL_WEEK15_SHADOW_PASS '+JSON.stringify({week:15,teams:32,sha256:after.reports.at(-1).sha256}));
+          }finally{await fs.rm(root,{recursive:true,force:true});}
+          NODE
       - name: Confirm current production site consumes public GitHub archive without a deployment
         if: github.head_ref != 'release/v105-new-netlify-cutover-20261206'
         working-directory: source

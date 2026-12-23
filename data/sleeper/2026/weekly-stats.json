@@ -515487,7 +515487,11 @@
       "gp": 1,
       "pos_rank_half_ppr": 999,
       "pos_rank_ppr": 999,
-      "pos_rank_std": 999
+      "pos_rank_std": 999,
+      "st_snp": 18,
+      "tm_def_snp": 63,
+      "tm_off_snp": 72,
+      "tm_st_snp": 29
     },
     "12923": {
       "gms_active": 1,

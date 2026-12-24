@@ -38,7 +38,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Laiatu Latu’s 23.7 points were a welcome interruption to a 0–13 season. Buffalo can at least offer him a winter without another standings update."
   ],
   "outlook": [
-   "Take the shortlist into offseason. Walk away when the asking price exceeds the football case."
+   "Buffalo enters the offseason at 0–13. The shopping list needs affordable contributors, not a fantasy auction in which every other manager gets to name the price."
   ]
  },
  "2": {
@@ -74,7 +74,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "John Metchie III edged Kirk Cousins 17.3 to 16.5. For a 6–7 club, that is a rare argument in which both sides have something to offer."
   ],
   "outlook": [
-   "Go into offseason with a capital limit. Save picks for a role the roster genuinely needs."
+   "The Jets finished 6–7 and have draft capital to protect. A future pick is worth more than the satisfaction of winning a negotiation for a redundant player."
   ]
  },
  "5": {
@@ -84,7 +84,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Caleb Williams put up 30.5 and Will Lee III added 25.0. The Ravens found plenty of December production, just not a way to rewind the bracket."
   ],
   "outlook": [
-   "Bring the retention board to offseason. Reopen decisions when the available return changes."
+   "Baltimore’s 8–5 season leaves a useful core. The retention board is a working list, not a lifetime membership card; a sufficiently good offer can still change the picture."
   ]
  },
  "6": {
@@ -94,7 +94,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Myles Garrett’s 35.6 points made a persuasive case for keeping him; the 2–11 record made a considerably less persuasive case for keeping everything around him."
   ],
   "outlook": [
-   "Use offseason to rank the personnel questions. Resolve the most consequential one before shopping for extras."
+   "Cincinnati’s 2–11 season leaves a crowded offseason agenda. A substantial lineup upgrade would be more useful than a dozen transactions that merely rearrange the furniture."
   ]
  },
  "7": {
@@ -104,7 +104,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Andy Dalton’s 22.6 and Elic Ayomanor’s 19.0 gave Cleveland useful depth. Unfortunately the injury-insurance policy does not cover a completed playoff elimination."
   ],
   "outlook": [
-   "Prepare an emergency replacement list for offseason. Set the budget while nobody is holding the manager hostage."
+   "Cleveland’s 8–5 roster has an offseason to build injury insurance at sensible prices. The best time to buy a replacement is before the other manager knows the starter is missing."
   ]
  },
  "8": {
@@ -114,7 +114,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Yaya Diaby’s 33.7 points and Khalil Shakir’s 25.0 made a loud argument on a 4–9 roster. Neither needed a publicity budget."
   ],
   "outlook": [
-   "For offseason, investigate the understated producers. Buy useful work instead of buying publicity."
+   "Pittsburgh finished 4–9. Dependable output at an ordinary price would do more for the Steelers than paying a premium for the next fashionable name on the trade board."
   ]
  },
  "9": {
@@ -137,7 +137,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Bryce Young’s 29.7 dwarfed Jamien Sherwood’s 7.0 among the measured performances. Indianapolis has a reason to resist a bargain-bin offer for its quarterback."
   ],
   "outlook": [
-   "Enter offseason with a credible alternative. Negotiating improves when walking away is possible."
+   "Indianapolis finished 4–8–1. A credible alternative to any expensive acquisition gives the Colts something valuable in negotiations: the ability to close the app."
   ]
  },
  "11": {
@@ -147,7 +147,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Cam Ward’s 16.8 and Marvin Harrison Jr.’s 15.8 were separated by roughly a point. Jacksonville’s development projects at least supplied a little competition for the front page."
   ],
   "outlook": [
-   "Set the development milestones for offseason. Review them when NFL opportunities actually change."
+   "Jacksonville’s 3–9–1 finish leaves its young players time to develop. The next meaningful milestones are NFL opportunities, not another round of offseason optimism."
   ]
  },
  "12": {
@@ -157,7 +157,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Josh Hines-Allen’s 37.9 points exceeded DK Metcalf’s 12.7 by 25.2. Tennessee found a rather extreme definition of sharing the workload."
   ],
   "outlook": [
-   "For offseason, assess the scoring distribution. Seek coverage in the places where credible production is scarce."
+   "Tennessee’s 8–5 record leaves a credible base. The offseason challenge is to spread dependable production across the lineup instead of asking one or two players to carry the entire operation."
   ]
  },
  "13": {
@@ -179,7 +179,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Azareye’h Thomas delivered 17.6 while the Chiefs gained 5,605 dynasty points. Kansas City’s December accounting department had a much better season than its 1–12 scoreboard."
   ],
   "outlook": [
-   "Map scarce roles before offseason. Protect positions that are difficult to replace."
+   "Kansas City’s 1–12 finish leaves plenty of work despite its market gains. Scarce starting positions deserve more of the budget than another player who duplicates an existing option."
   ]
  },
  "15": {
@@ -189,7 +189,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Byron Murphy II supplied 24.7 and Chris Brooks 14.4. The Raiders’ 1–12 season makes that pair a useful reminder that a liquidation sale need not include every shelf."
   ],
   "outlook": [
-   "Review the investment horizons during offseason. Pay for opportunity, not a preferred date of birth."
+   "Las Vegas finished 1–12. Useful NFL opportunities matter more than birthdays alone; the Raiders have room for both young assets and established contributors at defensible prices."
   ]
  },
  "16": {
@@ -199,7 +199,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Arvell Reese scored 25.4 and Jacob Parrish 18.7. The Chargers’ defenders are supplying a convincing advertisement for their roster spots."
   ],
   "outlook": [
-   "Review actual eligibility for offseason. Build alternatives that can legally fill the slots."
+   "The Chargers finished 8–5. Versatility has genuine value when the players can legally cover the required slots; buying several interchangeable players for one slot is a different business."
   ]
  },
  "17": {
@@ -209,7 +209,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Kayvon Thibodeaux and Travis Etienne Jr. finished at 14.8 and 14.4 respectively. Dallas at least has two contributors willing to disagree with the falling market."
   ],
   "outlook": [
-   "Separate price and output during offseason. Pay an amount the expected role can justify."
+   "Dallas finished 6–7 with a declining market valuation. The offseason offers a chance to buy production at a price supported by the player’s opportunity, rather than a reassuring number on a ranking page."
   ]
  },
  "18": {
@@ -237,6 +237,9 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Philadelphia’s championship run ended against San Francisco, 153.0–56.8. Its 8–5 regular-season record is unchanged.",
    "Justin Herbert’s 21.0 and Chop Robinson’s 20.0 offered something to retain; Devin Singletary’s zero was rather less helpful. The offseason offers a chance to address depth without panic buying.",
    "The Giants finished 8–5, Washington 6–7 and Dallas 6–7. The NFC East table remains history, not a route back into the championship."
+  ],
+  "management": [
+   "The missed WR call: Reggie Virgil beat Rashee Rice by 16.2. Rashee Rice started in the WR slot. The losing margin was 96.2; the documented alternate offered only 16.2."
   ]
  },
  "20": {
@@ -246,7 +249,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Trent McDuffie scored 28.5 and Jordan Love added 25.9. Washington’s 6–7 record suggests the supporting cast could use a few more speaking parts."
   ],
   "outlook": [
-   "For offseason, identify recurring risks. Leave room in the roster for ordinary scoring uncertainty."
+   "Washington finished 6–7. The next roster needs enough depth to absorb ordinary weekly swings without requiring the manager to treat every disappointing box score as a restructuring announcement."
   ]
  },
  "21": {
@@ -256,7 +259,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Dak Prescott delivered 26.4 and Braelon Allen 21.6. Chicago’s 4–9 season is not an argument for discarding the people who showed up."
   ],
   "outlook": [
-   "Order the decisions for offseason. Address genuine deadlines before optional improvements."
+   "Chicago finished 4–9. The most urgent lineup deficiencies deserve first claim on the offseason budget; optional improvements can wait for better terms."
   ]
  },
  "22": {
@@ -266,7 +269,10 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Lukas Van Ness’s 24.8 and Blake Corum’s 23.4 were separated by 1.4 points. Detroit has two useful December performances and no need to invent a job promotion for either."
   ],
   "outlook": [
-   "Finish role verification for offseason. Keep uncertain projections separate from observed work."
+   "Detroit’s 9–4 season leaves useful production to retain. A genuine NFL role is worth more than an imagined promotion, even if the rumor makes a more exciting trade pitch."
+  ],
+  "players": [
+   "The weekly contribution for Detroit Lions includes Lukas Van Ness (24.8 fantasy points); the longer reference is Tee Higgins (17.7 per game, 12 weeks). Van Ness and Higgins give Detroit two different kinds of production to build around. A single Sunday is not a promotion notice; sustained NFL opportunities matter more than a hot box score. Blake Corum contributed 23.4 NFL fantasy points."
   ]
  },
  "23": {
@@ -276,7 +282,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Jermod McCoy scored 36.6 and Fernando Mendoza added 26.3. Green Bay’s youngsters have put some fairly persuasive numbers on the succession plan."
   ],
   "outlook": [
-   "For offseason, put realistic replacement costs beside Jermod McCoy. Spend where the depth actually breaks down."
+   "Green Bay finished 5–8. The offseason has room for affordable depth around its productive players; a first-round pick is a rather expensive emergency repair kit."
   ]
  },
  "24": {
@@ -286,7 +292,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Christian McCaffrey delivered 28.2. Minnesota’s 9–4 finish did not buy a divisional berth, but selling useful production simply because the season ended would be a peculiar victory lap."
   ],
   "outlook": [
-   "Set the investment limit for offseason. Protect recurring production without ruling out a useful return."
+   "Minnesota finished 9–4. The Vikings can retain dependable production without declaring every useful player immune from a sufficiently attractive offer."
   ]
  },
  "25": {
@@ -296,7 +302,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Kool-Aid McKinstry’s 16.0 and Antonio Williams’s 14.6 made a close contest for Atlanta’s internal bragging rights. The club can afford to demand more than a famous name in its next trade."
   ],
   "outlook": [
-   "In offseason, identify roles that could expand. Verify the opportunity before bidding."
+   "Atlanta finished 4–9. Players with a plausible route to more NFL work are worth the Falcons’ attention; a dramatic highlight alone is not a job description."
   ]
  },
  "26": {
@@ -306,7 +312,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Cam Skattebo’s 19.2 and Jahan Dotson’s 18.0 make a useful pair of receipts for Carolina’s next negotiation. A pretty trade graphic is not a third scoring contribution."
   ],
   "outlook": [
-   "Bring actual offers to offseason. Decline the deals that merely rearrange the problem."
+   "Carolina finished 7–6. The offseason trade market should reward deals that actually improve the lineup, not the number of screenshots the front office can send to the group chat."
   ]
  },
  "27": {
@@ -328,7 +334,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Abdul Carter’s 34.7 nearly doubled Jonah Coleman’s 18.2. Tampa Bay’s useful production did not require a certificate of guaranteed future employment."
   ],
   "outlook": [
-   "Use offseason to price dependable alternatives. Reserve premium spending for a genuine upgrade."
+   "Tampa Bay finished 6–7. Established contributors can justify a premium when they genuinely improve the lineup; certainty bought at any price is not much of a bargain."
   ]
  },
  "29": {
@@ -338,7 +344,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Derrick Henry’s 13.4 and Demario Davis’s 11.2 led Arizona’s measured scoring. The Cardinals do not need to hold a retirement ceremony every time an established player has a quiet Sunday."
   ],
   "outlook": [
-   "For offseason, define what would justify a hold. Reconsider when the role evidence changes."
+   "Arizona finished 8–5. The Cardinals have time to distinguish a temporary scoring dip from a genuine change in role without holding an emergency clearance sale."
   ]
  },
  "30": {
@@ -348,7 +354,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "T.J. Watt delivered 42.8, more than twice DeVonta Smith’s 19.9. The Rams have a defensive headline; they still need a whole roster behind it."
   ],
   "outlook": [
-   "Arrange offseason around real lineup needs. Avoid spending twice on an already covered role."
+   "The Rams finished 6–7; the offseason offers a chance to address lineup needs across positions instead of buying additional depth where useful production already exists."
   ]
  },
  "31": {
@@ -370,7 +376,7 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
    "Montez Sweat’s 23.3 and Malik Nabers’s 21.4 supplied Seattle with a pair of useful performances. A 5–8 record is no reason to sell both just to make the transaction page look busier."
   ],
   "outlook": [
-   "Prepare the file for offseason. Let actual personnel evidence determine the next expenditure."
+   "Seattle finished 5–8. Actual NFL production should drive the next investment, not the urgency of a verdict delivered by the offseason group chat."
   ]
  }
 };
@@ -380,6 +386,6 @@ export function correctWeek15ReaderEdition(original,verifiedDigest){
   for(const s of article.sections)if(edits[s.kind])s.paragraphs=edits[s.kind];
   article.paragraphs=article.sections.flatMap(s=>s.paragraphs||[]);
  }
- d.reader_editorial_correction={id:'2026-week15-reader-r2',source_sha256:WEEK15_SOURCE_SHA,original_editorial_revision:113,presentation_only:true,original_archive_unchanged:true};
+ d.reader_editorial_correction={id:'2026-week15-reader-r3',source_sha256:WEEK15_SOURCE_SHA,original_editorial_revision:113,presentation_only:true,original_archive_unchanged:true};
  return d;
 }

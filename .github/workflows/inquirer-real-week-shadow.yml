@@ -9,6 +9,7 @@ on:
       - 'netlify/functions/inquirer-*.mjs'
       - 'netlify/functions/lib/inquirer-*.mjs'
       - 'tests/inquirer-github-native-publisher.test.mjs'
+      - 'tests/inquirer-week15-reader-correction.test.mjs'
       - '.github/workflows/inquirer-real-week-shadow.yml'
   workflow_dispatch:
 permissions:
@@ -45,6 +46,11 @@ jobs:
       - name: Run deterministic publisher regression tests
         working-directory: source
         run: node --test tests/inquirer-github-native-publisher.test.mjs
+      - name: Verify digest-bound Week 15 correction against original published bytes
+        working-directory: source
+        env:
+          INQUIRER_GITHUB_ARCHIVE_ROOT: ../history/inquirer-archive
+        run: node --test tests/inquirer-week15-reader-correction.test.mjs
       - name: Generate actual missing completed edition and verify exact reader contract (local only)
         working-directory: source
         env:

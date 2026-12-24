@@ -747,3 +747,13 @@ test('established official bracket supersedes zeroed or reversed wildcard points
  const invalid=structuredClone(bracket);invalid[0].t2=8;invalid[0].l=8;
  assert.throws(()=>championshipContext({...input,bracket:invalid}),/official championship field/);
 });
+
+
+test('Week 15 reader correction fails closed on unrelated or altered edition identity',async()=>{
+ const {correctWeek15ReaderEdition,WEEK15_SOURCE_SHA}=await import('../netlify/functions/lib/inquirer-week15-editorial-correction.mjs');
+ for(const original of [null,{season:2027,week:15,editorial_revision:113,published_locked:true},{season:2026,week:14,editorial_revision:113,published_locked:true},{season:2026,week:15,editorial_revision:112,published_locked:true},{season:2026,week:15,editorial_revision:113,published_locked:false},{season:2026,week:15,editorial_revision:113,published_locked:true}]){
+  assert.equal(correctWeek15ReaderEdition(original,WEEK15_SOURCE_SHA),original);
+ }
+ const original={season:2026,week:15,editorial_revision:113,published_locked:true};
+ assert.equal(correctWeek15ReaderEdition(original,'0'.repeat(64)),original);
+});

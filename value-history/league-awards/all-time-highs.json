@@ -2,7 +2,7 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-24T03:18:21.360Z",
+  "latest_observation_at": "2026-12-24T03:20:17.816Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "bbe153d270dbe9150052170893432ebe47793d4c",
   "canonical_fingerprint": "1ipdili",

@@ -54,6 +54,11 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='release/v113-inquirer-editorial-20261224'){
+            execFileSync(process.execPath,['scripts/build-v113-inquirer-editorial-release.mjs','--scope'],{stdio:'inherit'});
+            execFileSync(process.execPath,['scripts/build-v113-inquirer-editorial-release.mjs','--rehearse'],{stdio:'inherit'});
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='release/v112-league-hub-postseason-20261215'){
             execFileSync(process.execPath,['scripts/build-v112-league-hub-postseason-release.mjs','--scope'],{stdio:'inherit'});
             process.exit(0);

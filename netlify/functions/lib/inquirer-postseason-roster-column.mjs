@@ -418,9 +418,7 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
  const finalOutlook=outlook;
  const mover=movers[0];
  const market=hasMarket?value+(mover?' '+mover.player_name+': '+integer(mover.delta)+' dynasty points.':''):'No verified market movement is available for '+name+'.';
- const scoringAside=top&&low&&Number(top.actual)>Number(low.actual)?' '+top.name+' outscored '+low.name+' by '+one(Number(top.actual)-Number(low.actual))+' points. Apparently the roster shares a uniform, not a payroll grade.':'';
- const marketAside=hasMarket&&Number(m.delta)!==0?' '+(Number(m.delta)>0?'At least the dynasty portfolio found a way to celebrate December.':'The dynasty portfolio has apparently joined the December clearance aisle.'):'';
- const content={lede:[lead],players:[playerDesk],management:[management],'hot-seat':[hot+scoringAside],'cool-throne':[cool],value:[market+marketAside],sentiment:[fan1,fan2],outlook:[finalOutlook]};
+ const content={lede:[lead],players:[playerDesk],management:[management],'hot-seat':[hot],'cool-throne':[cool],value:[market],sentiment:[fan1,fan2],outlook:[finalOutlook]};
  // Restore omitted desks from the same canonical structure the reader requires.
  // Preserve existing headings, order and invalid/duplicate desks for admission.
  const headings={lede:'The Opening Argument',players:'The Players Behind the Numbers',management:'The Front Office', 'hot-seat':'Under the Microscope','cool-throne':'Credit Where It Is Due',value:'The Dynasty Ledger',sentiment:'From the Stands',outlook:'What Comes Next'};

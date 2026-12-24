@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "league_id": "1316867686394769408",
-  "snapshot_count": 528,
+  "snapshot_count": 529,
   "tracking_since": "2026-09-19T22:01:38.323Z",
-  "latest": "2026-12-24T10:42:08.707Z",
+  "latest": "2026-12-24T12:39:00.600Z",
   "items": [
     {
       "t": "2026-09-19T22:01:38.323Z",
@@ -4096,6 +4096,15 @@
       "t": "2026-12-24T10:42:08.707Z",
       "path": "value-history/snapshots/2026/12/2026-12-24T10-42-08-707Z.json",
       "fingerprint": "i9ebt9",
+      "count": 1105,
+      "source": "scheduled",
+      "valuation_model": "idp-v108-preserved-five-game-v103-historical-lineage",
+      "valuation_contract": "precision-idp-runtime-v108-five-game-v1"
+    },
+    {
+      "t": "2026-12-24T12:39:00.600Z",
+      "path": "value-history/snapshots/2026/12/2026-12-24T12-39-00-600Z.json",
+      "fingerprint": "apj4na",
       "count": 1105,
       "source": "scheduled",
       "valuation_model": "idp-v108-preserved-five-game-v103-historical-lineage",

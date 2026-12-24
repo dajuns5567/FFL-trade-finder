@@ -1,6 +1,7 @@
 // Read-only GitHub Actions-published editions. No Netlify Blob restore or
 // internal HTTP job is needed for future issue visibility.
 import {createHash} from 'node:crypto';
+import {correctWeek15ReaderEdition} from './inquirer-week15-editorial-correction.mjs';
 import {inquirerPreviewBuild} from './inquirer-preview-build-context.mjs';
 const ROOT='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/';
 // PR 574 has an isolated, fully published preview edition. Production and
@@ -71,5 +72,5 @@ export async function githubPublishedInquirerEdition(season,week,fetcher=fetch){
     edition.teams.some(t=>!t.inquirer_article?.headline)||
     !edition.league_overview?.headline)
   throw Error('GitHub edition failed published integrity checks');
- return edition;
+ return correctWeek15ReaderEdition(edition,row.sha256);
 }

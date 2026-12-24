@@ -1,0 +1,64 @@
+name: IDP historical evidence reconstruction (read-only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/idp-weekly-replay-research.yml'
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct pinned Week 13 evidence
+        run: |
+          set -euo pipefail
+          pin=9f47ad9d215ab629b67f1bcfe4786966738a4a98
+          git fetch --depth=1 origin "$pin"
+          root=/tmp/idp-replay
+          mkdir -p "$root/2026"
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "$pin:data/sleeper/$f" > "$root/$f"
+          done
+          test "$(git hash-object "$root/offense-history.json")" = abb31e5170d7fe7f3e673d332b75761ec0e6ec31
+          node scripts/build-idp-smoothing-compact.mjs "$root" "$root/legacy.json"
+          node scripts/build-idp-five-game-parallel.mjs "$root"
+          node scripts/attach-idp-v108-parallel-evidence.mjs "$root/legacy.json" "$root/offense-history-five-game.json" "$root/week13.json"
+          for pair in '14 e46d832d66db33a37f3267a7d1507ebb4d763ca8 91e8498f60e8ff951cb1a7ada32c085353edaf47' '15 33691135f45811e385e6133a4e37430742baeb0b b5c63bd71013f49e07cf93bb74d78bce6f9b61b5'; do
+            read -r week ref blob <<< "$pair"
+            git fetch --depth=1 origin "$ref"
+            git show "$ref:data/sleeper/offense-history.json" > "$root/week$week.json"
+            test "$(git hash-object "$root/week$week.json")" = "$blob"
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const weeks=[13,14,15].map(w=>JSON.parse(fs.readFileSync('/tmp/idp-replay/week'+w+'.json')));
+          const rec=weeks.map((w,i)=>{assert.equal(w.completedWeek,i+13); const e=w.idpProductionEvidenceV108;assert.equal(e.sourceBlob,'83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974');assert.equal(e.completedWeek,i+13);assert.equal(e.generatedAt,w.generatedAt);assert.ok(Object.keys(e.records).length>700);return e.records});
+          const weights=[.35,.25,.18,.13,.09];
+          const blend=r=>{const v=[r.raw,...r.prior.map(p=>p.score)].slice(0,5);return v.reduce((s,x,i)=>s+x*weights[i],0)/weights.slice(0,v.length).reduce((s,x)=>s+x,0)};
+          const ids=Object.keys(rec[0]).filter(id=>rec.every(r=>r[id]));
+          assert.ok(ids.length>700);
+          const p90=a=>a.sort((a,b)=>a-b)[Math.floor(.9*(a.length-1))];
+          const results=[];
+          for(const rate of [.25,.5,.75,1])for(const cap of [20,40,60]) {
+            let oldBad=0,bad=0;const moves=[],oldMoves=[],drifts=[];
+            for(const id of ids){
+              let value=blend(rec[0][id]);
+              for(let i=1;i<3;i++){
+                const before=rec[i-1][id],after=rec[i][id],d=after.raw-before.raw;
+                const step=Math.max(-cap,Math.min(cap,rate*d)),old=blend(after)-blend(before);
+                value+=step;moves.push(Math.abs(step));oldMoves.push(Math.abs(old));drifts.push(Math.abs(value-after.raw));
+                if(Math.abs(d)>.1){if(Math.sign(step)!==Math.sign(d))bad++;if(Math.sign(old)!==Math.sign(d))oldBad++;}
+              }
+            }
+            results.push({rate,cap,bad,oldBad,p90:p90(moves),oldP90:p90(oldMoves),max:Math.max(...moves),driftP90:p90(drifts)});
+          }
+          console.log('IDP_WEEKLY_RESEARCH_PASS '+JSON.stringify({n:ids.length,turner:rec.map(r=>({raw:r['11667']?.raw,active:r['11667']?blend(r['11667']):null})),results}));
+          NODE

@@ -60,5 +60,18 @@ jobs:
             }
             results.push({rate,cap,bad,oldBad,p90:p90(moves),oldP90:p90(oldMoves),max:Math.max(...moves),driftP90:p90(drifts)});
           }
+          // Stateless bounded lag alternatives: no persistent state or accumulated drift.
+          const alternatives=[];
+          for(const bound of [5,10,15,20,30,40,60])for(const share of [.25,.5,.75,1]){
+            const f=r=>Math.max(180,Math.min(1500,r.raw+Math.max(-bound,Math.min(bound,share*(blend(r)-r.raw)))));
+            let bad=0,oldBad=0;const moves=[],oldMoves=[],drifts=[];
+            for(const id of ids)for(let i=1;i<3;i++){
+              const a=rec[i-1][id],b=rec[i][id],d=b.raw-a.raw,z=f(b)-f(a),old=blend(b)-blend(a);
+              if(Math.abs(d)>.1){if(Math.sign(z)!==Math.sign(d))bad++;if(Math.sign(old)!==Math.sign(d))oldBad++;}
+              moves.push(Math.abs(z));oldMoves.push(Math.abs(old));drifts.push(Math.abs(f(b)-b.raw));
+            }
+            alternatives.push({bound,share,bad,oldBad,p90:p90(moves),oldP90:p90(oldMoves),max:Math.max(...moves),oldMax:Math.max(...oldMoves),driftP90:p90(drifts),turner:rec.map(r=>f(r['11667']))});
+          }
+          console.log('IDP_STATELESS_RESEARCH '+JSON.stringify(alternatives));
           console.log('IDP_WEEKLY_RESEARCH_PASS '+JSON.stringify({n:ids.length,turner:rec.map(r=>({raw:r['11667']?.raw,active:r['11667']?blend(r['11667']):null})),results}));
           NODE

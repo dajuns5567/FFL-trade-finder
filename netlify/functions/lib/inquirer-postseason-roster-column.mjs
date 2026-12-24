@@ -393,31 +393,17 @@ export function composePostseasonRosterColumn(t,{week,salt=0}={}){
  const variant=((id-1+5*(week-14)+Number(salt||0))%bank.length+bank.length)%bank.length;
  const row=bank[variant],render=template=>template.replace(/\{(\w+)\}/g,(_,key)=>String(context[key]??'')).trim();
  const headline=name+': '+row[0];
- const [lead,playerFact,management,hot,cool,value,fan1,fan2,outlook]=row.slice(1).map(render);
- const second=rows[1],playerDesk=playerFact+(second?' '+second.name+' contributed '+one(second.actual)+' NFL fantasy points.':'');
- // Rotate the second independent ending across the other half of the
- // roster identities. It makes a different concrete recommendation.
- const alternate=[
-  'Inspect reserve roles before paying the established-starter price.',
-  'Set the sale threshold for the strongest retained producer.',
-  'Prioritize the player whose opportunity is most verifiable.',
-  'Keep the asking price firm unless the return improves depth.',
-  'Look for a successor without sacrificing the current contributor.',
-  'Measure the premium against cheaper sources of comparable output.',
-  'Write down the evidence that would change the holding decision.',
-  'Direct the acquisition budget toward the least covered position.',
-  'Compare the cost of each possible use of the same capital.',
-  'Demand a supported reason before changing the personnel verdict.',
-  'Prepare a second target in case the first negotiation collapses.',
-  'Set aside enough reliable production to absorb speculative misses.',
-  'Require the prospective reserve to justify taking somebody’s place.',
-  'Value the future selection against the specific role being acquired.',
-  'Keep the retention decision open to a substantially better offer.',
-  'Investigate the most expensive uncertainty before adding minor pieces.'
- ];
- const finalOutlook=outlook;
+ const joke=(list,offset=0)=>pick(list,seed+offset);
+ const lead=name+' finished '+rec+'. '+status+' '+(p.bye_week_matchup?'The luxury of a bye is that even the bench cannot ruin it.':joke(['The trophy cabinet will have to survive another winter without renovations.','December has become an unusually expensive scouting trip.','The offseason has arrived without asking permission.','The championship invitation has expired, but the roster bills have not.']));
+ const playerDesk=top?top.name+' delivered '+one(top.actual)+' NFL fantasy points in Week '+week+'. '+joke(['At least somebody remembered December was football season.','That is the sort of afternoon that makes a trade inbox dangerous.','A welcome outbreak of competence.','The roster has at least one reason to keep the lights on.'],1)+(rows[1]?' '+rows[1].name+' added '+one(rows[1].actual)+' individual points.':''):'The NFL season continues for '+name+' despite its championship status.';
+ const management=manager+' recorded '+N+' roster-side transactions.'+(namedMoves[0]?' The ledger includes '+namedMoves[0].player+', '+namedMoves[0].verb+' this week.':'')+' '+(moves.length?'The transaction wire is apparently immune to playoff elimination.':'The transaction wire enjoyed a quiet afternoon.');
+ const hot=low?low.name+' finished the NFL week with '+one(low.actual)+' fantasy points. '+(Number(low.actual)<=0?'That contribution could fit comfortably on a blank receipt.':'Not exactly the sort of number that inspires a bidding war.'):'The depth chart remains an offseason concern for '+name+'.';
+ const cool=season?season.name+' averaged '+one(season.season_avg)+' points across '+season.season_games+' NFL weeks. A little recurring production is a welcome antidote to the annual dynasty lottery.':'For '+name+', the next season offers a fresh start rather than a revised scoreboard.';
  const mover=movers[0];
- const market=hasMarket?value+(mover?' '+mover.player_name+': '+integer(mover.delta)+' dynasty points.':''):'No verified market movement is available for '+name+'.';
+ const market=hasMarket?name+' moved from '+B+' to '+V+' dynasty points, a change of '+D+'. '+(Number(m.delta)>0?'The portfolio found something to celebrate.':Number(m.delta)<0?'Apparently the market has its own holiday expenses.':'The market managed a convincing impression of a parked car.')+(mover?' '+mover.player_name+' moved '+integer(mover.delta)+' dynasty points.':''):'No weekly market figure is available for '+name+'.';
+ const fan1=name+' supporters have a '+rec+' regular-season record to discuss all winter. '+joke(['The standings make a remarkably durable conversation starter.','The offseason is long enough for several competing theories.','Dynasty football never runs out of arguments, only Sundays.','The next draft cannot arrive soon enough for the impatient.'],2);
+ const fan2=joke(['The trade inbox is cheaper than a stadium renovation, at least until somebody offers a first-round pick.','A roster spot is not a lifetime achievement award.','December is an excellent time to discover that potential and production are different currencies.','The waiver wire offers no refunds for optimism.'],3);
+ const finalOutlook=p.bye_week_matchup?name+' returns for the divisional round. The complimentary week of peace is over.':name+' has the rest of the NFL season to watch its dynasty assets. The championship is somebody else’s problem now.';
  const content={lede:[lead],players:[playerDesk],management:[management],'hot-seat':[hot],'cool-throne':[cool],value:[market],sentiment:[fan1,fan2],outlook:[finalOutlook]};
  // Restore omitted desks from the same canonical structure the reader requires.
  // Preserve existing headings, order and invalid/duplicate desks for admission.

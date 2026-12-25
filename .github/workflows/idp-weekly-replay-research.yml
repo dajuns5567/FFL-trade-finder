@@ -8,7 +8,7 @@ permissions:
 jobs:
   reconstruct:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -145,4 +145,46 @@ jobs:
           console.log('IDP_PROJECTED_RESEARCH '+JSON.stringify(projection));
           console.log('IDP_STATELESS_RESEARCH '+JSON.stringify(alternatives));
           console.log('IDP_WEEKLY_RESEARCH_PASS '+JSON.stringify({n:ids.length,turner:rec.map(r=>({raw:r['11667']?.raw,active:r['11667']?blend(r['11667']):null})),results}));
+          NODE
+      - name: Assemble pinned baseline runtime for frozen consensus replay
+        run: |
+          set -euo pipefail
+          for f in valuation-idp-v25-perf.js valuation-idp-v36.js valuation-idp-v43.js value-history-v276.js sleeper-history-client-v22.js; do
+            cp "scripts/candidates/idp-preserved-production/$f" "$f"
+            node --check "$f"
+          done
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 436b999f31727ec43277603d02e486dcbaeca5c0
+      - name: Install existing headless runtime dependencies
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Paired immutable production snapshots with one verified consensus payload
+        env:
+          VALUE_HISTORY_CANDIDATE_MODEL: idp-v108-preserved-five-game-v103-historical-lineage
+          VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+          VALUE_HISTORY_V108_APPROVED: '0'
+          VALUE_HISTORY_V103_APPROVED: '0'
+          VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
+          V100_CONSENSUS_FIXTURE_FILE: /tmp/idp-replay/consensus.json
+          V100_SLEEPER_SOURCE_SHA: 33691135f45811e385e6133a4e37430742baeb0b
+        run: |
+          set -euo pipefail
+          for week in 14 15; do
+            mode=replay
+            if test "$week" = 14; then mode=record; fi
+            V100_CONSENSUS_FIXTURE_MODE="$mode" V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/week$week.json" VALUE_HISTORY_SNAPSHOT_FILE="/tmp/idp-replay/capture$week.json" ALL_TIME_HIGHS_SCHEDULED_FILE="/tmp/idp-replay/awards$week.json" V100_AUDIT_FILE="/tmp/idp-replay/audit$week.json" node scripts/value-history-headless-refresh.mjs
+            if test "$week" = 14; then sha256sum /tmp/idp-replay/consensus.json > /tmp/idp-replay/consensus.sha256; fi
+            sha256sum -c /tmp/idp-replay/consensus.sha256
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read=f=>JSON.parse(fs.readFileSync('/tmp/idp-replay/'+f+'.json'));
+          const a=read('capture14'),b=read('capture15'),c=read('consensus');
+          assert.equal(c.integrity.all_sources_valid,true);assert.ok(c.summary.successful>=7);
+          for(const s of [a,b]){assert.equal(s.provenance.candidate_read_only,true);assert.equal(s.provenance.canonical_parity,'exact');assert.ok(s.provenance.consensus_sources>=7);assert.equal(s.teams.length,32);}
+          const x=new Map(a.rows.map(r=>[String(r.id),r])),y=new Map(b.rows.map(r=>[String(r.id),r]));
+          const id='11667';assert.ok(x.has(id)&&y.has(id));
+          console.log('IDP_FROZEN_BASELINE_PASS '+JSON.stringify({sources:c.summary.successful,rows:[x.size,y.size],turner:[x.get(id),y.get(id)],fingerprints:[a.fingerprint,b.fingerprint]}));
           NODE

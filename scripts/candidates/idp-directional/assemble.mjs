@@ -29,23 +29,73 @@ for(const name of ['valuation-idp-v25-perf.js','sleeper-history-client-v22.js','
   write(name,content);
   hashes[name]=blob(content);
 }
+// V21 produces the same qualified season summaries for several callers
+// during a synchronous market build (distribution, row model and V25 audit).
+const historyScorer='valuation-idp-v21.js';
+let historySource=replace(read(historyScorer),'function realScore24(id,kind){',`let rankScores=null;
+window.withDirectionalScoreBatch = function(build) {
+  const previous=rankScores;
+  rankScores={idp:new Map(),offense:new Map(),weights:Object.entries(activeScoring24())};
+  try {return build()} finally {rankScores=previous}
+};
+function realScore24(id,kind) {
+  if(!rankScores)return calculateScore24(id,kind);
+  const key=String(id),scores=rankScores[kind];
+  if(!scores.has(key))scores.set(key,calculateScore24(id,kind));
+  return scores.get(key);
+}
+function calculateScore24(id,kind){`);
+historySource=historySource.replaceAll('of Object.entries(activeScoring24())','of (rankScores?.weights || Object.entries(activeScoring24()))');
+write(historyScorer,historySource);
+hashes[historyScorer]=blob(historySource);
+// Offensive audit consumers and the V31 model ask for the same production
+// calculation within a pass. Include position and consensus in the lookup.
+const offenseScorer='valuation-offense-v31.js';
+const offenseSource=replace(read(offenseScorer),'function production31(id,pos,c){',`let passProduction=null;
+const withHistoryBatch=window.withDirectionalScoreBatch;
+window.withDirectionalScoreBatch=function(build){
+  const previous=passProduction;
+  passProduction=new Map();
+  try{return withHistoryBatch(build)}finally{passProduction=previous}
+};
+function production31(id,pos,c){
+  if(!passProduction)return calculateProduction31(id,pos,c);
+  const key=String(id),prior=passProduction.get(key);
+  if(prior && prior.pos===pos && prior.consensus===c)return prior.production;
+  const production=calculateProduction31(id,pos,c);
+  passProduction.set(key,{pos,consensus:c,production});
+  return production;
+}
+function calculateProduction31(id,pos,c){`);
+write(offenseScorer,offenseSource);
+hashes[offenseScorer]=blob(offenseSource);
 const stages = Object.entries(hashes).filter(([p])=>p!=='valuation-idp-v25-perf.js');
 const oldScorer='436b999f31727ec43277603d02e486dcbaeca5c0';
 const history='value-history-v276.js';
 let h=read(history).replaceAll(oldModel,model).replaceAll(oldScorer,hashes['valuation-idp-v25-perf.js']).replaceAll('research-legacy-five-game-fixed-v1','research-directional-v1');
 h=replace(h,'const V108_STAGE_BLOBS=Object.freeze({','const V108_STAGE_BLOBS=Object.freeze({'+stages.map(([p,b])=>JSON.stringify('/'+p)+':'+JSON.stringify(b)+',').join(''));
-// The two additional candidate stages are external scripts in the page.
+// Verify the actual stage scripts loaded by this page.
 // Bind their Git blob versions to browser-enforced integrity on their original
 // requests. A load receipt is issued only after the browser accepts the bytes.
-const sri=Object.fromEntries(stages.map(([name])=>[name,'sha384-'+createHash('sha384').update(read(name)).digest('base64')]));
-h=replace(h,'verifiedV102ScorerBlob(sources[path],blob)',`Object.hasOwn(${JSON.stringify(sri)},path.slice(1))
-      ? (() => {
-          const src=path+'?v='+blob;
-          const tags=Array.from(document.scripts).filter(s=>s.getAttribute('src')===src);
-          return tags.length===1 && tags[0].integrity===${JSON.stringify(sri)}[path.slice(1)] &&
-            tags[0].dataset.directionalVerified==='1';
-        })()
-      : verifiedV102ScorerBlob(sources[path],blob)`);
+const attested = {...hashes};
+for(const name of ['valuation-idp-v36.js','valuation-idp-v43.js'])attested[name]=blob(read(name));
+const sri=Object.fromEntries(Object.keys(attested).map(name=>[name,'sha384-'+createHash('sha384').update(read(name)).digest('base64')]));
+const verifyStart=h.indexOf("  const paths=['/valuation-idp-v25-perf.js','/valuation-idp-v43.js'];");
+const healthStart=h.indexOf('    const h=window.valueHistoryV108EvidenceHealth();',verifyStart);
+const endVerify=h.indexOf('  const v94=scorer.includes',healthStart);
+const catchVerify=h.indexOf('}catch',endVerify);
+assert.ok(verifyStart>0 && healthStart>verifyStart && endVerify>healthStart && catchVerify>endVerify);
+h=h.slice(0,verifyStart)+`  const v108Marker=window.fflIdpScoringModelV94==='research-directional-v1';
+    window.valueHistoryModelV90=null;
+    window.__v108ValuationEraReadOnly=true;
+    window.valueHistoryV108StageBlobs=null;
+    const scripts=Array.from(document.scripts);
+    const exact=Object.entries(V108_STAGE_BLOBS).every(([path,blob])=>{
+      const tags=scripts.filter(s=>s.getAttribute('src')===path+'?v='+blob);
+      return tags.length===1 && tags[0].integrity===${JSON.stringify(sri)}[path.slice(1)] &&
+        tags[0].dataset.directionalVerified==='1';
+    });
+`+h.slice(healthStart,h.indexOf('  }',h.indexOf('return window.valueHistoryModelV90;',healthStart)))+h.slice(catchVerify);
 const start=h.indexOf('window.valueHistoryV108EvidenceHealth=function()');
 assert.ok(start>0);
 const check='if(Array.isArray(trace.weights)';
@@ -84,7 +134,7 @@ for(const [p,b] of Object.entries(hashes)){
   if(entry)loader=replace(loader,entry[0],JSON.stringify(p)+': '+JSON.stringify(b));
   else loader=replace(loader,'const versioned={','const versioned={\n  '+JSON.stringify(p)+': '+JSON.stringify(b)+',');
 }
-const attestedTags=stages.map(([name,b])=>{
+const attestedTags=Object.entries(attested).map(([name,b])=>{
   const src='src="/'+name+'?v='+b+'"';
   const verified=src+' integrity="'+sri[name]+'" onload="if(event.isTrusted &amp;&amp; this.integrity)this.dataset.directionalVerified=1"';
   return [src,verified];

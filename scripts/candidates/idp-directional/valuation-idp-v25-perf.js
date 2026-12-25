@@ -135,7 +135,9 @@ function historicalBenchmarkMetrics25(a){
 }
 let evidenceRef25=null;
 let cache25=null,statsRef25=null,playersRef25=null,consensusRef25=null,leagueRef25=null,planKey25='',baseAuditCache25=new Map(),metricsCache25=new Map(),scoreCache25=new Map(),contextCache25=new Map();
+let batchPlanKey=null;
 function generation25(){
+ if(batchPlanKey!==null)return batchPlanKey;
  const key=JSON.stringify(state.sleeperHistory?.weightPlan||{});
  if(statsRef25!==state.stats||playersRef25!==state.players||consensusRef25!==state.consensusComposite||leagueRef25!==state.league||planKey25!==key||evidenceRef25!==state.sleeperHistory?.idpProductionEvidence){
    evidenceRef25=state.sleeperHistory?.idpProductionEvidence;statsRef25=state.stats;playersRef25=state.players;consensusRef25=state.consensusComposite;leagueRef25=state.league;planKey25=key;cache25=null;baseAuditCache25.clear();metricsCache25.clear();scoreCache25.clear();contextCache25.clear();
@@ -172,6 +174,10 @@ let referencePass = false;
 let capture = null, referenceInputs = null;
 window.idpDirectionalPairRanker = function(terminal) {
   const pairs = new WeakMap();
+  function build() {
+    const run = window.withDirectionalScoreBatch;
+    return run ? run(terminal) : terminal();
+  }
   window.idpDirectionalReferenceRanking = function(ranked) {
     const pair = pairs.get(ranked);
     if(pair && !pair.changed)return ranked;
@@ -181,7 +187,7 @@ window.idpDirectionalPairRanker = function(terminal) {
     referenceInputs = pair?.inputs;
     referencePass = true;
     try {
-      const rows = terminal();
+      const rows = build();
       if(pair)pair.reference = rows;
       return rows;
     } finally { referenceInputs = savedInputs; referencePass = savedPass; }
@@ -191,7 +197,7 @@ window.idpDirectionalPairRanker = function(terminal) {
     const pair = {inputs:null,changed:false};
     capture = pair;
     try {
-      const rows = terminal();
+      const rows = build();
       if(pair.inputs)pairs.set(rows,pair);
       return rows;
     } finally { capture = previous; }
@@ -403,7 +409,7 @@ const blend=breakoutEvidence.verified
   idpV100CandidateFallbackValue:blend.value,
   idpV100NoInventedConsensus:sourceFree},fallback:blend.fallback};
 }
-masterRankings=function(){const inputs=referenceInputs || priorMaster25();if(capture && !referencePass)capture.inputs=inputs;return inputs.map(model25).sort((a,b)=>b.value-a.value)};
+masterRankings=function(){const inputs=referenceInputs || priorMaster25();if(capture && !referencePass)capture.inputs=inputs;const saved=batchPlanKey;batchPlanKey=generation25();try{return inputs.map(model25).sort((a,b)=>b.value-a.value)}finally{batchPlanKey=saved}};
 ensureMaster=function(){return masterRankCache||(masterRankCache=masterRankings())};
 playerRankValue=function(x){const arr=ensureMaster(),i=arr.findIndex(z=>String(z.x.id)===String(x.id));if(i<0)return{rank:999,value:1,tier:9,consensus:null,context:null};const z=arr[i],rank=i+1,tiers=[12,24,48,80,120,180,260,400,9999];let tier=tiers.findIndex(m=>rank<=m);if(tier<0)tier=8;return{rank,value:z.value,tier:tier+1,consensus:z.consensus,context:z.context}};
 baseValue=function(x){if(x.type==='pick')return pickValue(x);if(valueCache.has(x.id))return valueCache.get(x.id);const v=playerRankValue(x).value;valueCache.set(x.id,v);return v};

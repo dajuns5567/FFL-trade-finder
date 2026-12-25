@@ -64,7 +64,7 @@ test('reference reuses upstream work only within its terminal ranking generation
   const pairing=scorer.slice(scorer.indexOf('let referencePass'),scorer.indexOf('function scoring25'));
   const stage=scorer.split('\n').find(line=>line.startsWith('masterRankings=function(){const inputs='));
   const ctx=vm.createContext({window:{},generation:1,reads:0,adjust:true});
-  vm.runInContext(`let masterRankings;
+  vm.runInContext(`let masterRankings,batchPlanKey=null;const generation25=()=>String(generation);
     const priorMaster25=()=>{reads++;return [{value:generation}]};
     function model25(z){
       if(!referencePass && adjust){capture.changed=true;return {value:z.value+1}}

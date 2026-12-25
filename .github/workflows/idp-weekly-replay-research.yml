@@ -267,7 +267,7 @@ jobs:
                   if(candidate?.model!=='v114-adaptive-research-only'||candidate.generatedAt!==h.generatedAt||candidate.completedWeek!==Number(h.completedWeek)||!cr||cr.games!==games||Math.abs(cr.raw-raw)>1e-7||!Number.isFinite(cr.value)||cr.value<180||cr.value>1500)throw Error('Invalid V114 research evidence');
                   const smoothed=cr.value;`);
           s=replace(s,oldMarker,marker);write(scorer,s);
-          const bytes=Buffer.from(s),blob=createHash('sha1').update('blob '+bytes.length+'\\0').update(bytes).digest('hex');
+          const bytes=Buffer.from(s),blob=createHash('sha1').update('blob '+bytes.length).update(Buffer.from([0])).update(bytes).digest('hex');
           let c=read(client);c=replace(c,oldMarker,marker);
           c=replace(c,'    idpProductionEvidence:', '    idpResearchCandidate:j.idpResearchCandidate||null,\\n    idpProductionEvidence:'.replace('\\n','\n'));write(client,c);
           let h=read(history);h=h.replaceAll(oldMarker,marker).replaceAll(oldModel,model).replaceAll(oldBlob,blob);

@@ -98,6 +98,29 @@ jobs:
             }
             projection.push({cap,lag,anchor,conflicts,bad,p90:p90(moves),max:Math.max(...moves),driftP90:p90(drifts),maxDrift:Math.max(...drifts),turner});
           }
+          // Evaluate monotone, bounded production response with a small
+          // directional step, and explicit recovery towards raw when compatible.
+          const adaptive=[];
+          for(const rate of [.25,.4,.5])for(const cap of [40,80,120])for(const recovery of [.1,.25,.5,1])for(const anchor of ['raw','active']){
+            let wrong=0,flat=0;const moves=[],drifts=[],turner=[];
+            for(const id of ids){
+              let v=anchor==='raw'?rec[0][id].raw:blend(rec[0][id]);
+              if(id==='11667')turner.push(v);
+              for(let i=1;i<3;i++){
+                const raw=rec[i][id].raw,d=raw-rec[i-1][id].raw;
+                const sign=Math.sign(d),minimum=Math.min(cap,rate*Math.abs(d));
+                const toward=sign*(raw-v);
+                const magnitude=Math.min(cap,minimum+recovery*Math.max(0,toward-minimum));
+                const next=Math.max(180,Math.min(1500,v+sign*magnitude));
+                const delta=next-v;
+                if(Math.abs(d)>.1){if(Math.sign(delta)===-sign)wrong++;if(delta===0)flat++;}
+                moves.push(Math.abs(delta));drifts.push(Math.abs(next-raw));v=next;
+                if(id==='11667')turner.push(v);
+              }
+            }
+            adaptive.push({rate,cap,recovery,anchor,wrong,flat,p90:p90(moves),max:Math.max(...moves),driftP90:p90(drifts),maxDrift:Math.max(...drifts),turner});
+          }
+          console.log('IDP_ADAPTIVE_RESEARCH '+JSON.stringify(adaptive));
           console.log('IDP_PROJECTED_RESEARCH '+JSON.stringify(projection));
           console.log('IDP_STATELESS_RESEARCH '+JSON.stringify(alternatives));
           console.log('IDP_WEEKLY_RESEARCH_PASS '+JSON.stringify({n:ids.length,turner:rec.map(r=>({raw:r['11667']?.raw,active:r['11667']?blend(r['11667']):null})),results}));

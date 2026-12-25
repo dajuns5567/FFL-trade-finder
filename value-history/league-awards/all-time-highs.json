@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-25T03:10:28.153Z",
+  "latest_observation_at": "2026-12-25T06:07:28.744Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "322d674a19341f2bd092f656cce72104290e38f3",
-  "canonical_fingerprint": "a6aldq",
+  "canonical_fingerprint": "14unav5",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -1158,9 +1158,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "5",
-      "score": 630,
-      "detail": "Caleb Williams • 8,880 vs next asset 8,250 • crown gap +630",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 640,
+      "detail": "Caleb Williams • 8,890 vs next asset 8,250 • crown gap +640",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "crown-jewel",
@@ -1186,9 +1186,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "9",
-      "score": 3150,
-      "detail": "Joe Burrow • 8,975 vs next asset 5,825 • crown gap +3,150",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 3157,
+      "detail": "Joe Burrow • 8,984 vs next asset 5,827 • crown gap +3,157",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "crown-jewel",
@@ -1200,9 +1200,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "11",
-      "score": 1052,
-      "detail": "Cam Ward • 6,120 vs next asset 5,068 • crown gap +1,052",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 1054,
+      "detail": "Cam Ward • 6,121 vs next asset 5,067 • crown gap +1,054",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "crown-jewel",
@@ -2222,9 +2222,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 3446.3,
-      "detail": "-3,446 cumulative trade edge",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 3447.4,
+      "detail": "-3,447 cumulative trade edge",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -3132,9 +3132,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "31",
-      "score": 40272,
-      "detail": "40,272 combined value across top 5 players",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 40280,
+      "detail": "40,280 combined value across top 5 players",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "powerhouse",
@@ -3489,9 +3489,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "18",
-      "score": 43455,
-      "detail": "43,455 current player value",
-      "captured_at": "2026-12-15T16:49:00.534Z"
+      "score": 43868,
+      "detail": "43,868 current player value",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "roster-value",
@@ -3517,9 +3517,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "22",
-      "score": 56059,
-      "detail": "56,059 current player value",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 56082,
+      "detail": "56,082 current player value",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "roster-value",
@@ -5073,9 +5073,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "21",
-      "score": 5610,
-      "detail": "Javonte Williams • 2024 pick #109 • current value 5,795 • delta +5,610",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 5611,
+      "detail": "Javonte Williams • 2024 pick #109 • current value 5,796 • delta +5,611",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5332,9 +5332,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "26",
-      "score": 4327,
-      "detail": "4,327 largest current trade deficit",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 4332,
+      "detail": "4,332 largest current trade deficit",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5633,9 +5633,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "5",
-      "score": 630,
-      "detail": "Caleb Williams • 8,880 vs next asset 8,250 • crown gap +630",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 640,
+      "detail": "Caleb Williams • 8,890 vs next asset 8,250 • crown gap +640",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5661,9 +5661,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "9",
-      "score": 3150,
-      "detail": "Joe Burrow • 8,975 vs next asset 5,825 • crown gap +3,150",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 3157,
+      "detail": "Joe Burrow • 8,984 vs next asset 5,827 • crown gap +3,157",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5675,9 +5675,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "11",
-      "score": 1052,
-      "detail": "Cam Ward • 6,120 vs next asset 5,068 • crown gap +1,052",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 1054,
+      "detail": "Cam Ward • 6,121 vs next asset 5,067 • crown gap +1,054",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6697,9 +6697,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 3446.3,
-      "detail": "-3,446 cumulative trade edge",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 3447.4,
+      "detail": "-3,447 cumulative trade edge",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -7607,9 +7607,9 @@
     {
       "award_key": "powerhouse",
       "roster_id": "31",
-      "score": 40272,
-      "detail": "40,272 combined value across top 5 players",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 40280,
+      "detail": "40,280 combined value across top 5 players",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "powerhouse",
@@ -7964,9 +7964,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "18",
-      "score": 43455,
-      "detail": "43,455 current player value",
-      "captured_at": "2026-12-15T16:49:00.534Z"
+      "score": 43868,
+      "detail": "43,868 current player value",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "roster-value",
@@ -7992,9 +7992,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "22",
-      "score": 56059,
-      "detail": "56,059 current player value",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 56082,
+      "detail": "56,082 current player value",
+      "captured_at": "2026-12-25T06:07:28.744Z"
     },
     {
       "award_key": "roster-value",

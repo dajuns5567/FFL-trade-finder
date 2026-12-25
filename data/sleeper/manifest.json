@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-25T01:24:33.149Z",
+  "generatedAt": "2026-12-25T08:59:12.497Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -710,7 +710,10 @@
         "KC",
         "NE"
       ],
-      "16": []
+      "16": [
+        "PHI",
+        "HOU"
+      ]
     },
     "weekFinalityByWeek": {
       "1": {
@@ -2657,20 +2660,12 @@
       },
       "16": {
         "scheduledGames": 16,
-        "finalGames": 0,
+        "finalGames": 1,
         "ignoredGames": 0,
-        "blockingGames": 16,
+        "blockingGames": 15,
         "complete": false,
         "nullSlots": [],
         "slots": [
-          {
-            "id": "401873140",
-            "state": "blocking",
-            "teams": [
-              "PHI",
-              "HOU"
-            ]
-          },
           {
             "id": "401873141",
             "state": "blocking",
@@ -2693,6 +2688,14 @@
             "teams": [
               "SEA",
               "LAR"
+            ]
+          },
+          {
+            "id": "401873140",
+            "state": "final",
+            "teams": [
+              "PHI",
+              "HOU"
             ]
           },
           {
@@ -2795,9 +2798,9 @@
       }
     },
     "diagnostics": {
-      "finalGames": 224,
-      "qualifiedPlayerGames": 14751,
-      "rejectedPlayerGames": 17397,
+      "finalGames": 225,
+      "qualifiedPlayerGames": 14771,
+      "rejectedPlayerGames": 17531,
       "ignoredGames": 0
     }
   },

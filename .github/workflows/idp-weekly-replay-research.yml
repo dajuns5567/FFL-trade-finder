@@ -1,0 +1,309 @@
+name: IDP historical evidence reconstruction (read-only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/idp-weekly-replay-research.yml'
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct pinned Week 13 evidence
+        run: |
+          set -euo pipefail
+          pin=9f47ad9d215ab629b67f1bcfe4786966738a4a98
+          git fetch --depth=1 origin "$pin"
+          root=/tmp/idp-replay
+          mkdir -p "$root/2026"
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "$pin:data/sleeper/$f" > "$root/$f"
+          done
+          test "$(git hash-object "$root/offense-history.json")" = abb31e5170d7fe7f3e673d332b75761ec0e6ec31
+          node scripts/build-idp-smoothing-compact.mjs "$root" "$root/legacy.json"
+          node scripts/build-idp-five-game-parallel.mjs "$root"
+          node scripts/attach-idp-v108-parallel-evidence.mjs "$root/legacy.json" "$root/offense-history-five-game.json" "$root/week13.json"
+          for pair in '14 e46d832d66db33a37f3267a7d1507ebb4d763ca8 91e8498f60e8ff951cb1a7ada32c085353edaf47' '15 33691135f45811e385e6133a4e37430742baeb0b b5c63bd71013f49e07cf93bb74d78bce6f9b61b5'; do
+            read -r week ref blob <<< "$pair"
+            git fetch --depth=1 origin "$ref"
+            git show "$ref:data/sleeper/offense-history.json" > "$root/week$week.json"
+            test "$(git hash-object "$root/week$week.json")" = "$blob"
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const weeks=[13,14,15].map(w=>JSON.parse(fs.readFileSync('/tmp/idp-replay/week'+w+'.json')));
+          const rec=weeks.map((w,i)=>{assert.equal(w.completedWeek,i+13); const e=w.idpProductionEvidenceV108;assert.equal(e.sourceBlob,'83eecefba8dc8bb3ce0cf2e3bbfa04a65873b974');assert.equal(e.completedWeek,i+13);assert.equal(e.generatedAt,w.generatedAt);assert.ok(Object.keys(e.records).length>700);return e.records});
+          const weights=[.35,.25,.18,.13,.09];
+          const blend=r=>{const v=[r.raw,...r.prior.map(p=>p.score)].slice(0,5);return v.reduce((s,x,i)=>s+x*weights[i],0)/weights.slice(0,v.length).reduce((s,x)=>s+x,0)};
+          const ids=Object.keys(rec[0]).filter(id=>rec.every(r=>r[id]));
+          assert.ok(ids.length>700);
+          const p90=a=>a.sort((a,b)=>a-b)[Math.floor(.9*(a.length-1))];
+          const results=[];
+          for(const rate of [.25,.5,.75,1])for(const cap of [20,40,60]) {
+            let oldBad=0,bad=0;const moves=[],oldMoves=[],drifts=[];
+            for(const id of ids){
+              let value=blend(rec[0][id]);
+              for(let i=1;i<3;i++){
+                const before=rec[i-1][id],after=rec[i][id],d=after.raw-before.raw;
+                const step=Math.max(-cap,Math.min(cap,rate*d)),old=blend(after)-blend(before);
+                value+=step;moves.push(Math.abs(step));oldMoves.push(Math.abs(old));drifts.push(Math.abs(value-after.raw));
+                if(Math.abs(d)>.1){if(Math.sign(step)!==Math.sign(d))bad++;if(Math.sign(old)!==Math.sign(d))oldBad++;}
+              }
+            }
+            results.push({rate,cap,bad,oldBad,p90:p90(moves),oldP90:p90(oldMoves),max:Math.max(...moves),driftP90:p90(drifts)});
+          }
+          // Stateless bounded lag alternatives: no persistent state or accumulated drift.
+          const alternatives=[];
+          for(const bound of [5,10,15,20,30,40,60])for(const share of [.25,.5,.75,1]){
+            const f=r=>Math.max(180,Math.min(1500,r.raw+Math.max(-bound,Math.min(bound,share*(blend(r)-r.raw)))));
+            let bad=0,oldBad=0;const moves=[],oldMoves=[],drifts=[];
+            for(const id of ids)for(let i=1;i<3;i++){
+              const a=rec[i-1][id],b=rec[i][id],d=b.raw-a.raw,z=f(b)-f(a),old=blend(b)-blend(a);
+              if(Math.abs(d)>.1){if(Math.sign(z)!==Math.sign(d))bad++;if(Math.sign(old)!==Math.sign(d))oldBad++;}
+              moves.push(Math.abs(z));oldMoves.push(Math.abs(old));drifts.push(Math.abs(f(b)-b.raw));
+            }
+            alternatives.push({bound,share,bad,oldBad,p90:p90(moves),oldP90:p90(oldMoves),max:Math.max(...moves),oldMax:Math.max(...oldMoves),driftP90:p90(drifts),turner:rec.map(r=>f(r['11667']))});
+          }
+          // Project the old weekly smoothing target into the intersection of
+          // direction, per-transition movement, and absolute raw-distance limits.
+          // Empty intersections are counted explicitly, never concealed.
+          const projection=[];
+          for(const cap of [40,80,120,138.8439895033073])for(const lag of [20,40,60,80,120])for(const anchor of ['raw','active']){
+            let conflicts=0,bad=0;const moves=[],drifts=[],turner=[];
+            for(const id of ids){
+              let v=anchor==='raw'?rec[0][id].raw:blend(rec[0][id]);
+              if(id==='11667')turner.push(v);
+              for(let i=1;i<3;i++){
+                const raw=rec[i][id].raw,d=raw-rec[i-1][id].raw;
+                let lo=Math.max(180,v-cap,raw-lag),hi=Math.min(1500,v+cap,raw+lag);
+                if(d>0)lo=Math.max(lo,v);
+                else if(d<0)hi=Math.min(hi,v);
+                else {lo=Math.max(lo,v);hi=Math.min(hi,v);}
+                let next;
+                if(lo<=hi)next=Math.max(lo,Math.min(hi,blend(rec[i][id])));
+                else{conflicts++;next=Math.max(180,Math.min(1500,v+Math.max(-cap,Math.min(cap,raw-v))));}
+                const delta=next-v;
+                if(Math.abs(d)>.1&&Math.sign(delta)!==Math.sign(d))bad++;
+                moves.push(Math.abs(delta));drifts.push(Math.abs(next-raw));v=next;
+                if(id==='11667')turner.push(v);
+              }
+            }
+            projection.push({cap,lag,anchor,conflicts,bad,p90:p90(moves),max:Math.max(...moves),driftP90:p90(drifts),maxDrift:Math.max(...drifts),turner});
+          }
+          // Evaluate monotone, bounded production response with a small
+          // directional step, and explicit recovery towards raw when compatible.
+          const adaptive=[];
+          for(const rate of [.25,.4,.5])for(const cap of [40,80,120])for(const recovery of [.1,.25,.5,1])for(const anchor of ['raw','active']){
+            let wrong=0,flat=0;const moves=[],drifts=[],turner=[];
+            for(const id of ids){
+              let v=anchor==='raw'?rec[0][id].raw:blend(rec[0][id]);
+              if(id==='11667')turner.push(v);
+              for(let i=1;i<3;i++){
+                const raw=rec[i][id].raw,d=raw-rec[i-1][id].raw;
+                const sign=Math.sign(d),minimum=Math.min(cap,rate*Math.abs(d));
+                const toward=sign*(raw-v);
+                const magnitude=Math.min(cap,minimum+recovery*Math.max(0,toward-minimum));
+                const next=Math.max(180,Math.min(1500,v+sign*magnitude));
+                const delta=next-v;
+                if(Math.abs(d)>.1){if(Math.sign(delta)===-sign)wrong++;if(delta===0)flat++;}
+                moves.push(Math.abs(delta));drifts.push(Math.abs(next-raw));v=next;
+                if(id==='11667')turner.push(v);
+              }
+            }
+            adaptive.push({rate,cap,recovery,anchor,wrong,flat,p90:p90(moves),max:Math.max(...moves),driftP90:p90(drifts),maxDrift:Math.max(...drifts),turner});
+          }
+          // Independent stress test: longer chronological player-game prefixes
+          // already recorded by the pinned raw scorer. Do not treat these
+          // as consecutive league weeks or as a final-value replay.
+          const stress=[];
+          for(const rate of [.25,.4,.5])for(const recovery of [.1,.25,.5])for(const cap of [40,80,120]){
+            const drift=[],moves=[];let wrong=0,flat=0,n=0;
+            for(const id of Object.keys(rec[2])){
+              const r=rec[2][id],v=[...r.prior].reverse().map(p=>p.score).concat(r.raw);
+              if(v.length<3)continue;
+              let score=v[0];
+              for(let i=1;i<v.length;i++){
+                const d=v[i]-v[i-1],sign=Math.sign(d),minimum=Math.min(cap,rate*Math.abs(d));
+                const toward=sign*(v[i]-score);
+                const next=Math.max(180,Math.min(1500,score+sign*Math.min(cap,minimum+recovery*Math.max(0,toward-minimum))));
+                if(Math.abs(d)>.1){if(Math.sign(next-score)===-sign)wrong++;if(next===score)flat++;}
+                moves.push(Math.abs(next-score));drift.push(Math.abs(next-v[i]));score=next;n++;
+              }
+            }
+            stress.push({rate,recovery,cap,n,wrong,flat,p90:p90(moves),max:Math.max(...moves),driftP90:p90(drift),maxDrift:Math.max(...drift)});
+          }
+          console.log('IDP_PREFIX_STRESS '+JSON.stringify(stress));
+          console.log('IDP_ADAPTIVE_RESEARCH '+JSON.stringify(adaptive));
+          console.log('IDP_PROJECTED_RESEARCH '+JSON.stringify(projection));
+          console.log('IDP_STATELESS_RESEARCH '+JSON.stringify(alternatives));
+          console.log('IDP_WEEKLY_RESEARCH_PASS '+JSON.stringify({n:ids.length,turner:rec.map(r=>({raw:r['11667']?.raw,active:r['11667']?blend(r['11667']):null})),results}));
+          NODE
+      - name: Assemble pinned baseline runtime for frozen consensus replay
+        run: |
+          set -euo pipefail
+          for f in valuation-idp-v25-perf.js valuation-idp-v36.js valuation-idp-v43.js value-history-v276.js sleeper-history-client-v22.js; do
+            cp "scripts/candidates/idp-preserved-production/$f" "$f"
+            node --check "$f"
+          done
+          test "$(git hash-object valuation-idp-v25-perf.js)" = 436b999f31727ec43277603d02e486dcbaeca5c0
+      - name: Install existing headless runtime dependencies
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Paired immutable production snapshots with one verified consensus payload
+        env:
+          VALUE_HISTORY_CANDIDATE_MODEL: idp-v108-preserved-five-game-v103-historical-lineage
+          VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+          VALUE_HISTORY_V108_APPROVED: '0'
+          VALUE_HISTORY_V103_APPROVED: '0'
+          VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
+          V100_CONSENSUS_FIXTURE_FILE: /tmp/idp-replay/consensus.json
+          V100_SLEEPER_SOURCE_SHA: 33691135f45811e385e6133a4e37430742baeb0b
+        run: |
+          set -euo pipefail
+          for week in 14 15; do
+            mode=replay
+            if test "$week" = 14; then mode=record; fi
+            V100_CONSENSUS_FIXTURE_MODE="$mode" V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/week$week.json" VALUE_HISTORY_SNAPSHOT_FILE="/tmp/idp-replay/capture$week.json" ALL_TIME_HIGHS_SCHEDULED_FILE="/tmp/idp-replay/awards$week.json" V100_AUDIT_FILE="/tmp/idp-replay/audit$week.json" node scripts/value-history-headless-refresh.mjs
+            if test "$week" = 14; then sha256sum /tmp/idp-replay/consensus.json > /tmp/idp-replay/consensus.sha256; fi
+            sha256sum -c /tmp/idp-replay/consensus.sha256
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read=f=>JSON.parse(fs.readFileSync('/tmp/idp-replay/'+f+'.json'));
+          const a=read('capture14'),b=read('capture15'),c=read('consensus');
+          assert.equal(c.integrity.all_sources_valid,true);assert.ok(c.summary.successful>=7);
+          for(const s of [a,b]){assert.equal(s.provenance.candidate_read_only,true);assert.equal(s.provenance.canonical_parity,'exact');assert.ok(s.provenance.consensus_sources>=7);assert.equal(s.teams.length,32);}
+          const x=new Map(a.rows.map(r=>[String(r.id),r])),y=new Map(b.rows.map(r=>[String(r.id),r]));
+          const id='11667';assert.ok(x.has(id)&&y.has(id));
+          console.log('IDP_FROZEN_BASELINE_PASS '+JSON.stringify({sources:c.summary.successful,rows:[x.size,y.size],turner:[x.get(id),y.get(id)],fingerprints:[a.fingerprint,b.fingerprint]}));
+          NODE
+      - name: Build isolated experimental evidence from the three pinned weeks
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const root='/tmp/idp-replay/';
+          const inputs=[13,14,15].map(w=>JSON.parse(fs.readFileSync(root+'week'+w+'.json')));
+          const scores=new Map();
+          for(const compact of inputs){
+            const evidence=compact.idpProductionEvidenceV108;
+            const records={};
+            for(const [id,r] of Object.entries(evidence.records)){
+              const prior=scores.get(id);
+              let value=r.raw;
+              if(prior){
+                const d=r.raw-prior.raw,sign=Math.sign(d),minimum=Math.min(120,.4*Math.abs(d));
+                value=Math.max(180,Math.min(1500,prior.value+sign*Math.min(120,minimum+.25*Math.max(0,sign*(r.raw-prior.value)-minimum))));
+              }
+              assert.ok(Number.isFinite(value)&&value>=180&&value<=1500);
+              scores.set(id,{raw:r.raw,value});
+              records[id]={raw:r.raw,games:r.games,value};
+            }
+            compact.idpResearchCandidate={schema:1,model:'v114-adaptive-research-only',generatedAt:compact.generatedAt,completedWeek:compact.completedWeek,records};
+            fs.writeFileSync(root+'candidate'+compact.completedWeek+'.json',JSON.stringify(compact));
+          }
+          NODE
+      - name: Verify isolated candidate transformation and distinct identity
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const root='/tmp/idp-replay/';
+          for(const week of [13,14,15]){
+            const base=JSON.parse(fs.readFileSync(root+'week'+week+'.json'));
+            const {idpResearchCandidate:c,...rest}=JSON.parse(fs.readFileSync(root+'candidate'+week+'.json'));
+            assert.deepEqual(rest,base);
+            assert.equal(c.model,'v114-adaptive-research-only');
+            assert.equal(c.completedWeek,week);
+            assert.equal(c.generatedAt,base.generatedAt);
+            assert.equal(Object.keys(c.records).length,Object.keys(base.idpProductionEvidenceV108.records).length);
+            for(const [id,r] of Object.entries(c.records)){
+              assert.equal(r.raw,base.idpProductionEvidenceV108.records[id].raw);
+              assert.equal(r.games,base.idpProductionEvidenceV108.records[id].games);
+              assert.ok(r.value>=180&&r.value<=1500);
+            }
+          }
+          console.log('IDP_ADAPTIVE_EVIDENCE_PASS');
+          NODE
+      - name: Compare experimental runtime using identical frozen inputs
+        env:
+          VALUE_HISTORY_CANDIDATE_MODEL: idp-v114-adaptive-research-only
+          VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+          VALUE_HISTORY_V108_APPROVED: '0'
+          VALUE_HISTORY_V103_APPROVED: '0'
+          VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
+          V100_CONSENSUS_FIXTURE_FILE: /tmp/idp-replay/consensus.json
+          V100_CONSENSUS_FIXTURE_MODE: replay
+          V100_SLEEPER_SOURCE_SHA: 33691135f45811e385e6133a4e37430742baeb0b
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$GITHUB_REF" != refs/heads/main
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const read=p=>fs.readFileSync(p,'utf8'),write=(p,s)=>fs.writeFileSync(p,s);
+          const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b)};
+          const oldModel='idp-v108-preserved-five-game-v103-historical-lineage',model='idp-v114-adaptive-research-only';
+          const oldMarker='research-legacy-five-game-fixed-v1',marker='research-adaptive-v114-readonly';
+          const oldBlob='436b999f31727ec43277603d02e486dcbaeca5c0';
+          const scorer='valuation-idp-v25-perf.js',client='sleeper-history-client-v22.js',history='value-history-v276.js';
+          let s=read(scorer);
+          s=replace(s,'const smoothed=values.reduce((a,b,i)=>a+b*weights[i],0)/weights.reduce((a,b)=>a+b,0);',`const candidate=h.idpResearchCandidate,cr=candidate?.records?.[id];
+                  if(candidate?.model!=='v114-adaptive-research-only'||candidate.generatedAt!==h.generatedAt||candidate.completedWeek!==Number(h.completedWeek)||!cr||cr.games!==games||Math.abs(cr.raw-raw)>1e-7||!Number.isFinite(cr.value)||cr.value<180||cr.value>1500)throw Error('Invalid V114 research evidence');
+                  const smoothed=cr.value;`);
+          s=replace(s,oldMarker,marker);write(scorer,s);
+          const bytes=Buffer.from(s),blob=createHash('sha1').update('blob '+bytes.length).update(Buffer.from([0])).update(bytes).digest('hex');
+          let c=read(client);c=replace(c,oldMarker,marker);
+          c=replace(c,'    idpProductionEvidence:', '    idpResearchCandidate:j.idpResearchCandidate||null,\\n    idpProductionEvidence:'.replace('\\n','\n'));write(client,c);
+          let h=read(history);h=h.replaceAll(oldMarker,marker).replaceAll(oldModel,model).replaceAll(oldBlob,blob);
+          // Change only the five-game evidence verifier, retaining independent raw parity and stage integrity.
+          const start=h.indexOf('window.valueHistoryV108EvidenceHealth=function(){'),end=h.indexOf('window.valueHistoryModelV90=null;',start);
+          assert.ok(start>=0&&end>start);
+          let section=h.slice(start,end);
+          section=replace(section,'const expected=values.reduce((a,v,i)=>a+v*weights[i],0)/weights.reduce((a,v)=>a+v,0);',`const candidate=st.sleeperHistory.idpResearchCandidate,cr=candidate?.records?.[String(z.x.id)];
+               const expected=candidate?.model==='v114-adaptive-research-only'&&candidate.generatedAt===h.generatedAt&&candidate.completedWeek===completedWeek&&cr?.games===games&&Math.abs(cr.raw-trace.raw)<=1e-7&&Number.isFinite(cr.value)&&cr.value>=180&&cr.value<=1500?cr.value:NaN;`);
+          h=h.slice(0,start)+section+h.slice(end);write(history,h);
+          // Only temporary research checkout copies are modified. Original production
+          // contract files remain unchanged in Git; candidate publication is prohibited.
+          let contract=read('scripts/idp-v108-release-contract.mjs').replaceAll(oldModel,model).replaceAll(oldBlob,blob);
+          contract=replace(contract,"return env.VALUE_HISTORY_SCHEDULED_MODEL===V108_MODEL&&env.VALUE_HISTORY_V108_APPROVED==='1'&&env.GITHUB_REF==='refs/heads/main'&&['schedule','workflow_run','workflow_dispatch'].includes(String(env.GITHUB_EVENT_NAME||''));","return false;");
+          write('scripts/idp-v108-release-contract.mjs',contract);
+          let runner=read('scripts/value-history-headless-refresh.mjs').replaceAll(oldModel,model);
+          write('scripts/value-history-headless-refresh.mjs',runner);
+          console.log('IDP_RESEARCH_RUNTIME_IDENTITY '+blob);
+          NODE
+          for f in valuation-idp-v25-perf.js sleeper-history-client-v22.js value-history-v276.js scripts/value-history-headless-refresh.mjs; do node --check "$f"; done
+          for week in 14 15; do
+            sha256sum -c /tmp/idp-replay/consensus.sha256
+            V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/candidate$week.json" VALUE_HISTORY_SNAPSHOT_FILE="/tmp/idp-replay/result$week.json" ALL_TIME_HIGHS_SCHEDULED_FILE="/tmp/idp-replay/result-awards$week.json" node scripts/value-history-headless-refresh.mjs
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read=n=>JSON.parse(fs.readFileSync('/tmp/idp-replay/'+n+'.json'));
+          const pairs=[14,15].map(w=>[read('capture'+w),read('result'+w)]);
+          for(const [a,b] of pairs){
+            assert.equal(b.valuation_model,'idp-v114-adaptive-research-only');assert.equal(b.provenance.candidate_read_only,true);assert.equal(b.provenance.canonical_parity,'exact');
+            const x=new Map(a.rows.map(r=>[r.id,r]));
+            const offense=b.rows.filter(r=>['QB','RB','WR','TE'].includes(r.pos)),changed=offense.filter(r=>r.value!==x.get(r.id)?.value);
+            console.log('IDP_OFFENSIVE_COUPLING '+JSON.stringify({week:a.provenance.idp_smoothing_evidence.completedWeek,count:offense.length,changed:changed.length,max:Math.max(0,...changed.map(r=>Math.abs(r.value-x.get(r.id).value))),sample:changed.slice(0,8).map(r=>({id:r.id,before:x.get(r.id)?.value,after:r.value}))}));
+          }
+          const turner=pairs.map(p=>p.map(s=>s.rows.find(r=>String(r.id)==='11667')));
+          console.log('IDP_CANDIDATE_COMPARISON '+JSON.stringify({turner,counts:pairs.map(p=>p.map(s=>s.rows.length))}));
+          for(const [a,b] of pairs){const x=new Map(a.rows.map(r=>[r.id,r]));for(const r of b.rows.filter(r=>['QB','RB','WR','TE'].includes(r.pos)))assert.equal(r.value,x.get(r.id)?.value,'offensive valuation changed '+r.id);}
+          NODE

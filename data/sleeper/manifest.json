@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-25T16:33:50.010Z",
+  "generatedAt": "2026-12-25T21:57:25.138Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -175,49 +175,49 @@
   ],
   "seasonDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 733,
-      "withGames": 885
+      "players": 884,
+      "withPpr": 732,
+      "withGames": 884
     },
     "2024": {
-      "players": 960,
-      "withPpr": 793,
-      "withGames": 960
+      "players": 959,
+      "withPpr": 792,
+      "withGames": 959
     },
     "2025": {
-      "players": 1054,
+      "players": 1053,
       "withPpr": 567,
-      "withGames": 1054
+      "withGames": 1053
     },
     "2026": {
-      "players": 1701,
+      "players": 1699,
       "withPpr": 600,
-      "withGames": 1701,
+      "withGames": 1699,
       "currentSeasonQualified": true
     }
   },
   "compactDiagnostics": {
     "2023": {
-      "players": 885,
-      "withPpr": 733,
-      "withGames": 885
+      "players": 884,
+      "withPpr": 732,
+      "withGames": 884
     },
     "2024": {
-      "players": 960,
-      "withPpr": 793,
-      "withGames": 960
+      "players": 959,
+      "withPpr": 792,
+      "withGames": 959
     },
     "2025": {
-      "players": 1054,
+      "players": 1053,
       "withPpr": 567,
-      "withGames": 1054
+      "withGames": 1053
     },
     "2026": {
-      "players": 1701,
+      "players": 1699,
       "withPpr": 600,
-      "withGames": 1701,
+      "withGames": 1699,
       "currentSeasonQualified": true,
-      "compactPlayers": 1701
+      "compactPlayers": 1699
     }
   },
   "qualifyingHistoricalSeasonMinimumGames": 8,
@@ -711,6 +711,8 @@
         "NE"
       ],
       "16": [
+        "CHI",
+        "GB",
         "PHI",
         "HOU"
       ]
@@ -2660,26 +2662,26 @@
       },
       "16": {
         "scheduledGames": 16,
-        "finalGames": 1,
+        "finalGames": 2,
         "ignoredGames": 0,
-        "blockingGames": 15,
+        "blockingGames": 14,
         "complete": false,
         "nullSlots": [],
         "slots": [
-          {
-            "id": "401873141",
-            "state": "blocking",
-            "teams": [
-              "CHI",
-              "GB"
-            ]
-          },
           {
             "id": "401873142",
             "state": "blocking",
             "teams": [
               "DEN",
               "BUF"
+            ]
+          },
+          {
+            "id": "401873141",
+            "state": "final",
+            "teams": [
+              "CHI",
+              "GB"
             ]
           },
           {
@@ -2798,9 +2800,9 @@
       }
     },
     "diagnostics": {
-      "finalGames": 225,
-      "qualifiedPlayerGames": 14812,
-      "rejectedPlayerGames": 17490,
+      "finalGames": 226,
+      "qualifiedPlayerGames": 14820,
+      "rejectedPlayerGames": 17597,
       "ignoredGames": 0
     }
   },

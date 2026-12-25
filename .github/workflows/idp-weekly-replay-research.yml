@@ -238,3 +238,70 @@ jobs:
           }
           console.log('IDP_ADAPTIVE_EVIDENCE_PASS');
           NODE
+      - name: Compare experimental runtime using identical frozen inputs
+        env:
+          VALUE_HISTORY_CANDIDATE_MODEL: idp-v114-adaptive-research-only
+          VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+          VALUE_HISTORY_V108_APPROVED: '0'
+          VALUE_HISTORY_V103_APPROVED: '0'
+          VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
+          V100_CONSENSUS_FIXTURE_FILE: /tmp/idp-replay/consensus.json
+          V100_CONSENSUS_FIXTURE_MODE: replay
+          V100_SLEEPER_SOURCE_SHA: 33691135f45811e385e6133a4e37430742baeb0b
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$GITHUB_REF" != refs/heads/main
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const read=p=>fs.readFileSync(p,'utf8'),write=(p,s)=>fs.writeFileSync(p,s);
+          const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,a);return s.replace(a,b)};
+          const oldModel='idp-v108-preserved-five-game-v103-historical-lineage',model='idp-v114-adaptive-research-only';
+          const oldMarker='research-legacy-five-game-fixed-v1',marker='research-adaptive-v114-readonly';
+          const oldBlob='436b999f31727ec43277603d02e486dcbaeca5c0';
+          const scorer='valuation-idp-v25-perf.js',client='sleeper-history-client-v22.js',history='value-history-v276.js';
+          let s=read(scorer);
+          s=replace(s,'const smoothed=values.reduce((a,b,i)=>a+b*weights[i],0)/weights.reduce((a,b)=>a+b,0);',`const candidate=h.idpResearchCandidate,cr=candidate?.records?.[id];
+                  if(candidate?.model!=='v114-adaptive-research-only'||candidate.generatedAt!==h.generatedAt||candidate.completedWeek!==Number(h.completedWeek)||!cr||cr.games!==games||Math.abs(cr.raw-raw)>1e-7||!Number.isFinite(cr.value)||cr.value<180||cr.value>1500)throw Error('Invalid V114 research evidence');
+                  const smoothed=cr.value;`);
+          s=replace(s,oldMarker,marker);write(scorer,s);
+          const bytes=Buffer.from(s),blob=createHash('sha1').update('blob '+bytes.length+'\\0').update(bytes).digest('hex');
+          let c=read(client);c=replace(c,oldMarker,marker);
+          c=replace(c,'    idpProductionEvidence:', '    idpResearchCandidate:j.idpResearchCandidate||null,\\n    idpProductionEvidence:'.replace('\\n','\n'));write(client,c);
+          let h=read(history);h=h.replaceAll(oldMarker,marker).replaceAll(oldModel,model).replaceAll(oldBlob,blob);
+          // Change only the five-game evidence verifier, retaining independent raw parity and stage integrity.
+          const start=h.indexOf('window.valueHistoryV108EvidenceHealth=function(){'),end=h.indexOf('window.valueHistoryModelV90=null;',start);
+          assert.ok(start>=0&&end>start);
+          let section=h.slice(start,end);
+          section=replace(section,'const expected=values.reduce((a,v,i)=>a+v*weights[i],0)/weights.reduce((a,v)=>a+v,0);',`const candidate=st.sleeperHistory.idpResearchCandidate,cr=candidate?.records?.[String(z.x.id)];
+               const expected=candidate?.model==='v114-adaptive-research-only'&&candidate.generatedAt===h.generatedAt&&candidate.completedWeek===completedWeek&&cr?.games===games&&Math.abs(cr.raw-trace.raw)<=1e-7&&Number.isFinite(cr.value)&&cr.value>=180&&cr.value<=1500?cr.value:NaN;`);
+          h=h.slice(0,start)+section+h.slice(end);write(history,h);
+          // Only temporary research checkout copies are modified. Original production
+          // contract files remain unchanged in Git; candidate publication is prohibited.
+          let contract=read('scripts/idp-v108-release-contract.mjs').replaceAll(oldModel,model).replaceAll(oldBlob,blob);
+          contract=replace(contract,"return env.VALUE_HISTORY_SCHEDULED_MODEL===V108_MODEL&&env.VALUE_HISTORY_V108_APPROVED==='1'&&env.GITHUB_REF==='refs/heads/main'&&['schedule','workflow_run','workflow_dispatch'].includes(String(env.GITHUB_EVENT_NAME||''));","return false;");
+          write('scripts/idp-v108-release-contract.mjs',contract);
+          let runner=read('scripts/value-history-headless-refresh.mjs').replaceAll(oldModel,model);
+          write('scripts/value-history-headless-refresh.mjs',runner);
+          console.log('IDP_RESEARCH_RUNTIME_IDENTITY '+blob);
+          NODE
+          for f in valuation-idp-v25-perf.js sleeper-history-client-v22.js value-history-v276.js scripts/value-history-headless-refresh.mjs; do node --check "$f"; done
+          for week in 14 15; do
+            sha256sum -c /tmp/idp-replay/consensus.sha256
+            V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/candidate$week.json" VALUE_HISTORY_SNAPSHOT_FILE="/tmp/idp-replay/result$week.json" ALL_TIME_HIGHS_SCHEDULED_FILE="/tmp/idp-replay/result-awards$week.json" node scripts/value-history-headless-refresh.mjs
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read=n=>JSON.parse(fs.readFileSync('/tmp/idp-replay/'+n+'.json'));
+          const pairs=[14,15].map(w=>[read('capture'+w),read('result'+w)]);
+          for(const [a,b] of pairs){
+            assert.equal(b.valuation_model,'idp-v114-adaptive-research-only');assert.equal(b.provenance.candidate_read_only,true);assert.equal(b.provenance.canonical_parity,'exact');
+            const x=new Map(a.rows.map(r=>[r.id,r]));
+            for(const r of b.rows.filter(r=>['QB','RB','WR','TE'].includes(r.pos)))assert.equal(r.value,x.get(r.id)?.value,'offensive valuation changed '+r.id);
+          }
+          const turner=pairs.map(p=>p.map(s=>s.rows.find(r=>String(r.id)==='11667')));
+          console.log('IDP_CANDIDATE_COMPARISON '+JSON.stringify({turner,counts:pairs.map(p=>p.map(s=>s.rows.length))}));
+          NODE

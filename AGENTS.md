@@ -38,3 +38,8 @@ This is a **purpose and resource restriction**, not permission to survey the use
 This file is a persistent **repository instruction**, **not a technical sandbox, browser-domain firewall, or modification of TinyFish's OAuth/app permissions**. Enforce least privilege through the integration's actual settings if available; never claim this file technically prevents off-project access. The user must explicitly approve any expansion of this policy.
 
 **Project work may continue on draft PR #402; do not merge or publish to production without explicit permission.**
+
+
+## Engineering regression contract
+
+For all Fleeced engineering assignments, read `docs/engineering/agent-operating-model.md` and `docs/engineering/regression-policy.md` before planning or modifying code. Treat previously accepted behavior as protected. Do not approve a runtime candidate with missing, skipped, failed or inconclusive required regression evidence or without independent review. These engineering requirements supplement, never replace or expand, the scope and specific explicit approval requirements above. The documentation is not a technically enforced CI gate; report that distinction until a separate verified enforcement mechanism is installed.

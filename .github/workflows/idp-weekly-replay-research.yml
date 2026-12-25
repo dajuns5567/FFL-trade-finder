@@ -188,3 +188,53 @@ jobs:
           const id='11667';assert.ok(x.has(id)&&y.has(id));
           console.log('IDP_FROZEN_BASELINE_PASS '+JSON.stringify({sources:c.summary.successful,rows:[x.size,y.size],turner:[x.get(id),y.get(id)],fingerprints:[a.fingerprint,b.fingerprint]}));
           NODE
+      - name: Build isolated experimental evidence from the three pinned weeks
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const root='/tmp/idp-replay/';
+          const inputs=[13,14,15].map(w=>JSON.parse(fs.readFileSync(root+'week'+w+'.json')));
+          const scores=new Map();
+          for(const compact of inputs){
+            const evidence=compact.idpProductionEvidenceV108;
+            const records={};
+            for(const [id,r] of Object.entries(evidence.records)){
+              const prior=scores.get(id);
+              let value=r.raw;
+              if(prior){
+                const d=r.raw-prior.raw,sign=Math.sign(d),minimum=Math.min(120,.4*Math.abs(d));
+                value=Math.max(180,Math.min(1500,prior.value+sign*Math.min(120,minimum+.25*Math.max(0,sign*(r.raw-prior.value)-minimum))));
+              }
+              assert.ok(Number.isFinite(value)&&value>=180&&value<=1500);
+              scores.set(id,{raw:r.raw,value});
+              records[id]={raw:r.raw,games:r.games,value};
+            }
+            compact.idpResearchCandidate={schema:1,model:'v114-adaptive-research-only',generatedAt:compact.generatedAt,completedWeek:compact.completedWeek,records};
+            fs.writeFileSync(root+'candidate'+compact.completedWeek+'.json',JSON.stringify(compact));
+          }
+          NODE
+      - name: Verify isolated candidate transformation and distinct identity
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const root='/tmp/idp-replay/';
+          for(const week of [13,14,15]){
+            const base=JSON.parse(fs.readFileSync(root+'week'+week+'.json'));
+            const {idpResearchCandidate:c,...rest}=JSON.parse(fs.readFileSync(root+'candidate'+week+'.json'));
+            assert.deepEqual(rest,base);
+            assert.equal(c.model,'v114-adaptive-research-only');
+            assert.equal(c.completedWeek,week);
+            assert.equal(c.generatedAt,base.generatedAt);
+            assert.equal(Object.keys(c.records).length,Object.keys(base.idpProductionEvidenceV108.records).length);
+            for(const [id,r] of Object.entries(c.records)){
+              assert.equal(r.raw,base.idpProductionEvidenceV108.records[id].raw);
+              assert.equal(r.games,base.idpProductionEvidenceV108.records[id].games);
+              assert.ok(r.value>=180&&r.value<=1500);
+            }
+          }
+          console.log('IDP_ADAPTIVE_EVIDENCE_PASS');
+          NODE

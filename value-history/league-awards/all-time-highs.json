@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-25T13:53:16.628Z",
+  "latest_observation_at": "2026-12-25T17:48:58.996Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "322d674a19341f2bd092f656cce72104290e38f3",
-  "canonical_fingerprint": "qo2ahz",
+  "canonical_fingerprint": "75p871",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -766,16 +766,16 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "13",
-      "score": 6541.75,
-      "detail": "6,542 largest current trade deficit",
-      "captured_at": "2026-12-24T18:50:29.856Z"
+      "score": 6555.8499999999985,
+      "detail": "6,556 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "14",
-      "score": 5598.167160295312,
-      "detail": "5,598 largest current trade deficit",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 5638.438968234535,
+      "detail": "5,638 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -801,9 +801,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "18",
-      "score": 4682.549999999999,
-      "detail": "4,683 largest current trade deficit",
-      "captured_at": "2026-12-02T00:30:27.597Z"
+      "score": 4686.15,
+      "detail": "4,686 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -843,9 +843,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "24",
-      "score": 9600.972145445072,
-      "detail": "9,601 largest current trade deficit",
-      "captured_at": "2026-12-25T09:01:05.823Z"
+      "score": 9693.132641488355,
+      "detail": "9,693 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -878,9 +878,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 2332,
-      "detail": "2,332 largest current trade deficit",
-      "captured_at": "2026-12-24T18:47:54.862Z"
+      "score": 2341,
+      "detail": "2,341 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -927,9 +927,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "4",
-      "score": 9600.972145445072,
-      "detail": "+9,601 largest single trade win",
-      "captured_at": "2026-12-25T09:01:05.823Z"
+      "score": 9693.132641488355,
+      "detail": "+9,693 largest single trade win",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -2222,9 +2222,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 3478.3,
-      "detail": "-3,478 cumulative trade edge",
-      "captured_at": "2026-12-25T09:01:05.823Z"
+      "score": 3503.4,
+      "detail": "-3,503 cumulative trade edge",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -5241,16 +5241,16 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "13",
-      "score": 6541.75,
-      "detail": "6,542 largest current trade deficit",
-      "captured_at": "2026-12-24T18:50:29.856Z"
+      "score": 6555.8499999999985,
+      "detail": "6,556 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "14",
-      "score": 5598.167160295312,
-      "detail": "5,598 largest current trade deficit",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 5638.438968234535,
+      "detail": "5,638 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5276,9 +5276,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "18",
-      "score": 4628.450000000001,
-      "detail": "4,628 largest current trade deficit",
-      "captured_at": "2026-12-25T13:53:16.628Z"
+      "score": 4686.15,
+      "detail": "4,686 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5318,9 +5318,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "24",
-      "score": 9600.972145445072,
-      "detail": "9,601 largest current trade deficit",
-      "captured_at": "2026-12-25T09:01:05.823Z"
+      "score": 9693.132641488355,
+      "detail": "9,693 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5353,9 +5353,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 2332,
-      "detail": "2,332 largest current trade deficit",
-      "captured_at": "2026-12-24T18:47:54.862Z"
+      "score": 2341,
+      "detail": "2,341 largest current trade deficit",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5402,9 +5402,9 @@
     {
       "award_key": "big-swing:trade-adjusted-v1",
       "roster_id": "4",
-      "score": 9600.972145445072,
-      "detail": "+9,601 largest single trade win",
-      "captured_at": "2026-12-25T09:01:05.823Z"
+      "score": 9693.132641488355,
+      "detail": "+9,693 largest single trade win",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "big-swing:trade-adjusted-v1",
@@ -6697,9 +6697,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 3478.3,
-      "detail": "-3,478 cumulative trade edge",
-      "captured_at": "2026-12-25T09:01:05.823Z"
+      "score": 3503.4,
+      "detail": "-3,503 cumulative trade edge",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -7922,9 +7922,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "12",
-      "score": 47424,
-      "detail": "47,424 current player value",
-      "captured_at": "2026-12-25T03:10:28.153Z"
+      "score": 47464,
+      "detail": "47,464 current player value",
+      "captured_at": "2026-12-25T17:48:58.996Z"
     },
     {
       "award_key": "roster-value",

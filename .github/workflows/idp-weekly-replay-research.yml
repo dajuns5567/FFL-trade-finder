@@ -120,6 +120,27 @@ jobs:
             }
             adaptive.push({rate,cap,recovery,anchor,wrong,flat,p90:p90(moves),max:Math.max(...moves),driftP90:p90(drifts),maxDrift:Math.max(...drifts),turner});
           }
+          // Independent stress test: longer chronological player-game prefixes
+          // already recorded by the pinned raw scorer. Do not treat these
+          // as consecutive league weeks or as a final-value replay.
+          const stress=[];
+          for(const rate of [.25,.4,.5])for(const recovery of [.1,.25,.5])for(const cap of [40,80,120]){
+            const drift=[],moves=[];let wrong=0,flat=0,n=0;
+            for(const id of Object.keys(rec[2])){
+              const r=rec[2][id],v=[...r.prior].reverse().map(p=>p.score).concat(r.raw);
+              if(v.length<3)continue;
+              let score=v[0];
+              for(let i=1;i<v.length;i++){
+                const d=v[i]-v[i-1],sign=Math.sign(d),minimum=Math.min(cap,rate*Math.abs(d));
+                const toward=sign*(v[i]-score);
+                const next=Math.max(180,Math.min(1500,score+sign*Math.min(cap,minimum+recovery*Math.max(0,toward-minimum))));
+                if(Math.abs(d)>.1){if(Math.sign(next-score)===-sign)wrong++;if(next===score)flat++;}
+                moves.push(Math.abs(next-score));drift.push(Math.abs(next-v[i]));score=next;n++;
+              }
+            }
+            stress.push({rate,recovery,cap,n,wrong,flat,p90:p90(moves),max:Math.max(...moves),driftP90:p90(drift),maxDrift:Math.max(...drift)});
+          }
+          console.log('IDP_PREFIX_STRESS '+JSON.stringify(stress));
           console.log('IDP_ADAPTIVE_RESEARCH '+JSON.stringify(adaptive));
           console.log('IDP_PROJECTED_RESEARCH '+JSON.stringify(projection));
           console.log('IDP_STATELESS_RESEARCH '+JSON.stringify(alternatives));

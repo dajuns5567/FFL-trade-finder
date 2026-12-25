@@ -87,10 +87,11 @@ function queueCanonicalReady(){
 }
 function normalized(arr){
   const n=arr.length,maxRank=Math.max(907,n),vals=arr.map(modeled);
+  const legacy=Array.from({length:n},(_,i)=>legacyValue(i+1,maxRank));
   const ends=[...BAND_ENDS.filter(x=>x<n),n],next=new Map();
   let start=1;
   for(const end of ends){
-    const s=start,e=end,startVal=legacyValue(s,maxRank),endVal=legacyValue(e,maxRank);
+    const s=start,e=end,startVal=legacy[s-1],endVal=legacy[e-1];
     if(s===e){
       const id=String(arr[s-1]?.x?.id??'');
       if(!id)return false;
@@ -100,7 +101,7 @@ function normalized(arr){
     const modeledGaps=[],baseGaps=[];
     for(let r=s;r<e;r++){
       modeledGaps.push(Math.max(0,vals[r-1]-vals[r]));
-      baseGaps.push(Math.max(.0001,legacyValue(r,maxRank)-legacyValue(r+1,maxRank)));
+      baseGaps.push(Math.max(.0001,legacy[r-1]-legacy[r]));
     }
     const localMedian=median(modeledGaps);
     const weights=baseGaps.map((g,i)=>{

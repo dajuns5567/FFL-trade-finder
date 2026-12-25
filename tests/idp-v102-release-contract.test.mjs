@@ -1,4 +1,6 @@
-import {V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive} from '../scripts/idp-v103-release-contract.mjs';
+import * as v108 from '../scripts/idp-v108-release-contract.mjs';
+import * as v114 from '../scripts/idp-v114-release-contract.mjs';
+import {V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,assertNoV103ScheduledRollback} from '../scripts/idp-v103-release-contract.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -43,12 +45,12 @@ const collector=read('scripts/value-history-headless-refresh.mjs'),writer=read('
 const section=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return s.slice(i,j)};
 const collectorGate=section(collector,'const requestedScheduledModel=',"const league='1316867686394769408';");
 function collectorSelect(env,candidateModel='',bytes=source){
- const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env,cwd:()=>process.cwd()},createHash,readFileSync:()=>bytes,join,V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime,V101_MODEL:V101,V96_MODEL:V96,V101_APPROVED_MODEL_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',sourceCommit:commit,candidateModel};
+ const ctx={...v108,...v114,V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env,cwd:()=>process.cwd()},createHash,readFileSync:()=>bytes,join,V102_MODEL,V102_CONTRACT,V102_BLOB,v102Approved,assertV102Runtime,V101_MODEL:V101,V96_MODEL:V96,V101_APPROVED_MODEL_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',sourceCommit:commit,candidateModel};
  vm.runInNewContext(collectorGate+';this.result={v102:acceptedValuationModel(V102_MODEL),v101:acceptedValuationModel(V101_MODEL),contract:scheduledContract,approvedV102}',ctx);
  return ctx.result;
 }
 function writerGate(s,env){
- const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,snap:s,process:{env},V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919'};
+ const ctx={...v108,...v114,V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,snap:s,process:{env},V102_MODEL,V102_CONTRACT,validV102Snapshot,assertV102Archive,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919'};
  vm.runInNewContext(section(writer,'  if(snap?.provenance?.candidate_read_only===true)','  payload={schema_version:1'),ctx);
 }
 test('actual collector and durable writer agree on V102 approval and refuse shadow/legacy relabeling',()=>{
@@ -65,7 +67,7 @@ test('actual collector and durable writer agree on V102 approval and refuse shad
  assert.throws(()=>writerGate({...snapshot(),provenance:{...snapshot().provenance,candidate_read_only:true}},approved),/MODEL_GUARD/);
 });
 test('archive import never accepts candidate contract, forged model or incomplete V102 provenance',()=>{
- const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,V102_MODEL,V102_CONTRACT,validV102Snapshot,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',isKnownBadSnapshot:()=>false};
+ const ctx={...v108,...v114,V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,V102_MODEL,V102_CONTRACT,validV102Snapshot,V101_MODEL:V101,V96_MODEL:V96,V101_AUDITED_BLOB:'443c8497a95e793665fb78474feaee49bd57e88f',V101_SCHEDULED_CONTRACT:'precision-idp-runtime-v101-20261119',SCHEDULED_VALUATION_CONTRACT:'precision-idp-runtime-20260919',isKnownBadSnapshot:()=>false};
  vm.runInNewContext(section(writer,'function validSnapshot(s){','function monthOf(t){')+';this.validate=validSnapshot;',ctx);
  assert.equal(ctx.validate(snapshot()),true);
  assert.equal(ctx.validate({...snapshot(),valuation_contract:'precision-idp-runtime-v102-candidate-readonly-20261204'}),false);
@@ -105,7 +107,12 @@ test('archive prevents scheduled rollback after V102 including the first mixed i
  assert.throws(()=>assertNoV102ScheduledRollback([first],[rollback]),/MODEL_ROLLBACK/);
  assert.throws(()=>assertNoV102ScheduledRollback([prior],[first,rollback]),/MODEL_ROLLBACK/);
  assert.doesNotThrow(()=>assertNoV102ScheduledRollback([prior],[first]));
- assert.match(writer,/assertNoV102ScheduledRollback\(index\.items,incoming\);/);
+ // Exercise the actual writer chain, including the V108 and V114 partitions.
+ const block=section(writer,'assertNoV114ScheduledRollback(index.items,incoming);','if(!incoming.length)');
+ const run=(items,incoming)=>vm.runInNewContext(block,{...v108,...v114,index:{items},incoming,assertNoV102ScheduledRollback,assertNoV103ScheduledRollback});
+ assert.throws(()=>run([first],[rollback]),/MODEL_ROLLBACK/);
+ assert.throws(()=>run([prior],[first,rollback]),/MODEL_ROLLBACK/);
+ assert.doesNotThrow(()=>run([prior],[first]));
 });
 
 test('independent daily Awards accepts V102 only with explicit approval and archives the same snapshot first',()=>{
@@ -126,7 +133,7 @@ test('actual due checker wakes immediately on V101 to V102 cutover',async()=>{
  const t=new Date().toISOString();
  for(const [last,expected] of [[V101,true],[V102_MODEL,false]]){
   let result;
-  const ctx={V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env:{VALUE_HISTORY_EXPECTED_MODEL:V102_MODEL}},fetch:async()=>({ok:true,json:async()=>({items:[{t,source:'scheduled',valuation_model:last}]})}),console:{log:x=>{result=JSON.parse(x)}},appendFileSync:()=>{}};
+  const ctx={...v108,...v114,V103_MODEL,V103_CONTRACT,V103_BLOB,v103Approved,assertV103Runtime,validV103Snapshot,assertV103Archive,process:{env:{VALUE_HISTORY_EXPECTED_MODEL:V102_MODEL}},fetch:async()=>({ok:true,json:async()=>({items:[{t,source:'scheduled',valuation_model:last}]})}),console:{log:x=>{result=JSON.parse(x)}},appendFileSync:()=>{}};
   await vm.runInNewContext('(async()=>{'+code+'})()',ctx);
   assert.equal(result.due,expected);
   assert.equal(result.model_change_due,expected);

@@ -13,7 +13,7 @@ const expected={
   "ui-player-values-v139.js": "9b3dbf6078ecf21f475e396473647997d5099165",
   "draft-pick-rankings-v527.js": "5de742bd7888808431e195747a9c71d82019b083",
   "ui-v18.js": "58cfb5fd2b29c1459e6e4b6770a0435540da9403",
-  "league-hub-v451.js": "5f7301baad2dc7b2fa29d2d47a6632ee87f0587f"
+  "league-hub-v451.js": "492a452c43e26077441f51d79c96945697ea247d"
 };
 const response=await site();assert.equal(response.status,200);
 const html=await response.text();

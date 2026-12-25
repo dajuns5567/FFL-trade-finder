@@ -123,7 +123,17 @@ jobs:
           # the original field; no approval or runtime switch occurs here.
           node scripts/build-idp-five-game-parallel.mjs data/sleeper /tmp/offense-history-five-game.json
           node scripts/attach-idp-v108-parallel-evidence.mjs data/sleeper/offense-history.json /tmp/offense-history-five-game.json /tmp/ffl-dual-compact.json
-          cp /tmp/ffl-dual-compact.json data/sleeper/offense-history.json
+          # Read one committed predecessor for both evidence and publication.
+          git fetch --depth=1 origin refs/heads/sleeper-data
+          base=$(git rev-parse FETCH_HEAD)
+          echo "SLEEPER_DATA_BASE=$base" >> "$GITHUB_ENV"
+          git show "$base:data/sleeper/offense-history.json" > /tmp/ffl-previous.json
+          ledger=-
+          if git cat-file -e "$base:data/sleeper/idp-directional-ledger.json"; then
+            ledger=/tmp/ffl-previous-ledger.json
+            git show "$base:data/sleeper/idp-directional-ledger.json" > "$ledger"
+          fi
+          node scripts/idp-weekly-continuity.mjs /tmp/ffl-dual-compact.json /tmp/ffl-previous.json "$ledger" data/sleeper/offense-history.json data/sleeper/idp-directional-ledger.json
 
       - name: Upload raw qualification audit
         if: always()
@@ -142,13 +152,7 @@ jobs:
           rm -rf data/sleeper
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git ls-remote --exit-code --heads origin sleeper-data >/dev/null 2>&1; then
-            git fetch origin sleeper-data:sleeper-data
-            git switch sleeper-data
-          else
-            git switch --orphan sleeper-data
-            git rm -rf . >/dev/null 2>&1 || true
-          fi
+          git switch --detach "$SLEEPER_DATA_BASE"
           rm -rf data/sleeper
           mkdir -p data
           cp -R /tmp/sleeper-data/sleeper data/
@@ -158,4 +162,4 @@ jobs:
             exit 0
           fi
           git commit -m 'Update Sleeper league data snapshot [skip ci]'
-          git push origin sleeper-data
+          git push origin HEAD:refs/heads/sleeper-data

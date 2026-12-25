@@ -5,6 +5,14 @@ on:
       - '.github/workflows/idp-weekly-replay-research.yml'
       - 'scripts/candidates/idp-directional/**'
       - 'tests/idp-directional-candidate.test.mjs'
+      - 'assets/idp-v114/**'
+      - 'scripts/idp-*'
+      - 'scripts/value-history-headless-refresh.mjs'
+      - 'scripts/archive-value-history.mjs'
+      - 'scripts/archive-league-all-time-highs.mjs'
+      - 'netlify/functions/lib/idp-v114-assets.mjs'
+      - 'netlify/functions/site-v29.mjs'
+      - 'tests/idp-v114-integration.test.mjs'
 permissions:
   contents: read
 jobs:
@@ -48,11 +56,9 @@ jobs:
       - name: Assemble pinned baseline runtime for frozen consensus replay
         run: |
           set -euo pipefail
-          for f in valuation-idp-v25-perf.js valuation-idp-v36.js valuation-idp-v43.js value-history-v276.js sleeper-history-client-v22.js; do
-            cp "scripts/candidates/idp-preserved-production/$f" "$f"
-            node --check "$f"
-          done
-          test "$(git hash-object valuation-idp-v25-perf.js)" = 436b999f31727ec43277603d02e486dcbaeca5c0
+          git fetch --depth=1 origin 322d674a19341f2bd092f656cce72104290e38f3
+          git worktree add --detach /tmp/v113-baseline 322d674a19341f2bd092f656cce72104290e38f3
+          test "$(git hash-object /tmp/v113-baseline/valuation-idp-v25-perf.js)" = 436b999f31727ec43277603d02e486dcbaeca5c0
       - name: Install existing headless runtime dependencies
         run: |
           npm install --ignore-scripts --no-audit --no-fund
@@ -82,6 +88,8 @@ jobs:
           V100_SLEEPER_SOURCE_SHA: 33691135f45811e385e6133a4e37430742baeb0b
         run: |
           set -euo pipefail
+          ln -s "$PWD/node_modules" /tmp/v113-baseline/node_modules
+          cd /tmp/v113-baseline
           for week in 14 15; do
             mode=replay
             if test "$week" = 14; then mode=record; fi
@@ -100,23 +108,21 @@ jobs:
           const id='11667';assert.ok(x.has(id)&&y.has(id));
           console.log('IDP_FROZEN_BASELINE_PASS '+JSON.stringify({sources:c.summary.successful,rows:[x.size,y.size],turner:[x.get(id),y.get(id)],fingerprints:[a.fingerprint,b.fingerprint]}));
           NODE
-      - name: Execute directional fixtures and assemble immutable replay tree
+      - name: Verify permanent integration and weekly importer handoff
         run: |
           set -euo pipefail
-          git fetch --depth=1 origin 322d674a19341f2bd092f656cce72104290e38f3
-          node --test tests/idp-directional-candidate.test.mjs
-          for week in 14 15; do
-            files=(/tmp/idp-replay/week13.json /tmp/idp-replay/week14.json)
-            if test "$week" = 15; then files+=(/tmp/idp-replay/week15.json); fi
-            node scripts/candidates/idp-directional/compact.mjs "${files[@]}" > "/tmp/idp-replay/directional$week.json"
-          done
-          out="$(node scripts/candidates/idp-directional/assemble.mjs)"
-          test -d "$out"
-          ln -s "$PWD/node_modules" "$out/node_modules"
-          printf 'DIRECTIONAL_TREE=%s\n' "$out" >> "$GITHUB_ENV"
+          editorial=e2a3d127ee01153e35de67effbacec32453b2bda
+          git fetch --depth=1 origin "$editorial"
+          mkdir -p /tmp/v113-editorial
+          git archive "$editorial" inquirer-archive | tar -x -C /tmp/v113-editorial
+          export INQUIRER_GITHUB_ARCHIVE_ROOT=/tmp/v113-editorial/inquirer-archive
+          node --test tests/idp-directional-candidate.test.mjs tests/idp-v114-integration.test.mjs tests/mobile-valuation-resume.test.mjs tests/idp-v101-role-growth-scoring.test.mjs tests/idp-v102-release-contract.test.mjs tests/league-hub-postseason-contract.test.mjs tests/inquirer-week15-reader-correction.test.mjs
+          node scripts/idp-weekly-continuity.mjs /tmp/idp-replay/week14.json /tmp/idp-replay/week13.json - /tmp/idp-replay/directional14.json /tmp/idp-replay/ledger14.json
+          node scripts/idp-weekly-continuity.mjs /tmp/idp-replay/week15.json /tmp/idp-replay/directional14.json /tmp/idp-replay/ledger14.json /tmp/idp-replay/directional15.json /tmp/idp-replay/ledger15.json
+          echo "DIRECTIONAL_TREE=$PWD" >> "$GITHUB_ENV"
       - name: Compare directional runtime on frozen seven-source inputs
         env:
-          VALUE_HISTORY_CANDIDATE_MODEL: idp-directional-readonly-v1
+          VALUE_HISTORY_CANDIDATE_MODEL: idp-v114-directional-production
           VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
           VALUE_HISTORY_V108_APPROVED: '0'
           VALUE_HISTORY_V103_APPROVED: '0'
@@ -131,11 +137,31 @@ jobs:
             sha256sum -c /tmp/idp-replay/consensus.sha256
             V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/directional$week.json" VALUE_HISTORY_SNAPSHOT_FILE="/tmp/idp-replay/result$week.json" ALL_TIME_HIGHS_SCHEDULED_FILE="/tmp/idp-replay/result-awards$week.json" V100_AUDIT_FILE="/tmp/idp-replay/result-audit$week.json" node scripts/value-history-headless-refresh.mjs
           done
+          # Compare the permanent release with the validated PR checkpoint using
+          # the same seven publisher payloads and exactly the same two compacts.
+          git fetch --depth=1 origin a4d77564ca9c99b976b983409e5cdb8a49e35911
+          git worktree add --detach /tmp/v114-validated a4d77564ca9c99b976b983409e5cdb8a49e35911
+          oracle=$(node /tmp/v114-validated/scripts/candidates/idp-directional/assemble.mjs)
+          ln -s "$PWD/node_modules" "$oracle/node_modules"
+          for week in 14 15; do
+            sha256sum -c /tmp/idp-replay/consensus.sha256
+            (cd "$oracle"; VALUE_HISTORY_CANDIDATE_MODEL=idp-directional-readonly-v1 V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/directional$week.json" VALUE_HISTORY_SNAPSHOT_FILE="/tmp/idp-replay/oracle$week.json" ALL_TIME_HIGHS_SCHEDULED_FILE="/tmp/idp-replay/oracle-awards$week.json" node scripts/value-history-headless-refresh.mjs)
+          done
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
           const read=n=>JSON.parse(fs.readFileSync('/tmp/idp-replay/'+n+'.json'));
           const pairs=[14,15].map(w=>[read('capture'+w),read('result'+w)]);
+          for(const week of [14,15]){
+            const verified=read('oracle'+week),integrated=read('result'+week);
+            assert.equal(integrated.valuation_model,'idp-v114-directional-production');
+            assert.equal(integrated.provenance.candidate_read_only,true);
+            assert.equal(verified.provenance.canonical_parity,'exact');
+            const rows=x=>x.rows.map(r=>[String(r.id),r.value,r.pos,r.posRank,r.overall]).sort((a,b)=>a[0].localeCompare(b[0]));
+            assert.deepEqual(rows(integrated),rows(verified),'Validated directional values and ranks');
+            assert.deepEqual(integrated.picks,verified.picks,'Validated directional picks');
+            assert.deepEqual(integrated.provenance.source_manifest,verified.provenance.source_manifest,'Frozen consensus provenance');
+          }
           const off=r=>['QB','RB','WR','TE'].includes(r.pos);
           const violations=[];
           for(const [a,b] of pairs){
@@ -161,7 +187,7 @@ jobs:
           V100_SLEEPER_SOURCE_SHA: 33691135f45811e385e6133a4e37430742baeb0b
         run: |
           set -euo pipefail
-          root="$PWD"
+          root=/tmp/v113-baseline
           for tree in "$root" "$DIRECTIONAL_TREE"; do
             TREE="$tree" node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -184,7 +210,7 @@ jobs:
             for device in desktop mobile; do
               for side in baseline candidate; do
                 tree="$root"; model=idp-v108-preserved-five-game-v103-historical-lineage; compact=week15
-                if test "$side" = candidate; then tree="$DIRECTIONAL_TREE"; model=idp-directional-readonly-v1; compact=directional15; fi
+                if test "$side" = candidate; then tree="$DIRECTIONAL_TREE"; model=idp-v114-directional-production; compact=directional15; fi
                 stem="/tmp/idp-replay/perf-$rep-$device-$side"
                 sha256sum -c /tmp/idp-replay/consensus.sha256
                 (cd "$tree"; DIRECTIONAL_DEVICE="$device" DIRECTIONAL_METRICS="$stem.metrics.json" VALUE_HISTORY_CANDIDATE_MODEL="$model" V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/$compact.json" VALUE_HISTORY_SNAPSHOT_FILE="$stem.json" ALL_TIME_HIGHS_SCHEDULED_FILE="$stem.awards.json" node scripts/value-history-headless-refresh.mjs > "$stem.log" 2>&1) || { tail -80 "$stem.log"; exit 1; }

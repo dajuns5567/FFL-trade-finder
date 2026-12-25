@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {V103_BLOB} from '../scripts/idp-v103-release-contract.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,10 +57,12 @@ test('snapshot cannot invent previous team snaps, consensus rankings, or future 
 test('V100/V101 remain immutable validated baselines; staged runtime is the exact frozen YW3 successor',()=>{
  assert.match(active,/past<200/);
  assert.doesNotMatch(active,/V101 offline research/);
- const published=fs.readFileSync(new URL('../valuation-idp-v25-perf.js',import.meta.url),'utf8');
+ // Exact served Git blob at the V103 release source cd194f41.
+ const published=V103_BLOB;
  const l2=fs.readFileSync(new URL('../scripts/candidates/valuation-idp-v25-perf-l2.js',import.meta.url),'utf8');
  const yw3=fs.readFileSync(new URL('../scripts/candidates/valuation-idp-v25-perf-yw3.js',import.meta.url),'utf8');
- assert.equal(published,yw3);
+ const bytes=Buffer.from(yw3);
+ assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),published);
  assert.equal(yw3.slice(yw3.indexOf('function historyMetrics25('),yw3.indexOf('function historicalBenchmarkMetrics25(')),l2.slice(l2.indexOf('function historyMetrics25('),l2.indexOf('function historicalBenchmarkMetrics25(')));
  assert.notEqual(yw3,l2);
  assert.notEqual(candidate,l2);

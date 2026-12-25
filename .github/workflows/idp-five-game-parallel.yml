@@ -1,0 +1,35 @@
+name: IDP parallel evidence compatibility (read-only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-idp-five-game-parallel.mjs'
+      - 'scripts/verify-idp-five-game-parallel.mjs'
+      - '.github/workflows/idp-five-game-parallel.yml'
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build both evidence formats without changing active data
+        run: |
+          set -euo pipefail
+          data=9f47ad9d215ab629b67f1bcfe4786966738a4a98
+          git fetch --depth=1 origin "$data"
+          mkdir -p /tmp/idp-parallel/2026
+          for f in manifest.json offense-history.json players.json 2026/qualified-weekly-stats.json 2026/season-stats.json; do
+            git show "$data:data/sleeper/$f" > "/tmp/idp-parallel/$f"
+          done
+          original=$(sha256sum /tmp/idp-parallel/offense-history.json)
+          node scripts/build-idp-smoothing-compact.mjs /tmp/idp-parallel /tmp/idp-parallel/legacy.json
+          node scripts/verify-idp-smoothing-compact.mjs /tmp/idp-parallel/offense-history.json /tmp/idp-parallel/legacy.json
+          node scripts/build-idp-five-game-parallel.mjs /tmp/idp-parallel
+          node scripts/verify-idp-five-game-parallel.mjs /tmp/idp-parallel/legacy.json /tmp/idp-parallel/offense-history-five-game.json
+          test "$original" = "$(sha256sum /tmp/idp-parallel/offense-history.json)"
+          echo 'Legacy compact unchanged; no durable publication authorized'

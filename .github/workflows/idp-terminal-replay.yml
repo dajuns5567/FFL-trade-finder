@@ -1,0 +1,74 @@
+name: IDP full canonical Week 12-13 replay (read-only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-idp-terminal-replay.mjs'
+      - 'scripts/audit-idp-tier-preservation.mjs'
+      - '.github/workflows/idp-terminal-replay.yml'
+permissions:
+  contents: read
+jobs:
+  terminal-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+      V100_SLEEPER_SOURCE_SHA: 9f47ad9d215ab629b67f1bcfe4786966738a4a98
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assemble exact V107 production application and immutable scoring fixtures
+        run: |
+          set -euo pipefail
+          pin=cd194f41b4556593c9a564fb8bb9c0d0f09ee08d
+          published=698179e8e191e4c92174d6f94195f22f65d1ffd9
+          w12=cde7e4a36bc604d1640e7a90654f13a363627541
+          w13=9f47ad9d215ab629b67f1bcfe4786966738a4a98
+          mkdir -p /tmp/idp-terminal
+          git fetch --depth=1 origin "$w12"
+          git show "$w12:data/sleeper/offense-history.json" > /tmp/idp-terminal/w12.json
+          git fetch --depth=1 origin "$w13"
+          git show "$w13:data/sleeper/offense-history.json" > /tmp/idp-terminal/w13.json
+          cp "scripts/build-idp-terminal-replay.mjs" /tmp/idp-terminal/builder.mjs
+          cp scripts/audit-idp-tier-preservation.mjs /tmp/idp-terminal/tier-audit.mjs
+          cp scripts/value-history-headless-refresh.mjs /tmp/idp-terminal/collector.mjs
+          git fetch --depth=1 origin "$pin" "$published"
+          git restore --source="$pin" --staged --worktree -- .
+          files=(league-hub-v451.js netlify/functions/value-history.mjs netlify/functions/lib/trade-history-draft-lineage.mjs netlify/functions/lib/trade-history-audited-draft-evidence.mjs value-history-v276.js ui-player-values-v139.js nonblocking-consensus-v277.js draft-pick-rankings-v527.js ui-v18.js)
+          git restore --source="$published" --staged --worktree -- "${files[@]}"
+          cp /tmp/idp-terminal/builder.mjs "scripts/build-idp-terminal-replay.mjs"
+          cp /tmp/idp-terminal/collector.mjs scripts/value-history-headless-refresh.mjs
+          git restore --source="$published" --staged --worktree -- scripts/idp-v102-release-contract.mjs scripts/idp-v103-release-contract.mjs scripts/scheduled-consensus-retry.mjs
+          node "scripts/build-idp-terminal-replay.mjs"
+          node --check valuation-idp-v25-perf.js
+          node --check scripts/.idp-terminal-replay.generated.mjs
+      - name: Install local browser
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Replay fixed source population through canonical terminal rank and currency
+        run: node scripts/.idp-terminal-replay.generated.mjs
+      - name: Audit fixed production cohorts and absolute tier preservation
+        run: node /tmp/idp-terminal/tier-audit.mjs /tmp/idp-terminal/replay.json /tmp/idp-terminal/tier-preservation.json
+      - name: Verify fixed candidate in fresh browser against exact frozen research inputs
+        run: |
+          set -euo pipefail
+          for f in valuation-idp-v25-perf.js valuation-idp-v36.js valuation-idp-v43.js; do
+            cp "/tmp/idp-terminal/fixed-candidate/$f" "$f"
+          done
+          node --check scripts/.idp-fixed-browser.generated.mjs
+          node scripts/.idp-fixed-browser.generated.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: idp-readonly-terminal-replay
+          path: |
+            /tmp/idp-terminal/replay.json
+            /tmp/idp-terminal/fixed-parity.json
+            /tmp/idp-terminal/tier-preservation.json
+            /tmp/idp-terminal/fixed-candidate/

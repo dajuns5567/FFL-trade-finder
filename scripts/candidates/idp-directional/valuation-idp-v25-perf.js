@@ -167,9 +167,35 @@ function distributions25(){
 // Both passes share verified raw scoring, PPG and context caches. Only the
 // candidate pass substitutes the directional production response.
 let referencePass = false;
-window.idpDirectionalReferenceRanking = function() {
-  referencePass = true;
-  try { return masterRankings(); } finally { referencePass = false; }
+// Bind the inputs below V25 to the exact terminal ranking that consumed
+// them. Replacing masterRankCache naturally starts a new pair.
+let capture = null, referenceInputs = null;
+window.idpDirectionalPairRanker = function(terminal) {
+  const pairs = new WeakMap();
+  window.idpDirectionalReferenceRanking = function(ranked) {
+    const pair = pairs.get(ranked);
+    if(pair && !pair.changed)return ranked;
+    if(pair?.reference)return pair.reference;
+    const savedInputs = referenceInputs;
+    const savedPass = referencePass;
+    referenceInputs = pair?.inputs;
+    referencePass = true;
+    try {
+      const rows = terminal();
+      if(pair)pair.reference = rows;
+      return rows;
+    } finally { referenceInputs = savedInputs; referencePass = savedPass; }
+  };
+  return function() {
+    const previous = capture;
+    const pair = {inputs:null,changed:false};
+    capture = pair;
+    try {
+      const rows = terminal();
+      if(pair.inputs)pairs.set(rows,pair);
+      return rows;
+    } finally { capture = previous; }
+  };
 };
 function scoring25(id){
  const base = legacyScoring25(id);
@@ -183,6 +209,7 @@ function scoring25(id){
     !row || row.games !== base.m.currentSeasonGames || Math.abs(row.raw-trace.raw)>1e-7 ||
     !Number.isFinite(row.raw) || !Number.isFinite(row.legacy) || Math.abs(row.legacy-base.value)>1e-7 ||
     !Number.isFinite(row.value) || row.value<180 || row.value>1500)throw Error('Invalid directional evidence');
+ if(capture && row.value!==base.value)capture.changed=true;
  return {...base,value:row.value,idpProductionSmoothing:{...trace,method:'directional-v1',legacy:base.value,value:row.value}};
 }
 function legacyScoring25(id){
@@ -376,7 +403,7 @@ const blend=breakoutEvidence.verified
   idpV100CandidateFallbackValue:blend.value,
   idpV100NoInventedConsensus:sourceFree},fallback:blend.fallback};
 }
-masterRankings=function(){return priorMaster25().map(model25).sort((a,b)=>b.value-a.value)};
+masterRankings=function(){const inputs=referenceInputs || priorMaster25();if(capture && !referencePass)capture.inputs=inputs;return inputs.map(model25).sort((a,b)=>b.value-a.value)};
 ensureMaster=function(){return masterRankCache||(masterRankCache=masterRankings())};
 playerRankValue=function(x){const arr=ensureMaster(),i=arr.findIndex(z=>String(z.x.id)===String(x.id));if(i<0)return{rank:999,value:1,tier:9,consensus:null,context:null};const z=arr[i],rank=i+1,tiers=[12,24,48,80,120,180,260,400,9999];let tier=tiers.findIndex(m=>rank<=m);if(tier<0)tier=8;return{rank,value:z.value,tier:tier+1,consensus:z.consensus,context:z.context}};
 baseValue=function(x){if(x.type==='pick')return pickValue(x);if(valueCache.has(x.id))return valueCache.get(x.id);const v=playerRankValue(x).value;valueCache.set(x.id,v);return v};

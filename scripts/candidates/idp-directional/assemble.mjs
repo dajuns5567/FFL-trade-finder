@@ -34,12 +34,18 @@ const oldScorer='436b999f31727ec43277603d02e486dcbaeca5c0';
 const history='value-history-v276.js';
 let h=read(history).replaceAll(oldModel,model).replaceAll(oldScorer,hashes['valuation-idp-v25-perf.js']).replaceAll('research-legacy-five-game-fixed-v1','research-directional-v1');
 h=replace(h,'const V108_STAGE_BLOBS=Object.freeze({','const V108_STAGE_BLOBS=Object.freeze({'+stages.map(([p,b])=>JSON.stringify('/'+p)+':'+JSON.stringify(b)+',').join(''));
-h=replace(h,'const exact=(await Promise.all(Object.entries(V108_STAGE_BLOBS)',`for(const path of ${JSON.stringify(stages.map(([p])=>'/'+p))}){
-      const response=await fetch(path,{cache:'no-store'});
-      if(!response.ok)return null;
-      sources[path]=await response.text();
-    }
-    const exact=(await Promise.all(Object.entries(V108_STAGE_BLOBS)`);
+// The two additional candidate stages are external scripts in the page.
+// Bind their Git blob versions to browser-enforced integrity on their original
+// requests. A load receipt is issued only after the browser accepts the bytes.
+const sri=Object.fromEntries(stages.map(([name])=>[name,'sha384-'+createHash('sha384').update(read(name)).digest('base64')]));
+h=replace(h,'verifiedV102ScorerBlob(sources[path],blob)',`Object.hasOwn(${JSON.stringify(sri)},path.slice(1))
+      ? (() => {
+          const src=path+'?v='+blob;
+          const tags=Array.from(document.scripts).filter(s=>s.getAttribute('src')===src);
+          return tags.length===1 && tags[0].integrity===${JSON.stringify(sri)}[path.slice(1)] &&
+            tags[0].dataset.directionalVerified==='1';
+        })()
+      : verifiedV102ScorerBlob(sources[path],blob)`);
 const start=h.indexOf('window.valueHistoryV108EvidenceHealth=function()');
 assert.ok(start>0);
 const check='if(Array.isArray(trace.weights)';
@@ -78,5 +84,15 @@ for(const [p,b] of Object.entries(hashes)){
   if(entry)loader=replace(loader,entry[0],JSON.stringify(p)+': '+JSON.stringify(b));
   else loader=replace(loader,'const versioned={','const versioned={\n  '+JSON.stringify(p)+': '+JSON.stringify(b)+',');
 }
+const attestedTags=stages.map(([name,b])=>{
+  const src='src="/'+name+'?v='+b+'"';
+  const verified=src+' integrity="'+sri[name]+'" onload="if(event.isTrusted &amp;&amp; this.integrity)this.dataset.directionalVerified=1"';
+  return [src,verified];
+});
+loader=replace(loader,'  const revision=createHash',`  for(const [src,verified] of ${JSON.stringify(attestedTags)}){
+    if(html.split(src).length!==2)throw Error('Unexpected directional stage '+src);
+    html=html.replace(src,verified);
+  }
+  const revision=createHash`);
 write(site,loader);
 console.log(out);

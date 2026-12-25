@@ -50,6 +50,9 @@ function rosterMetadataReady(){
   }
   return matched>=Math.min(inspected,8)&&skilled;
 }
+// This loader follows the complete valuation stack, including market precision.
+if(typeof masterRankings==='function' && window.idpDirectionalPairRanker)
+  masterRankings=window.idpDirectionalPairRanker(masterRankings);
 function build(force=false){
   if(!rosterMetadataReady())return false;
   let arr=[];
@@ -57,11 +60,18 @@ function build(force=false){
   if(!Array.isArray(arr)||!arr.length)return false;
   if(!force&&arr===lastMaster&&meta.ready)return true;
 
-  const reference = window.idpDirectionalReferenceRanking();
-  const fixed = normalized(reference), revised = normalized(arr);
-  if (!fixed || !revised) return false;
-  const next = compose(arr, revised, fixed, row => groupPos(row.x) === 'IDP');
+  const reference = window.idpDirectionalReferenceRanking(arr);
   const maxRank = Math.max(907,arr.length);
+  const curve = Array.from({length:arr.length},(_,i)=>legacyValue(i+1,maxRank));
+  const revised = normalized(arr,curve);
+  if(!revised)return false;
+  let next = revised;
+  if(reference!==arr){
+    if(reference.length!==arr.length)return false;
+    const fixed = normalized(reference,curve);
+    if(!fixed)return false;
+    next = compose(arr,revised,fixed,row=>groupPos(row.x)==='IDP');
+  }
   // A successful rebuild is the sole commit point for live prices. Failed
   // roster/source validation above must never publish a partial currency.
   const changed=next.size!==map.size||[...next].some(([id,v])=>map.get(id)!==v);
@@ -85,9 +95,8 @@ function queueCanonicalReady(){
     }))}catch(e){console.warn('Canonical player value notification failed',e)}
   },0);
 }
-function normalized(arr){
+function normalized(arr,legacy){
   const n=arr.length,maxRank=Math.max(907,n),vals=arr.map(modeled);
-  const legacy=Array.from({length:n},(_,i)=>legacyValue(i+1,maxRank));
   const ends=[...BAND_ENDS.filter(x=>x<n),n],next=new Map();
   let start=1;
   for(const end of ends){

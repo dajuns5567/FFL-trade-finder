@@ -58,3 +58,28 @@ test('reject missing provenance and discontinuous weeks before advancing',()=>{
   assert.equal(seed.records.sample.value,400);
   assert.throws(()=>advance(compact,seed),/Discontinuous/);
 });
+
+test('reference reuses upstream work only within its terminal ranking generation',()=>{
+  const scorer=readFileSync(folder+'valuation-idp-v25-perf.js','utf8');
+  const pairing=scorer.slice(scorer.indexOf('let referencePass'),scorer.indexOf('function scoring25'));
+  const stage=scorer.split('\n').find(line=>line.startsWith('masterRankings=function(){const inputs='));
+  const ctx=vm.createContext({window:{},generation:1,reads:0,adjust:true});
+  vm.runInContext(`let masterRankings;
+    const priorMaster25=()=>{reads++;return [{value:generation}]};
+    function model25(z){
+      if(!referencePass && adjust){capture.changed=true;return {value:z.value+1}}
+      return z;
+    }
+    ${pairing}
+    ${stage}
+    const ranked=window.idpDirectionalPairRanker(masterRankings);
+    const reference=window.idpDirectionalReferenceRanking;`,ctx);
+  const run=code=>vm.runInContext(code,ctx);
+  assert.equal(run('const first=ranked(); first[0].value'),2);
+  assert.equal(run('reference(first)[0].value'),1);
+  assert.equal(run('reference(first)===reference(first)'),true);
+  assert.equal(ctx.reads,1);
+  assert.equal(run('generation=3; const second=ranked(); reference(second)[0].value'),3);
+  assert.equal(ctx.reads,2);
+  assert.equal(run('adjust=false;const third=ranked(); reference(third)===third'),true);
+});

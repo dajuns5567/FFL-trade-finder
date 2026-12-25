@@ -300,8 +300,10 @@ jobs:
           for(const [a,b] of pairs){
             assert.equal(b.valuation_model,'idp-v114-adaptive-research-only');assert.equal(b.provenance.candidate_read_only,true);assert.equal(b.provenance.canonical_parity,'exact');
             const x=new Map(a.rows.map(r=>[r.id,r]));
-            for(const r of b.rows.filter(r=>['QB','RB','WR','TE'].includes(r.pos)))assert.equal(r.value,x.get(r.id)?.value,'offensive valuation changed '+r.id);
+            const offense=b.rows.filter(r=>['QB','RB','WR','TE'].includes(r.pos)),changed=offense.filter(r=>r.value!==x.get(r.id)?.value);
+            console.log('IDP_OFFENSIVE_COUPLING '+JSON.stringify({week:a.provenance.idp_smoothing_evidence.completedWeek,count:offense.length,changed:changed.length,max:Math.max(0,...changed.map(r=>Math.abs(r.value-x.get(r.id).value))),sample:changed.slice(0,8).map(r=>({id:r.id,before:x.get(r.id)?.value,after:r.value}))}));
           }
           const turner=pairs.map(p=>p.map(s=>s.rows.find(r=>String(r.id)==='11667')));
           console.log('IDP_CANDIDATE_COMPARISON '+JSON.stringify({turner,counts:pairs.map(p=>p.map(s=>s.rows.length))}));
+          for(const [a,b] of pairs){const x=new Map(a.rows.map(r=>[r.id,r]));for(const r of b.rows.filter(r=>['QB','RB','WR','TE'].includes(r.pos)))assert.equal(r.value,x.get(r.id)?.value,'offensive valuation changed '+r.id);}
           NODE

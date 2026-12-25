@@ -113,6 +113,12 @@ jobs:
             execFileSync('node',['scripts/audit-mobile-valuation-resume-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='engineering/idp-isolated-response'){
+            assert.equal(execFileSync('git',['rev-parse','HEAD^1'],{encoding:'utf8'}).trim(),'322d674a19341f2bd092f656cce72104290e38f3');
+            execFileSync('node',['--test','tests/mobile-valuation-resume.test.mjs','tests/idp-v114-integration.test.mjs'],{stdio:'inherit'});
+            execFileSync('node',['scripts/prepare-v114-release.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           const base='a1f3d19fe3524f97da9c51c2827607d74de4b38c';
           const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
           const paths=git('diff','--name-only',base,'HEAD').trim().split('\n').filter(Boolean);

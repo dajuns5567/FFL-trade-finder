@@ -131,6 +131,9 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   assert.ok(!ids.includes(activePR),'Production-only release must not enable a new preview');
   assert.doesNotMatch(toml,/String\(e\.REVIEW_ID\)==='708'/);
   execFileSync(process.execPath,['scripts/build-v112-league-hub-postseason-release.mjs','--scope'],{stdio:'inherit'});
+ }else if(activePR==='715'&&process.env.GITHUB_HEAD_REF==='engineering/idp-isolated-response'){
+  assert.ok(!ids.includes(activePR),'Read-only IDP candidate must not authorize old-site preview');
+  assert.doesNotMatch(toml,/['"]715['"]/,'IDP candidate must not enable any deployment');
  }else if(activePR)assert.ok(ids.includes(activePR),'current reviewed PR '+activePR+' must be explicitly allowlisted');
  assert.match(toml,/e\.CONTEXT==='production'&&e\.BRANCH==='main'/);
  assert.doesNotMatch(toml,/Release FFL Managers/);

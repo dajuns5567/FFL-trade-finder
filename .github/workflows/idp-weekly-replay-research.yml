@@ -150,3 +150,76 @@ jobs:
           console.log('DIRECTIONAL_OFFENSE_DIFF '+JSON.stringify({count:violations.length,sample:violations.slice(0,10)}));
           assert.equal(violations.length,0,'Exact offensive parity required');
           NODE
+      - name: Comparative sandboxed browser performance and mobile parity
+        env:
+          VALUE_HISTORY_READ_ONLY_CANDIDATE: '1'
+          VALUE_HISTORY_V108_APPROVED: '0'
+          VALUE_HISTORY_V103_APPROVED: '0'
+          VALUE_HISTORY_SCHEDULED_MODEL: idp-v96-single-source-continuous-v95-evidence
+          V100_CONSENSUS_FIXTURE_FILE: /tmp/idp-replay/consensus.json
+          V100_CONSENSUS_FIXTURE_MODE: replay
+          V100_SLEEPER_SOURCE_SHA: 33691135f45811e385e6133a4e37430742baeb0b
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          for tree in "$root" "$DIRECTIONAL_TREE"; do
+            TREE="$tree" node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const p=process.env.TREE+'/scripts/value-history-headless-refresh.mjs';
+          let s=fs.readFileSync(p,'utf8');
+          const replace=(a,b)=>{assert.equal(s.split(a).length,2,a);s=s.replace(a,()=>b);};
+          if(s.includes('chromium.launch({headless:true})'))replace('chromium.launch({headless:true})','chromium.launch({headless:true,chromiumSandbox:true})');
+          assert.ok(s.includes('chromiumSandbox:true'));
+          replace('const page=await browser.newPage();',`const mobile=process.env.DIRECTIONAL_DEVICE==='mobile';
+            const page=await browser.newPage(mobile?{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3}:{viewport:{width:1280,height:800}});
+            let requests=0;page.on('request',()=>requests++);
+            const started=performance.now();`);
+          replace('  const readiness=await page.evaluate(()=>{\n    try{window.fllStateBridgeV141?.syncState?.()}catch{}','  const readyMs=performance.now()-started;\n  const readiness=await page.evaluate(()=>{\n    try{window.fllStateBridgeV141?.syncState?.()}catch{}');
+          replace("  console.log(JSON.stringify({ok:true,runtime:'github-main-local',readiness,", "  if(pageErrors.length||failedRequests.length)throw Error('Browser regression: '+JSON.stringify({pageErrors,failedRequests}));\n  writeFileSync(process.env.DIRECTIONAL_METRICS,JSON.stringify({readyMs,requests,device:process.env.DIRECTIONAL_DEVICE}));\n  console.log(JSON.stringify({ok:true,runtime:'github-main-local',readiness,");
+          fs.writeFileSync(p,s);
+          NODE
+          done
+          for rep in 1 2 3; do
+            for device in desktop mobile; do
+              for side in baseline candidate; do
+                tree="$root"; model=idp-v108-preserved-five-game-v103-historical-lineage; compact=week15
+                if test "$side" = candidate; then tree="$DIRECTIONAL_TREE"; model=idp-directional-readonly-v1; compact=directional15; fi
+                stem="/tmp/idp-replay/perf-$rep-$device-$side"
+                sha256sum -c /tmp/idp-replay/consensus.sha256
+                (cd "$tree"; DIRECTIONAL_DEVICE="$device" DIRECTIONAL_METRICS="$stem.metrics.json" VALUE_HISTORY_CANDIDATE_MODEL="$model" V108_READ_ONLY_COMPACT_FILE="/tmp/idp-replay/$compact.json" VALUE_HISTORY_SNAPSHOT_FILE="$stem.json" ALL_TIME_HIGHS_SCHEDULED_FILE="$stem.awards.json" node scripts/value-history-headless-refresh.mjs > "$stem.log" 2>&1) || { tail -80 "$stem.log"; exit 1; }
+              done
+            done
+          done
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const read=(rep,device,side,suffix='')=>JSON.parse(fs.readFileSync('/tmp/idp-replay/perf-'+rep+'-'+device+'-'+side+suffix+'.json'));
+          const rows=s=>s.rows.map(r=>[String(r.id),r.value,r.pos,r.posRank,r.overall]).sort((a,b)=>a[0].localeCompare(b[0]));
+          const med=a=>a.sort((x,y)=>x-y)[1];
+          const results=[];
+          for(const device of ['desktop','mobile']){
+            const times={baseline:[],candidate:[]},requests={baseline:[],candidate:[]};
+            for(const rep of [1,2,3]){
+              const a=read(rep,device,'baseline'),b=read(rep,device,'candidate');
+              assert.deepEqual(a.picks,b.picks,'Draft pick parity');
+              for(const side of ['baseline','candidate']){
+                const s=read(rep,device,side),m=read(rep,device,side,'.metrics');
+                assert.equal(s.provenance.canonical_parity,'exact');
+                assert.equal(s.provenance.candidate_read_only,true);
+                assert.deepEqual(rows(s),rows(read(rep,'desktop',side)),'Device player parity');
+                assert.deepEqual(s.picks,read(rep,'desktop',side).picks,'Device pick parity');
+                assert.ok(Number.isFinite(m.readyMs)&&m.readyMs>0);
+                times[side].push(m.readyMs);requests[side].push(m.requests);
+              }
+              const x=new Map(a.rows.map(r=>[String(r.id),r.value]));
+              for(const r of b.rows.filter(r=>['QB','RB','WR','TE'].includes(r.pos)))assert.equal(r.value,x.get(String(r.id)),'Offensive parity '+r.id);
+            }
+            results.push({device,times,requests,baselineMedian:med([...times.baseline]),candidateMedian:med([...times.candidate])});
+          }
+          console.log('DIRECTIONAL_DEVICE_PERFORMANCE '+JSON.stringify(results));
+          for(const r of results){
+            assert.ok(r.candidateMedian<=r.baselineMedian,'Measured startup regression '+r.device);
+            assert.ok(med([...r.requests.candidate])<=med([...r.requests.baseline]),'Request regression '+r.device);
+          }
+          NODE

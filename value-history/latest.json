@@ -2,8 +2,8 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "latest": {
-    "t": "2026-12-26T16:23:44.105Z",
-    "path": "value-history/snapshots/2026/12/2026-12-26T16-23-44-105Z.json",
+    "t": "2026-12-26T16:28:12.920Z",
+    "path": "value-history/snapshots/2026/12/2026-12-26T16-28-12-920Z.json",
     "fingerprint": "1lzkwft",
     "count": 1098,
     "source": "scheduled",

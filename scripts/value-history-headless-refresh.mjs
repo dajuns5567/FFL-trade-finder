@@ -206,7 +206,16 @@ async function proxySleeperData(url){
   }
   const ref=/^[a-f0-9]{40}$/.test(String(process.env.V100_SLEEPER_SOURCE_SHA||''))?process.env.V100_SLEEPER_SOURCE_SHA:'sleeper-data';
   const target=`https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/${ref}/data/sleeper/${suffix}${url.search}`;
-  const r=await fetch(target,{headers:{'user-agent':'Fleeced-Scheduled-Local-Runtime/1.0',accept:'application/json'},cache:'no-store'});
+  // Retry only transient upstream failures; never substitute stale or fabricated data.
+  let r;
+  for(let attempt=0;attempt<4;attempt++){
+    try{
+      r=await fetch(target,{headers:{'user-agent':'Fleeced-Scheduled-Local-Runtime/1.0',accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(![429,500,502,503,504].includes(r.status)||attempt===3)break;
+      await r.body?.cancel();
+    }catch(error){if(attempt===3)throw error;}
+    await new Promise(resolve=>setTimeout(resolve,1000*2**attempt));
+  }
   const bytes=Buffer.from(await r.arrayBuffer());
   const headers=new Headers({'content-type':r.headers.get('content-type')||'application/json; charset=utf-8','cache-control':'no-store'});
   const etag=r.headers.get('etag');if(etag)headers.set('etag',etag);

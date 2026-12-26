@@ -24,12 +24,13 @@ on:
       - 'scripts/compile-v256-runtimes.cjs'
       - 'tests/finder-natural-filter-matrix.test.mjs'
       - 'scripts/finder-live-browser-runner.mjs'
+      - 'scripts/finder-current-model-browser-runner.mjs'
       - '.github/workflows/finder-live-browser-audit.yml'
 permissions:
   contents: read
 jobs:
   finder:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -73,10 +74,11 @@ jobs:
           node --test tests/finder-scoped-performance-parity.test.mjs
           node --check scripts/finder-live-browser-audit.mjs
           node --check scripts/finder-live-browser-runner.mjs
+          node --check scripts/finder-current-model-browser-runner.mjs
           if [ "$GITHUB_HEAD_REF" = release/v105-performance-20261206 ] || [ "$GITHUB_HEAD_REF" = release/v105-new-netlify-cutover-20261206 ]; then
             node scripts/run-v105-finder-contract-audit.mjs isolated-v105
           elif [ "$GITHUB_HEAD_REF" = fix/mobile-valuation-resume-20261212 ]; then
             node scripts/run-v108-finder-readonly-audit.mjs
           else
-            node scripts/finder-live-browser-runner.mjs
+            node scripts/finder-current-model-browser-runner.mjs
           fi

@@ -118,7 +118,7 @@ export function verifiedCanonicalHighRecords(data,leagueId){
     !Array.isArray(data.verified_records)||data.verified_records.length<500||
     !['idp-v96-single-source-continuous-v95-evidence',
       'idp-v101-verified-role-growth-v100-source-free-lineage','idp-v102-sample-maturity-v101-role-growth-lineage','idp-v103-production-smoothing-v102-historical-lineage',
-      'idp-v108-preserved-five-game-v103-historical-lineage'].includes(String(data.model_used||'')))
+      'idp-v108-preserved-five-game-v103-historical-lineage','idp-v114-directional-production'].includes(String(data.model_used||'')))
    return [];
  const eligible=verifiedDurableAwardHighRecords(data,leagueId);
  if(eligible.length!==data.records.length)return [];

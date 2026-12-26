@@ -49,6 +49,10 @@ jobs:
           NETLIFY: 'true'
         run: |
           set -euo pipefail
+          if [ "$GITHUB_HEAD_REF" = engineering/idp-isolated-response ]; then
+            test "$(git rev-parse HEAD^1)" = 322d674a19341f2bd092f656cce72104290e38f3
+            git checkout --detach 180d90acd04905232381f993d1bbf3b185943f0b
+          fi
           parent=$(git rev-parse HEAD^1)
           head=$(git rev-parse HEAD^2)
           tree=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)

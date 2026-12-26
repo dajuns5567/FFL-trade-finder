@@ -2,10 +2,10 @@
   "schema_version": 1,
   "league_id": "1316867686394769408",
   "source": "github-canonical-headless-all-time-highs",
-  "latest_observation_at": "2026-12-26T09:55:27.874Z",
+  "latest_observation_at": "2026-12-26T11:48:33.255Z",
   "model_used": "idp-v108-preserved-five-game-v103-historical-lineage",
   "source_commit": "322d674a19341f2bd092f656cce72104290e38f3",
-  "canonical_fingerprint": "1xwfr4t",
+  "canonical_fingerprint": "tavuux",
   "records": [
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -220,9 +220,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "31",
-      "score": 0.9707842136715442,
-      "detail": "36 trades • +3,155 net edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 0.971173436053778,
+      "detail": "36 trades • +3,113 net edge",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -759,9 +759,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "12",
-      "score": 5138,
-      "detail": "5,138 largest current trade deficit",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 5151,
+      "detail": "5,151 largest current trade deficit",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -1312,9 +1312,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "27",
-      "score": 1427,
-      "detail": "Jaxon Smith-Njigba • 9,463 vs next asset 8,036 • crown gap +1,427",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 1434,
+      "detail": "Jaxon Smith-Njigba • 9,470 vs next asset 8,036 • crown gap +1,434",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "crown-jewel",
@@ -2208,9 +2208,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "27",
-      "score": 3497.1468213638345,
-      "detail": "-3,497 cumulative trade edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 3503.776230700373,
+      "detail": "-3,504 cumulative trade edge",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -2222,9 +2222,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 3583.85,
+      "score": 3584.3,
       "detail": "-3,584 cumulative trade edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -2236,9 +2236,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "31",
-      "score": -3155.304923473219,
-      "detail": "+3,155 cumulative trade edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": -3113.2689061919737,
+      "detail": "+3,113 cumulative trade edge",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -3461,9 +3461,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "14",
-      "score": 33965,
-      "detail": "33,965 current player value",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 33993,
+      "detail": "33,993 current player value",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "roster-value",
@@ -4695,9 +4695,9 @@
     {
       "award_key": "balanced:trade-adjusted-v1",
       "roster_id": "31",
-      "score": 0.9707842136715442,
-      "detail": "36 trades • +3,155 net edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 0.971173436053778,
+      "detail": "36 trades • +3,113 net edge",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "balanced:trade-adjusted-v1",
@@ -5115,9 +5115,9 @@
     {
       "award_key": "best-draft-pick",
       "roster_id": "27",
-      "score": 9281,
-      "detail": "Jaxon Smith-Njigba • 2024 pick #107 • current value 9,466 • delta +9,281",
-      "captured_at": "2026-12-25T21:59:37.495Z"
+      "score": 9285,
+      "detail": "Jaxon Smith-Njigba • 2024 pick #107 • current value 9,470 • delta +9,285",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "best-draft-pick",
@@ -5234,9 +5234,9 @@
     {
       "award_key": "big-regret:trade-adjusted-v1",
       "roster_id": "12",
-      "score": 5138,
-      "detail": "5,138 largest current trade deficit",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 5151,
+      "detail": "5,151 largest current trade deficit",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "big-regret:trade-adjusted-v1",
@@ -5668,9 +5668,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "10",
-      "score": 635,
-      "detail": "Bryce Young • 6,589 vs next asset 5,954 • crown gap +635",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 637,
+      "detail": "Bryce Young • 6,588 vs next asset 5,951 • crown gap +637",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "crown-jewel",
@@ -5787,9 +5787,9 @@
     {
       "award_key": "crown-jewel",
       "roster_id": "27",
-      "score": 1427,
-      "detail": "Jaxon Smith-Njigba • 9,463 vs next asset 8,036 • crown gap +1,427",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 1434,
+      "detail": "Jaxon Smith-Njigba • 9,470 vs next asset 8,036 • crown gap +1,434",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "crown-jewel",
@@ -6683,9 +6683,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "27",
-      "score": 3497.1468213638345,
-      "detail": "-3,497 cumulative trade edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 3503.776230700373,
+      "detail": "-3,504 cumulative trade edge",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6697,9 +6697,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "29",
-      "score": 3583.85,
+      "score": 3584.3,
       "detail": "-3,584 cumulative trade edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -6711,9 +6711,9 @@
     {
       "award_key": "fleeced:trade-adjusted-v1",
       "roster_id": "31",
-      "score": -3155.304923473219,
-      "detail": "+3,155 cumulative trade edge",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": -3113.2689061919737,
+      "detail": "+3,113 cumulative trade edge",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "fleeced:trade-adjusted-v1",
@@ -7936,9 +7936,9 @@
     {
       "award_key": "roster-value",
       "roster_id": "14",
-      "score": 33965,
-      "detail": "33,965 current player value",
-      "captured_at": "2026-12-26T09:55:27.874Z"
+      "score": 33993,
+      "detail": "33,993 current player value",
+      "captured_at": "2026-12-26T11:48:33.255Z"
     },
     {
       "award_key": "roster-value",

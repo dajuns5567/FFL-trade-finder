@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-26T02:20:06.122Z",
+  "generatedAt": "2026-12-26T09:53:35.494Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -711,12 +711,14 @@
         "NE"
       ],
       "16": [
+        "PHI",
+        "HOU",
         "CHI",
         "GB",
         "DEN",
         "BUF",
-        "PHI",
-        "HOU"
+        "SEA",
+        "LAR"
       ]
     },
     "weekFinalityByWeek": {
@@ -2664,18 +2666,34 @@
       },
       "16": {
         "scheduledGames": 16,
-        "finalGames": 3,
+        "finalGames": 4,
         "ignoredGames": 0,
-        "blockingGames": 13,
+        "blockingGames": 12,
         "complete": false,
         "nullSlots": [],
         "slots": [
           {
-            "id": "401873143",
+            "id": "401873145",
             "state": "blocking",
             "teams": [
-              "SEA",
-              "LAR"
+              "IND",
+              "CIN"
+            ]
+          },
+          {
+            "id": "401873147",
+            "state": "blocking",
+            "teams": [
+              "MIN",
+              "WSH"
+            ]
+          },
+          {
+            "id": "401873140",
+            "state": "final",
+            "teams": [
+              "PHI",
+              "HOU"
             ]
           },
           {
@@ -2695,27 +2713,11 @@
             ]
           },
           {
-            "id": "401873140",
+            "id": "401873143",
             "state": "final",
             "teams": [
-              "PHI",
-              "HOU"
-            ]
-          },
-          {
-            "id": "401873145",
-            "state": "blocking",
-            "teams": [
-              "IND",
-              "CIN"
-            ]
-          },
-          {
-            "id": "401873147",
-            "state": "blocking",
-            "teams": [
-              "MIN",
-              "WSH"
+              "SEA",
+              "LAR"
             ]
           },
           {
@@ -2802,9 +2804,9 @@
       }
     },
     "diagnostics": {
-      "finalGames": 227,
-      "qualifiedPlayerGames": 14849,
-      "rejectedPlayerGames": 17710,
+      "finalGames": 228,
+      "qualifiedPlayerGames": 14871,
+      "rejectedPlayerGames": 17861,
       "ignoredGames": 0
     }
   },

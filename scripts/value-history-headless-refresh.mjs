@@ -134,12 +134,22 @@ async function send(res,response){
   res.statusCode=response.status;response.headers.forEach((v,k)=>res.setHeader(k,v));
   const bytes=Buffer.from(await response.arrayBuffer());res.end(bytes);
 }
-function historyReadStub(url){
+async function historyReadStub(url){
  // All-Time Highs scheduled observation must see genuine completed Sleeper
  // trades, never the collector's legacy empty-trades fixture.
  if(url.searchParams.get('trades')==='1'){
   const safe=new URL(url);safe.searchParams.set('readonly_preview','1');
-  return valueHistoryReadHandler(new Request(safe.toString(),{method:'GET'}));
+  // Read-only acceptance must tolerate transient upstream failures without
+  // substituting synthetic trades or relaxing the completed-history gate.
+  const read=()=>valueHistoryReadHandler(new Request(safe.toString(),{method:'GET'}));
+  if(!candidateModel || process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE!=='1')return read();
+  for(let attempt=0;attempt<3;attempt++){
+    const response=await read();
+    if(![429,500,502,503,504].includes(response.status)||attempt===2)return response;
+    await response.body?.cancel();
+    console.warn('candidate-trade-history-retry',JSON.stringify({attempt:attempt+1,status:response.status}));
+    await new Promise(resolve=>setTimeout(resolve,1500*2**attempt));
+  }
  }
   if(url.searchParams.get('market')==='1')return json({tracking_since:null,latest:null,snapshot_count:0,periods:{'1D':{},'7D':{},'30D':{},'90D':{},'1Y':{},'ALL':{}},marketRows:[]});
   if(url.searchParams.get('health')==='1')return json({ok:true,source:'scheduled-local-runtime',components:{githubArchive:{reachable:true},netlifyLive:{reachable:false}}});

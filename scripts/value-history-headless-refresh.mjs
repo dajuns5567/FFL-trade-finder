@@ -134,6 +134,25 @@ async function send(res,response){
   res.statusCode=response.status;response.headers.forEach((v,k)=>res.setHeader(k,v));
   const bytes=Buffer.from(await response.arrayBuffer());res.end(bytes);
 }
+// Scope transient upstream recovery to the local read-only collector.
+// Retry individual trade inputs, not the entire parallel history fan-out.
+if(candidateModel && process.env.VALUE_HISTORY_READ_ONLY_CANDIDATE==='1'){
+  const originalFetch=globalThis.fetch.bind(globalThis);
+  globalThis.fetch=async function(input,init){
+    const headers=new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+    if(headers.get('user-agent')!=='FFL-TradeFinder-TradeHistory/1.0')return originalFetch(input,init);
+    if(String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase()!=='GET')return originalFetch(input,init);
+    for(let attempt=0;attempt<4;attempt++){
+      try{
+        const response=await originalFetch(input,{...init,signal:init?.signal || AbortSignal.timeout(15000)});
+        if(![429,500,502,503,504].includes(response.status)||attempt===3)return response;
+        await response.body?.cancel();
+        console.warn('candidate-trade-input-retry',JSON.stringify({attempt:attempt+1,status:response.status,host:new URL(input instanceof Request ? input.url : input).hostname}));
+      }catch(error){if(attempt===3 || init?.signal?.aborted)throw error;}
+      await new Promise(resolve=>setTimeout(resolve,1000*2**attempt+Math.floor(Math.random()*500)));
+    }
+  };
+}
 async function historyReadStub(url){
  // All-Time Highs scheduled observation must see genuine completed Sleeper
  // trades, never the collector's legacy empty-trades fixture.

@@ -81,6 +81,7 @@
   "sport": "nfl",
   "season_type": "regular",
   "season": "2026",
+  "last_message_id": "1442297795544358912",
   "shard": 773,
   "scoring_settings": {
     "sack": 1,
@@ -227,7 +228,6 @@
     "st_ff": 1,
     "idp_tkl_ast": 0.5
   },
-  "last_message_id": "1442297795544358912",
   "draft_id": "1316867686407356416",
   "last_author_avatar": "2954af518c08da30113478de59d8fab4",
   "last_author_display_name": "jakeslomiak21",
@@ -242,6 +242,8 @@
   "bracket_id": 1438819662744797200,
   "bracket_overrides_id": 1438416445766664200,
   "group_id": null,
+  "loser_bracket_id": 1438819662748991500,
+  "loser_bracket_overrides_id": 1438416445804388400,
   "roster_positions": [
     "RB",
     "WR",
@@ -257,7 +259,5 @@
     "BN",
     "BN"
   ],
-  "loser_bracket_id": 1438819662748991500,
-  "loser_bracket_overrides_id": 1438416445804388400,
   "total_rosters": 32
 }

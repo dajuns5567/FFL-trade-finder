@@ -6896,25 +6896,6 @@
     "fgm_40_49": 1,
     "fgmiss_40_49": 1
   },
-  "5222": {
-    "gp": 3,
-    "_ppr_native_weeks": 0,
-    "_ppr_reconstructed_weeks": 0,
-    "def_snp": 123,
-    "gs": 2,
-    "idp_pass_def": 2,
-    "idp_tkl": 10,
-    "idp_tkl_ast": 5,
-    "idp_tkl_loss": 1,
-    "idp_tkl_solo": 5,
-    "pos_rank_half_ppr": 2997,
-    "pos_rank_ppr": 2997,
-    "pos_rank_std": 2997,
-    "pts_idp": 23,
-    "tm_def_snp": 199,
-    "tm_off_snp": 181,
-    "tm_st_snp": 84
-  },
   "5226": {
     "gp": 6,
     "_ppr_native_weeks": 0,

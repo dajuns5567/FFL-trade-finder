@@ -3452,24 +3452,6 @@
       "xpm": 3,
       "_pts_ppr_native": 1
     },
-    "5222": {
-      "def_snp": 45,
-      "gms_active": 1,
-      "gp": 1,
-      "gs": 1,
-      "idp_pass_def": 1,
-      "idp_tkl": 5,
-      "idp_tkl_ast": 3,
-      "idp_tkl_loss": 1,
-      "idp_tkl_solo": 2,
-      "pos_rank_half_ppr": 999,
-      "pos_rank_ppr": 999,
-      "pos_rank_std": 999,
-      "pts_idp": 12,
-      "tm_def_snp": 57,
-      "tm_off_snp": 64,
-      "tm_st_snp": 27
-    },
     "5226": {
       "def_snp": 33,
       "gms_active": 1,
@@ -25908,23 +25890,6 @@
       "tm_def_snp": 62,
       "tm_off_snp": 59,
       "tm_st_snp": 23
-    },
-    "5222": {
-      "def_snp": 59,
-      "gms_active": 1,
-      "gp": 1,
-      "gs": 1,
-      "idp_pass_def": 1,
-      "idp_tkl": 3,
-      "idp_tkl_ast": 1,
-      "idp_tkl_solo": 2,
-      "pos_rank_half_ppr": 999,
-      "pos_rank_ppr": 999,
-      "pos_rank_std": 999,
-      "pts_idp": 8,
-      "tm_def_snp": 80,
-      "tm_off_snp": 60,
-      "tm_st_snp": 29
     },
     "5226": {
       "def_snp": 18,
@@ -48969,21 +48934,6 @@
       "tm_def_snp": 63,
       "tm_off_snp": 62,
       "tm_st_snp": 23
-    },
-    "5222": {
-      "def_snp": 19,
-      "gms_active": 1,
-      "gp": 1,
-      "idp_tkl": 2,
-      "idp_tkl_ast": 1,
-      "idp_tkl_solo": 1,
-      "pos_rank_half_ppr": 999,
-      "pos_rank_ppr": 999,
-      "pos_rank_std": 999,
-      "pts_idp": 3,
-      "tm_def_snp": 62,
-      "tm_off_snp": 57,
-      "tm_st_snp": 28
     },
     "5226": {
       "def_snp": 21,

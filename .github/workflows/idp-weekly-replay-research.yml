@@ -120,6 +120,22 @@ jobs:
           node scripts/idp-weekly-continuity.mjs /tmp/idp-replay/week14.json /tmp/idp-replay/week13.json - /tmp/idp-replay/directional14.json /tmp/idp-replay/ledger14.json
           node scripts/idp-weekly-continuity.mjs /tmp/idp-replay/week15.json /tmp/idp-replay/directional14.json /tmp/idp-replay/ledger14.json /tmp/idp-replay/directional15.json /tmp/idp-replay/ledger15.json
           echo "DIRECTIONAL_TREE=$PWD" >> "$GITHUB_ENV"
+      - name: Rehearse public package and independently verify runtime asset bytes
+        run: |
+          set -euo pipefail
+          node scripts/prepare-v114-release.mjs
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          import {readFileSync} from 'node:fs';
+          import {V114_ASSETS} from './netlify/functions/lib/idp-v114-assets.mjs';
+          for(const [name,asset] of Object.entries(V114_ASSETS)){
+            const bytes=readFileSync(asset.path);
+            assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),asset.blob,name);
+            assert.equal('sha384-'+createHash('sha384').update(bytes).digest('base64'),asset.integrity,name);
+          }
+          console.log('V114_INDEPENDENT_ASSET_HASH_PASS');
+          NODE
       - name: Compare directional runtime on frozen seven-source inputs
         env:
           VALUE_HISTORY_CANDIDATE_MODEL: idp-v114-directional-production

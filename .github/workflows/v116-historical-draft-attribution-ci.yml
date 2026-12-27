@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'netlify/functions/lib/award-records-durable.mjs'
+      - 'scripts/build-v116-historical-draft-preview.mjs'
       - 'tests/v116-historical-draft-attribution.test.mjs'
       - '.github/workflows/v116-historical-draft-attribution-ci.yml'
 permissions:
@@ -54,3 +55,11 @@ jobs:
           assert.equal(JSON.stringify(ledger),snapshot);
           console.log('V116_PINNED_LEDGER_REPLAY_PASS',JSON.stringify({records:merged.length,changed:30,unassigned:ledger.unattributed_draft_records.length,history:ledger.history.length}));
           JS
+      - name: Exact V115-based public projection
+        run: |
+          node --check scripts/build-v116-historical-draft-preview.mjs
+          node scripts/build-v116-historical-draft-preview.mjs --rehearse
+      - name: Verify projected archive write boundary
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          node --test tests/public-release-write-boundary.test.mjs tests/public-release-award-records.test.mjs tests/draft-observation-ledger.test.mjs

@@ -1,0 +1,28 @@
+name: V115 authorized one-time production gate rehearsal
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/build-v115-draft-award-release.mjs'
+      - '.github/workflows/v115-draft-award-release-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    if: github.head_ref == 'release/v115-draft-award-attribution-20261227'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify scope and exact one-time production gate
+        run: |
+          node --check scripts/build-v115-draft-award-release.mjs
+          node scripts/build-v115-draft-award-release.mjs --scope
+          node scripts/build-v115-draft-award-release.mjs --rehearse

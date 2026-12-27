@@ -1,6 +1,6 @@
 // V116 inactive exact V115-based historical attribution rehearsal.
 import assert from 'node:assert/strict';
-import {execFileSync,spawnSync} from 'node:child_process';
+import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -41,14 +41,14 @@ const raw=(cwd,...a)=>execFileSync('git',a,{cwd,encoding:'utf8',maxBuffer:32*102
 const git=(cwd,...a)=>raw(cwd,...a).trim();
 function have(ref){try{git(root,'cat-file','-e',ref+'^{commit}')}catch{git(root,'fetch','--no-tags','--depth=1','origin',ref);assert.equal(git(root,'rev-parse','FETCH_HEAD'),ref)}}
 function masked(cwd,ref){return execFileSync('git',['mktree','--missing'],{cwd,input:raw(cwd,'ls-tree',ref).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n',encoding:'utf8'}).trim()}
-const CHECKPOINT='9a3aed5ca1d581f623f87a3668eb251a27207db3', MAIN='4c61f80e956b5f92e46d1a435f39d0666d3752f8', CORRECTION='21cda6de7be3082219b36ed36b60ad512b615b06';
+const CHECKPOINT='9a3aed5ca1d581f623f87a3668eb251a27207db3', MAIN='4c61f80e956b5f92e46d1a435f39d0666d3752f8';
 const head=git(root,'rev-parse','HEAD');
 assert.deepEqual(process.argv.slice(2),['--rehearse']);
 assert.notEqual(e.NETLIFY,'true');
 assert.equal(e.GITHUB_ACTIONS,'true');
 assert.equal(e.GITHUB_EVENT_NAME,'pull_request');
 assert.equal(e.GITHUB_HEAD_REF,'fix/v116-historical-draft-award-attribution');
-have(MAIN);have(CORRECTION);
+have(MAIN);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
 assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v116-historical-draft-preview.mjs','.github/workflows/v116-historical-draft-attribution-ci.yml','netlify/functions/lib/award-records-durable.mjs','tests/v116-historical-draft-attribution.test.mjs'].sort());
 assert.equal(git(root,'rev-parse',head+':netlify/functions/lib/award-records-durable.mjs'),'49da1cb95395e565a43b9ee8f935d1ea03d1a796');
@@ -77,11 +77,23 @@ try{
  assert.equal(candidate,'a39d8dc923e7630bc19f77076adebe06f63aaca1','Exact accepted draft attribution projection');
  assert.deepEqual(git(path,'diff','--name-only',RELEASE_TREE,candidate).split('\n').sort(),Object.keys(overlay).sort());
 
- assert.equal(git(path,'hash-object','netlify/functions/lib/award-records-durable.mjs'),'f4b317694b10615ccdb607df5267dc5563922845');
- git(path,'restore','--source='+CORRECTION,'--staged','--worktree','--','netlify/functions/lib/award-records-durable.mjs');
+ const awardPath='netlify/functions/lib/award-records-durable.mjs';
+ assert.equal(git(path,'hash-object',awardPath),'e0d16829ba39a4aaf7ef68b852b21f797a9243a6');
+ const projected=join(path,awardPath);
+ const baseline=readFileSync(projected,'utf8');
+ const audited=raw(root,'show',head+':'+awardPath);
+ const insertion=audited.slice(audited.indexOf('// Audited 2025'),audited.indexOf('const draftKey='));
+ function replaceOnce(source,before,after){
+  assert.equal(source.split(before).length,2,before);
+  return source.replace(before,after);
+ }
+ const patched=replaceOnce(baseline,'const draftKey=',insertion+'const draftKey=');
+ const loop=' for(const row of [...previous,...incoming]){';
+ writeFileSync(projected,replaceOnce(patched,loop,' for(const sourceRow of [...previous,...incoming]){\n  const row=normalizeHistoricalDraftOwner(sourceRow);'));
+ git(path,'add','--',awardPath);
  const finalTree=git(path,'write-tree');
- assert.deepEqual(git(path,'diff','--name-only',candidate,finalTree).split('\n'),['netlify/functions/lib/award-records-durable.mjs']);
- assert.equal(git(path,'hash-object','netlify/functions/lib/award-records-durable.mjs'),'49da1cb95395e565a43b9ee8f935d1ea03d1a796');
+ assert.deepEqual(git(path,'diff','--name-only',candidate,finalTree).split('\n'),[awardPath]);
+ assert.equal(git(path,'hash-object',awardPath),'59eef18df73407ff9285db1050d9669fa4bfafca');
  git(root,'restore','--source='+finalTree,'--staged','--worktree','--','.',':(exclude)netlify.toml');
  const verify=()=>{assert.equal(masked(root,git(root,'write-tree')),masked(root,finalTree));assert.equal(git(root,'diff','--name-only'),'');assert.equal(git(root,'rev-parse','HEAD'),head);assert.equal(git(root,'ls-files','--others','--','netlify/functions'),'')};
  verify();execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:root,stdio:'inherit'});verify();

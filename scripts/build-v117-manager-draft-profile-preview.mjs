@@ -114,7 +114,7 @@ try{
  const afterHtml=render();
  assert.ok(afterHtml.includes('/'+HUB+'?v='+NEW),'Updated loader points to V117 asset');
  assert.ok(!afterHtml.includes('/'+HUB+'?v='+OLD),'No stale script URL');
- const revision=html=>html.match(/<meta name="ffl-client-revision" content="([a-f0-9]+)"/)?.[1];
+ const revision=html=>html.match(/<meta name="fll-client-revision" content="([a-f0-9]{64})"/)?.[1];
  assert.ok(revision(beforeHtml)&&revision(afterHtml)&&revision(beforeHtml)!==revision(afterHtml),'Saved clients receive new revision');
  assert.equal(afterHtml.replaceAll(NEW,OLD).replaceAll(revision(afterHtml),revision(beforeHtml)),beforeHtml,'Loader output changes only the asset and client-revision pins');
  execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:path,stdio:'inherit'});

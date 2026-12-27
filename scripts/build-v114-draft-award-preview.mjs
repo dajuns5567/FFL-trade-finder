@@ -1,12 +1,12 @@
 // PR 718 isolated preview projection. No production authorization.
 import assert from 'node:assert/strict';
-import {execFileSync,spawnSync} from 'node:child_process';
+import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-const MAIN='388f6b97d4aa7ce3f9ca2146ab42ca86db59e20b',BASE='322d674a19341f2bd092f656cce72104290e38f3',PIN='cd194f41b4556593c9a564fb8bb9c0d0f09ee08d',LIVE='7e8721385242a4b70cd46a8765209bec073f2dc5';
+const BASE='322d674a19341f2bd092f656cce72104290e38f3',PIN='cd194f41b4556593c9a564fb8bb9c0d0f09ee08d',LIVE='7e8721385242a4b70cd46a8765209bec073f2dc5';
 const ACCEPTED='a54d91f20500d09c296b228ecb82340ac66580f5',BASE_TREE='fdbbb1dcf587b413a2c76eb28360645cc49a19b0',RELEASE_TREE='4e9853ec908429a0a6ed66d771ed1d84e26c12b7';
-const SITE='226ade73-7e75-4e48-86b1-dc98684a5c36',TITLE='Release FFL V114 directional IDP once 2026-12-26',SELF='scripts/build-v114-directional-release.mjs',WF='.github/workflows/netlify-v101-one-time-release-gate-ci.yml',BRANCH='release/v114-directional-idp-20261226';
+const SITE='226ade73-7e75-4e48-86b1-dc98684a5c36';
 const V113='scripts/build-v113-inquirer-editorial-release.mjs',PRESERVED='netlify/functions/lib/inquirer-championship-context.mjs';
 const RUNTIME={
   "netlify/functions/site-v29.mjs": "f4e57228a94b49074b10d69c3c7878f6d1af9f6c",
@@ -50,7 +50,12 @@ assert.equal(String(e.REVIEW_ID),'718');
 assert.equal(e.COMMIT_REF,head);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
 have(CHECKPOINT);
-git(root,'merge-base','--is-ancestor',CHECKPOINT,head);
+const allowed=['scripts/build-v114-draft-award-preview.mjs','.github/workflows/pr718-preview-acceptance.yml','netlify.toml','.github/workflows/netlify-v101-one-time-release-gate-ci.yml'];
+const changed=git(root,'diff','--name-only',CHECKPOINT,head).split('\n').filter(Boolean);
+assert.ok(changed.every(p=>allowed.includes(p)),'Unexpected change since audited checkpoint');
+assert.equal(git(root,'ls-files','--others','--exclude-standard','--','netlify/functions'),'');
+if(process.argv.includes('--check-only')){console.log('PR718_PREVIEW_SCOPE_PASS');process.exit(0)}
+
 for(const p of ['netlify/functions/league-hub.mjs','netlify/functions/lib/draft-award-attribution.mjs'])assert.equal(git(root,'rev-parse',head+':'+p),git(root,'rev-parse',CHECKPOINT+':'+p),p);
 for(const ref of [BASE,PIN,LIVE,ACCEPTED])have(ref);
 const parent=mkdtempSync(join(tmpdir(),'ffl-v114-project-')),path=join(parent,'projection');let added=false;
@@ -73,10 +78,11 @@ try{
   git(path,'restore','--source='+CHECKPOINT,'--staged','--worktree','--',p);
  }
  const candidate=git(path,'write-tree');
+ assert.equal(candidate,'a39d8dc923e7630bc19f77076adebe06f63aaca1','Exact accepted draft attribution projection');
  assert.deepEqual(git(path,'diff','--name-only',RELEASE_TREE,candidate).split('\n').sort(),Object.keys(overlay).sort());
  // Restore only the proven projected tree; retain the authorized Netlify configuration.
  git(root,'restore','--source='+candidate,'--staged','--worktree','--','.',':(exclude)netlify.toml');
  const verify=()=>{assert.equal(masked(root,git(root,'write-tree')),masked(root,candidate));assert.equal(git(root,'diff','--name-only'),'');assert.equal(git(root,'rev-parse','HEAD'),head);assert.equal(git(root,'ls-files','--others','--','netlify/functions'),'')};
  verify();execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:root,stdio:'inherit'});verify();
- console.log('PR718_READ_ONLY_PROJECTION_PASS',JSON.stringify({baseline:BASE_TREE,projection:candidate,tree:git(root,'write-tree'),commit:head}));
+ console.log('PR718_READ_ONLY_PROJECTION_PASS',JSON.stringify({baseline:RELEASE_TREE,projection:candidate,tree:git(root,'write-tree'),commit:head}));
 }finally{if(added)git(root,'worktree','remove','--force',path);rmSync(parent,{recursive:true,force:true})}

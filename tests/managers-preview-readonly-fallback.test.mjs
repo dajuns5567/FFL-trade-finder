@@ -80,6 +80,11 @@ test('Netlify permits explicitly reviewed PR previews, never unsanctioned produc
   const shallow=execFileSync('git',['rev-parse','--is-shallow-repository'],{encoding:'utf8'}).trim()==='true';
   execFileSync('git',['fetch','--no-tags',...(shallow?['--unshallow']:[]),'origin','+refs/heads/main:refs/remotes/origin/main'],{stdio:'inherit'});
   execFileSync(process.execPath,['scripts/audit-verified-preview-653-continuation.mjs'],{stdio:'inherit'});
+  }else if(activePR==='718'&&process.env.GITHUB_HEAD_REF==='fix/draft-award-selecting-roster-670'){
+  assert.ok(!ids.includes(activePR),'PR718 must never enable legacy-site previews');
+  assert.ok(toml.includes("let draft718=false;if(e.SITE_ID==='226ade73-7e75-4e48-86b1-dc98684a5c36'&&e.CONTEXT==='deploy-preview'&&String(e.REVIEW_ID)==='718'){try{draft718=require('node:child_process').spawnSync(process.execPath,['scripts/build-v114-draft-award-preview.mjs','--check-only'],{stdio:'inherit'}).status===0}catch{}};"));
+  assert.ok(toml.includes('process.exit(draft718||v114||'));
+  assert.ok(toml.includes('then node scripts/build-v114-draft-award-preview.mjs; elif'));
  }else if(activePR==='687'&&process.env.GITHUB_HEAD_REF==='fix/league-hub-progressive-daily-20261208'){
   // Exact new-site private preview only; never enable old-site preview.
   assert.ok(!ids.includes(activePR),'Daily candidate must not enable old-site preview');

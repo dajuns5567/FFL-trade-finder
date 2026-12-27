@@ -29,6 +29,7 @@ jobs:
           builder=scripts/build-v114-draft-award-preview.mjs
           node --check "$builder"
           node "$builder" --check-only
+          node --input-type=module -e 'import {readFileSync} from "node:fs";import {spawnSync} from "node:child_process";import assert from "node:assert/strict";const cmd=JSON.parse(readFileSync("netlify.toml","utf8").match(/^\\s*ignore = (".*")$/m)[1]);const run=o=>spawnSync("sh",["-c",cmd],{env:{...process.env,...o}}).status;assert.equal(run({}),1);for(const o of [{SITE_ID:"wrong"},{SITE_ID:"a516be3b-6c65-4f54-a9fb-23c5361bf3d2"},{CONTEXT:"production"},{CONTEXT:"branch-deploy"},{REVIEW_ID:"719"},{COMMIT_REF:"wrong"},{NETLIFY:"false"}])assert.equal(run(o),0);console.log("PR718_GATE_MATRIX_PASS")'
           for override in SITE_ID=wrong CONTEXT=production CONTEXT=branch-deploy REVIEW_ID=719 NETLIFY=false COMMIT_REF=wrong; do
             if env "$override" node "$builder" --check-only >/dev/null 2>&1; then
               echo "Unexpected authorization: $override"; exit 1

@@ -54,6 +54,11 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/draft-award-selecting-roster-670'){
+            const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+            execFileSync(process.execPath,['scripts/build-v114-draft-award-preview.mjs','--check-only'],{stdio:'inherit',env:{...process.env,NETLIFY:'true',SITE_ID:'226ade73-7e75-4e48-86b1-dc98684a5c36',CONTEXT:'deploy-preview',REVIEW_ID:'718',COMMIT_REF:head}});
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='release/v114-directional-idp-20261226'){
             execFileSync(process.execPath,['scripts/build-v114-directional-release.mjs','--scope'],{stdio:'inherit'});
             execFileSync(process.execPath,['scripts/build-v114-directional-release.mjs','--rehearse'],{stdio:'inherit'});

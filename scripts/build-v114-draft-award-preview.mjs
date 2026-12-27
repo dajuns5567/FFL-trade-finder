@@ -50,13 +50,15 @@ assert.equal(String(e.REVIEW_ID),'718');
 assert.equal(e.COMMIT_REF,head);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
 have(CHECKPOINT);
-const allowed=['scripts/build-v114-draft-award-preview.mjs','.github/workflows/pr718-preview-acceptance.yml','netlify.toml','.github/workflows/netlify-v101-one-time-release-gate-ci.yml'];
+const allowed=['scripts/build-v114-draft-award-preview.mjs','.github/workflows/pr718-preview-acceptance.yml','netlify.toml','.github/workflows/netlify-v101-one-time-release-gate-ci.yml','tests/managers-preview-readonly-fallback.test.mjs'];
 const changed=git(root,'diff','--name-only',CHECKPOINT,head).split('\n').filter(Boolean);
 assert.ok(changed.every(p=>allowed.includes(p)),'Unexpected change since audited checkpoint');
 assert.equal(git(root,'ls-files','--others','--exclude-standard','--','netlify/functions'),'');
-if(process.argv.includes('--check-only')){console.log('PR718_PREVIEW_SCOPE_PASS');process.exit(0)}
-
 for(const p of ['netlify/functions/league-hub.mjs','netlify/functions/lib/draft-award-attribution.mjs'])assert.equal(git(root,'rev-parse',head+':'+p),git(root,'rev-parse',CHECKPOINT+':'+p),p);
+const prior=raw(root,'show',CHECKPOINT+':netlify.toml');
+const expected=prior.replace(';process.exit(v114||',";let draft718=false;if(e.SITE_ID==='226ade73-7e75-4e48-86b1-dc98684a5c36'&&e.CONTEXT==='deploy-preview'&&String(e.REVIEW_ID)==='718'){try{draft718=require('node:child_process').spawnSync(process.execPath,['scripts/build-v114-draft-award-preview.mjs','--check-only'],{stdio:'inherit'}).status===0}catch{}};process.exit(draft718||v114||").replace("[context.deploy-preview]\n  command = \"if ","[context.deploy-preview]\n  command = \"if [ \\\"$SITE_ID\\\" = \\\"226ade73-7e75-4e48-86b1-dc98684a5c36\\\" ] && [ \\\"$REVIEW_ID\\\" = \\\"718\\\" ]; then node scripts/build-v114-draft-award-preview.mjs; elif ");
+assert.equal(readFileSync('netlify.toml','utf8'),expected,'Only exact PR718 preview routing and gate may change');
+if(process.argv.includes('--check-only')){console.log('PR718_PREVIEW_SCOPE_PASS');process.exit(0)}
 for(const ref of [BASE,PIN,LIVE,ACCEPTED])have(ref);
 const parent=mkdtempSync(join(tmpdir(),'ffl-v114-project-')),path=join(parent,'projection');let added=false;
 try{

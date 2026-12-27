@@ -3,13 +3,14 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {mergeDraftRecords,verifiedAwardRecords} from '../netlify/functions/lib/award-records-durable.mjs';
+import {mergeDraftRecords,normalizeHistoricalDraftOwner,verifiedAwardRecords} from '../netlify/functions/lib/award-records-durable.mjs';
 export const LEDGER_ROOT='value-history/league-awards/draft-observations';
 export const LEDGER_INDEX=LEDGER_ROOT+'/index.json';
 const SOURCE='github-canonical-draft-observation-ledger';
 const CHUNK=500;
 const digest=s=>createHash('sha256').update(s).digest('hex');
 export const draftObservationKey=x=>[x.season,x.roster_id,x.player_id,x.pick_no,x.captured_value].join('|');
+const normalizedKey=x=>draftObservationKey(normalizeHistoricalDraftOwner(x));
 const encode=x=>JSON.stringify(x)+'\n';
 const validRow=x=>x&&Number.isInteger(x.season)&&x.season>=2020&&x.season<=2100&&/^\d+$/.test(x.roster_id)&&Number(x.roster_id)>=1&&Number(x.roster_id)<=32&&/^\d+$/.test(x.player_id)&&Number.isInteger(x.pick_no)&&x.pick_no>=1&&x.pick_no<=512&&Number.isFinite(x.captured_value)&&x.captured_value>=0&&Number.isFinite(x.delta)&&Number.isFinite(Date.parse(x.captured_at));
 export function validateLedger(index,readText){
@@ -56,14 +57,14 @@ export function recoverLegacyRevisions(revisions){
 export function planLedger({index=null,existingRows=[],recoveredRows=[],observedRows=[],capturedAt}){
  assert.ok(Number.isFinite(Date.parse(capturedAt)));
  const known=new Map();
- for(const row of existingRows){assert.ok(validRow(row));const k=draftObservationKey(row);assert.ok(!known.has(k));known.set(k,row)}
+ for(const row of existingRows){assert.ok(validRow(row));const k=normalizedKey(row);assert.ok(!known.has(k));known.set(k,row)}
  if(index)assert.equal(known.size,index.record_count);
  else assert.equal(existingRows.length,0);
  const initialCount=known.size,add=[];
  for(const row of [...recoveredRows,...observedRows]){
   assert.ok(validRow(row),'Refuse malformed observation');
-  const k=draftObservationKey(row);
-  if(!known.has(k)){known.set(k,row);add.push(row)}
+  const k=normalizedKey(row);
+  if(!known.has(k)){const normalized=normalizeHistoricalDraftOwner(row);known.set(k,normalized);add.push(normalized)}
  }
  const shards=[...(index?.shards||[])],files=new Map();
  for(let i=0;i<add.length;i+=CHUNK){
@@ -77,11 +78,11 @@ export function planLedger({index=null,existingRows=[],recoveredRows=[],observed
  return {index:next,files,added:add.length,rows:[...known.values()]};
 }
 export function assertLegacyProjectionCovered(rows,projection){
- const byKey=new Map(rows.map(r=>[draftObservationKey(r),r]));
+ const byKey=new Map(rows.map(r=>[normalizedKey(r),r]));
  for(const row of projection.records){
-  const durable=byKey.get(draftObservationKey(row));
+  const durable=byKey.get(normalizedKey(row));
   assert.ok(durable,'Legacy projection observation missing from ledger');
   assert.ok(Date.parse(durable.captured_at)<=Date.parse(row.captured_at),'Ledger lost first observation');
-  if(durable.captured_at===row.captured_at)assert.ok(isDeepStrictEqual(durable,row),'Ledger evidence mismatch');
+  if(durable.captured_at===row.captured_at)assert.ok(isDeepStrictEqual(normalizeHistoricalDraftOwner(durable),normalizeHistoricalDraftOwner(row)),'Ledger evidence mismatch');
  }
 }

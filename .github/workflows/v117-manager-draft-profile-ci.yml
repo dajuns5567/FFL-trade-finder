@@ -4,6 +4,7 @@ on:
     paths:
       - 'league-hub-v451.js'
       - 'tests/v117-manager-draft-profile.test.mjs'
+      - 'scripts/build-v117-manager-draft-profile-preview.mjs'
       - '.github/workflows/v117-manager-draft-profile-ci.yml'
 permissions:
   contents: read
@@ -16,9 +17,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --check league-hub-v451.js
       - run: node --test tests/v117-manager-draft-profile.test.mjs tests/managers-client-refresh-runtime.test.mjs
+      - name: Rehearse exact V116-based V117 runtime and public loader
+        run: |
+          node --check scripts/build-v117-manager-draft-profile-preview.mjs
+          node scripts/build-v117-manager-draft-profile-preview.mjs --rehearse

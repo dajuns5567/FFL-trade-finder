@@ -1,0 +1,56 @@
+name: V116 historical draft attribution (read-only)
+on:
+  pull_request:
+    paths:
+      - 'netlify/functions/lib/award-records-durable.mjs'
+      - 'tests/v116-historical-draft-attribution.test.mjs'
+      - '.github/workflows/v116-historical-draft-attribution-ci.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.head_ref == 'fix/v116-historical-draft-award-attribution'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regression and pinned actual ledger replay
+        shell: bash
+        run: |
+          set -eu
+          node --test tests/v116-historical-draft-attribution.test.mjs
+          git fetch origin value-history-data
+          git cat-file blob 4ada3cc31cedf37c9284a494dbaa5d35950c4d83 > "$RUNNER_TEMP/v116-ledger.json"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {normalizeHistoricalDraftOwner,mergeDraftRecords} from './netlify/functions/lib/award-records-durable.mjs';
+          const ledger=JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/v116-ledger.json','utf8'));
+          const snapshot=JSON.stringify(ledger);
+          assert.equal(ledger.records.length,5000);
+          const expected=new Map([['2025|14|12509|13','22'],['2025|46|12510|14','26'],['2025|78|12544|2','22']]);
+          const counts={};
+          const corrected=ledger.records.map(row=>{
+            const k=[row.season,row.pick_no,row.player_id,row.roster_id].join('|');
+            const result=normalizeHistoricalDraftOwner(row);
+            if(expected.has(k)){
+              assert.deepEqual(result,{...row,roster_id:expected.get(k)});
+              counts[k]=(counts[k]||0)+1;
+            }else assert.equal(result,row);
+            return result;
+          });
+          assert.deepEqual(counts,{'2025|14|12509|13':10,'2025|46|12510|14':14,'2025|78|12544|2':6});
+          const merged=mergeDraftRecords(ledger.records,[],{retainAll:true});
+          assert.equal(merged.length,5000);
+          assert.deepEqual(merged,corrected);
+          assert.deepEqual(mergeDraftRecords(merged,ledger.records,{retainAll:true}),merged);
+          assert.equal(JSON.stringify(ledger),snapshot);
+          console.log('V116_PINNED_LEDGER_REPLAY_PASS',JSON.stringify({records:merged.length,changed:30,unassigned:ledger.unattributed_draft_records.length,history:ledger.history.length}));
+          JS

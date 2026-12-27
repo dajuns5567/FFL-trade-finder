@@ -1,6 +1,6 @@
-// V115 inactive release rehearsal; exact accepted PR718 payload.
+// V115 exact one-time production release; accepted PR718 payload.
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -41,18 +41,64 @@ const raw=(cwd,...a)=>execFileSync('git',a,{cwd,encoding:'utf8',maxBuffer:32*102
 const git=(cwd,...a)=>raw(cwd,...a).trim();
 function have(ref){try{git(root,'cat-file','-e',ref+'^{commit}')}catch{git(root,'fetch','--no-tags','--depth=1','origin',ref);assert.equal(git(root,'rev-parse','FETCH_HEAD'),ref)}}
 function masked(cwd,ref){return execFileSync('git',['mktree','--missing'],{cwd,input:raw(cwd,'ls-tree',ref).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n',encoding:'utf8'}).trim()}
-// Inactive release rehearsal only. No Netlify production gate is installed.
-const CHECKPOINT='9a3aed5ca1d581f623f87a3668eb251a27207db3', MAIN='56a97c8ea08c1aad3d93b504e7617cc93dc8712b';
+const CHECKPOINT='9a3aed5ca1d581f623f87a3668eb251a27207db3', MAIN='56a97c8ea08c1aad3d93b504e7617cc93dc8712b', TITLE='Release FFL V115 draft award attribution once 2026-12-27', SELF='scripts/build-v115-draft-award-release.mjs', WF='.github/workflows/netlify-v101-one-time-release-gate-ci.yml', REHEARSAL='.github/workflows/v115-draft-award-release-rehearsal.yml', BRANCH='release/v115-draft-award-attribution-20261227';
+function config(prior,t){
+ const site='226ade73-7e75-4e48-86b1-dc98684a5c36',title='Release FFL V115 draft award attribution once 2026-12-27',self='scripts/build-v115-draft-award-release.mjs';
+ const q='\\"';
+ const start='  command = "if ';
+ if(prior.split(start).length!==3||prior.split(';process.exit(v114||').length!==2)throw Error('V114 config boundary changed');
+ const prefix='  command = "if [ '+q+'$SITE_ID'+q+' = '+q+site+q+' ] && [ '+q+'$CONTEXT'+q+' = '+q+'production'+q+' ] && [ '+q+'$(git log -1 --format=%s)'+q+' = '+q+title+q+' ]; then node '+self+' '+t+'; elif ';
+ return prior.replace(start,()=>prefix).replace(';process.exit(v114||',()=>";let v115=false;if(e.SITE_ID==='"+site+"'&&e.CONTEXT==='production'&&e.BRANCH==='main'){try{v115=require('node:child_process').spawnSync(process.execPath,['"+self+"','"+t+"','--check-only'],{stdio:'inherit'}).status===0}catch{}};process.exit(v115||v114||");
+}
+function workflow(prior){
+ const marker="          if(process.env.GITHUB_HEAD_REF==='release/v114-directional-idp-20261226'){";
+ if(prior.split(marker).length!==2)throw Error('Gate CI marker changed');
+ return prior.replace(marker,()=>`          if(process.env.GITHUB_HEAD_REF==='release/v115-draft-award-attribution-20261227'){
+            execFileSync(process.execPath,['scripts/build-v115-draft-award-release.mjs','--scope'],{stdio:'inherit'});
+            execFileSync(process.execPath,['scripts/build-v115-draft-award-release.mjs','--rehearse'],{stdio:'inherit'});
+            process.exit(0);
+          }
+`+marker);
+}
+function scope(t){
+ have(MAIN);assert.match(t,/^[a-f0-9]{40}$/);assert.equal(masked(root,'HEAD'),t);
+ assert.deepEqual(git(root,'diff','--name-only',MAIN,'HEAD').split('\n').filter(Boolean).sort(),[SELF,WF,'netlify.toml',REHEARSAL].sort());
+ assert.equal(readFileSync('netlify.toml','utf8'),config(raw(root,'show',MAIN+':netlify.toml'),t));
+ assert.equal(readFileSync(WF,'utf8'),workflow(raw(root,'show',MAIN+':'+WF)));
+ assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
+}
 const head=git(root,'rev-parse','HEAD');
-assert.ok(process.argv.includes('--rehearse'),'Production activation is not authorized');
-assert.notEqual(e.NETLIFY,'true');
-assert.equal(e.GITHUB_ACTIONS,'true');
-assert.equal(e.GITHUB_EVENT_NAME,'pull_request');
-assert.equal(e.GITHUB_HEAD_REF,'release/v115-draft-award-attribution-20261227');
-have(MAIN);have(CHECKPOINT);
-assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
-assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v115-draft-award-release.mjs','.github/workflows/v115-draft-award-release-rehearsal.yml'].sort());
-assert.equal(git(root,'rev-parse',head+':netlify.toml'),git(root,'rev-parse',MAIN+':netlify.toml'));
+if(process.argv.includes('--scope')){scope(masked(root,'HEAD'));console.log('V115_GATE_SCOPE_PASS');process.exit(0)}
+if(process.argv.includes('--rehearse')){
+ assert.equal(e.GITHUB_ACTIONS,'true');assert.equal(e.GITHUB_EVENT_NAME,'pull_request');assert.equal(e.GITHUB_HEAD_REF,BRANCH);assert.notEqual(e.NETLIFY,'true');
+ const t=masked(root,'HEAD');scope(t);
+ const parent=mkdtempSync(join(tmpdir(),'ffl-v115-gate-')),path=join(parent,'work');let added=false;
+ try{
+  git(root,'worktree','add','--quiet','--detach',path,head);added=true;
+  git(path,'reset','--hard',MAIN);
+  git(path,'-c','user.name=Release rehearsal','-c','user.email=release@example.invalid','merge','--no-ff',head,'-m',TITLE);
+  const ref=git(path,'rev-parse','HEAD'),env={...e,NETLIFY:'true',SITE_ID:SITE,CONTEXT:'production',BRANCH:'main',COMMIT_REF:ref};
+  const gate=JSON.parse(readFileSync(join(path,'netlify.toml'),'utf8').match(/^\s*ignore = (".*")$/m)[1]);
+  const check=overrides=>spawnSync('sh',['-c',gate],{cwd:path,env:{...env,...overrides},encoding:'utf8',timeout:60000}).status;
+  assert.equal(check({}),1,'Authorized exact merge must build');
+  for(const neg of [{SITE_ID:'wrong-site'},{CONTEXT:'deploy-preview'},{BRANCH:'other'},{NETLIFY:'false'},{COMMIT_REF:'0'.repeat(40)}])assert.equal(check(neg),0,'Invalid context must skip');
+  git(path,'-c','user.name=Release rehearsal','-c','user.email=release@example.invalid','commit','--allow-empty','-m',TITLE);
+  assert.equal(check({COMMIT_REF:git(path,'rev-parse','HEAD')}),0,'Reused release title must skip');
+  git(path,'reset','--hard',ref);
+  // Execute the exact build in this disposable worktree, never on a remote site.
+  execFileSync(process.execPath,[SELF,t],{cwd:path,env,stdio:'inherit'});
+  console.log('V115_ONE_TIME_GATE_REHEARSAL_PASS');
+ }finally{if(added)git(root,'worktree','remove','--force',path);rmSync(parent,{recursive:true,force:true})}
+ process.exit(0);
+}
+assert.equal(e.NETLIFY,'true');assert.equal(e.SITE_ID,SITE);assert.equal(e.CONTEXT,'production');assert.equal(e.BRANCH,'main');assert.equal(e.COMMIT_REF,head);
+assert.equal(git(root,'log','-1','--format=%s'),TITLE);
+const parents=git(root,'show','-s','--format=%P','HEAD').split(' ');
+assert.equal(parents.length,2);assert.equal(parents[0],MAIN);
+assert.equal(git(root,'rev-parse',parents[1]+'^{tree}'),git(root,'rev-parse','HEAD^{tree}'),'Merge must preserve accepted release tree');
+scope(process.argv[2]);
+if(process.argv.includes('--check-only')){console.log('V115_GATE_PASS');process.exit(0)}
+have(CHECKPOINT);
 for(const ref of [BASE,PIN,LIVE,ACCEPTED])have(ref);
 const parent=mkdtempSync(join(tmpdir(),'ffl-v114-project-')),path=join(parent,'projection');let added=false;
 try{
@@ -80,5 +126,5 @@ try{
  git(root,'restore','--source='+candidate,'--staged','--worktree','--','.',':(exclude)netlify.toml');
  const verify=()=>{assert.equal(masked(root,git(root,'write-tree')),masked(root,candidate));assert.equal(git(root,'diff','--name-only'),'');assert.equal(git(root,'rev-parse','HEAD'),head);assert.equal(git(root,'ls-files','--others','--','netlify/functions'),'')};
  verify();execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:root,stdio:'inherit'});verify();
- console.log('V115_INACTIVE_PRODUCTION_PROJECTION_PASS',JSON.stringify({baseline:RELEASE_TREE,projection:candidate,tree:git(root,'write-tree'),commit:head}));
+ console.log('V115_PRODUCTION_PROJECTION_PASS',JSON.stringify({baseline:RELEASE_TREE,projection:candidate,tree:git(root,'write-tree'),commit:head}));
 }finally{if(added)git(root,'worktree','remove','--force',path);rmSync(parent,{recursive:true,force:true})}

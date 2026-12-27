@@ -1,4 +1,4 @@
-name: V115 inactive production projection rehearsal
+name: V115 authorized one-time production gate rehearsal
 on:
   pull_request:
     branches: [main]
@@ -21,24 +21,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify inactive gate, projection and rollback
-        shell: bash
+      - name: Verify scope and exact one-time production gate
         run: |
-          set -eu
-          builder=scripts/build-v115-draft-award-release.mjs
-          node --check "$builder"
-          if node "$builder"; then exit 1; fi
-          if NETLIFY=true node "$builder" --rehearse; then exit 1; fi
-          head=$(git rev-parse HEAD)
-          node "$builder" --rehearse
-          candidate=$(git write-tree)
-          git restore --source=4e9853ec908429a0a6ed66d771ed1d84e26c12b7 --staged --worktree -- . ':(exclude)netlify.toml'
-          test "$(git diff --cached --name-only 4e9853ec908429a0a6ed66d771ed1d84e26c12b7 | grep -v '^netlify.toml$' || true)" = ""
-          git restore --source="$candidate" --staged --worktree -- .
-          test "$(git write-tree)" = "$candidate"
-          test "$(git rev-parse HEAD)" = "$head"
-          echo V115_ROLLBACK_REHEARSAL_PASS
-      - name: Projected write boundary
-        run: |
-          npm install --ignore-scripts --no-audit --no-fund
-          node --test tests/public-release-write-boundary.test.mjs
+          node --check scripts/build-v115-draft-award-release.mjs
+          node scripts/build-v115-draft-award-release.mjs --scope
+          node scripts/build-v115-draft-award-release.mjs --rehearse

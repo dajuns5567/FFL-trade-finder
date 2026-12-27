@@ -54,6 +54,10 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/v117-manager-draft-profile-attribution'){
+            execFileSync(process.execPath,['scripts/test-v117-release-gate.mjs'],{stdio:'inherit'});
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='fix/v116-historical-draft-award-attribution'){
             const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
             const base='4c61f80e956b5f92e46d1a435f39d0666d3752f8';

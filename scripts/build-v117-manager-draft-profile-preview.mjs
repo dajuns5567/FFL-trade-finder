@@ -1,4 +1,4 @@
-// V117 inactive exact V116-based manager draft profile rehearsal; does not publish.
+// V117 exact V116-based manager draft profile. Production requires exact one-time gate.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
@@ -41,14 +41,32 @@ const git=(cwd,...a)=>raw(cwd,...a).trim();
 function have(ref){try{git(root,'cat-file','-e',ref+'^{commit}')}catch{git(root,'fetch','--no-tags','--depth=1','origin',ref);assert.equal(git(root,'rev-parse','FETCH_HEAD'),ref)}}
 const CHECKPOINT='9a3aed5ca1d581f623f87a3668eb251a27207db3', MAIN='47595ea67c1341b6c97a14535722f5524ad8e1ac';
 const head=git(root,'rev-parse','HEAD');
-assert.deepEqual(process.argv.slice(2),['--rehearse']);
-assert.notEqual(e.NETLIFY,'true');
-assert.equal(e.GITHUB_ACTIONS,'true');
-assert.equal(e.GITHUB_EVENT_NAME,'pull_request');
-assert.equal(e.GITHUB_HEAD_REF,'fix/v117-manager-draft-profile-attribution');
+const args=process.argv.slice(2),release=args[0]==='--release'||args[0]==='--check-only',subject='Release FFL V117 manager draft profile attribution once';
+const builder='scripts/build-v117-manager-draft-profile-preview.mjs';
+const mask=(cwd,ref)=>execFileSync('git',['mktree','--missing'],{cwd,input:raw(cwd,'ls-tree',ref).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n',encoding:'utf8'}).trim();
+function expectedConfig(tree){
+ const prev=raw(root,'show',MAIN+':netlify.toml'),check='node '+builder+' --check-only '+tree+' >/dev/null 2>&1';
+ assert.equal(prev.split('  command = "if ').length,3); // production command and older preview command
+ assert.equal(prev.split('  ignore = "if ').length,2);
+ return prev.replace('  command = "if ','  command = "if '+check+'; then node '+builder+' --release '+tree+'; elif ').replace('  ignore = "if ','  ignore = "if '+check+'; then exit 1; fi; if ');
+}
 have(MAIN);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
-assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['league-hub-v451.js','tests/v117-manager-draft-profile.test.mjs','.github/workflows/v117-manager-draft-profile-ci.yml','scripts/build-v117-manager-draft-profile-preview.mjs'].sort());
+assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['league-hub-v451.js','tests/v117-manager-draft-profile.test.mjs','.github/workflows/v117-manager-draft-profile-ci.yml','scripts/build-v117-manager-draft-profile-preview.mjs','scripts/test-v117-release-gate.mjs','.github/workflows/netlify-v101-one-time-release-gate-ci.yml','netlify.toml'].sort());
+const inputTree=mask(root,head);
+assert.equal(raw(root,'show',head+':netlify.toml'),expectedConfig(inputTree),'Exact approved gate configuration');
+if(release){
+ assert.equal(args.length,2);assert.equal(args[1],inputTree);
+ assert.equal(e.NETLIFY,'true');assert.equal(e.SITE_ID,'226ade73-7e75-4e48-86b1-dc98684a5c36');assert.equal(e.CONTEXT,'production');assert.equal(e.BRANCH,'main');assert.equal(e.COMMIT_REF,head);
+ assert.equal(git(root,'show','-s','--format=%s',head),subject);
+ const parents=git(root,'show','-s','--format=%P',head).split(' ');
+ assert.equal(parents.length,2);assert.equal(parents[0],MAIN);
+ assert.equal(git(root,'rev-parse',parents[1]+'^{tree}'),git(root,'rev-parse',head+'^{tree}'));
+ if(args[0]==='--check-only')process.exit(0);
+}else{
+ assert.deepEqual(args,['--rehearse']);
+ assert.notEqual(e.NETLIFY,'true');assert.equal(e.GITHUB_ACTIONS,'true');assert.equal(e.GITHUB_EVENT_NAME,'pull_request');assert.equal(e.GITHUB_HEAD_REF,'fix/v117-manager-draft-profile-attribution');
+}
 const HUB='league-hub-v451.js',OLD='492a452c43e26077441f51d79c96945697ea247d',NEW='ea766aa46bd6a7a9db6770cad17c3ec197edee00';
 const SITE_LOADER='netlify/functions/site-v29.mjs',V116_TREE='7a7eacd7e0fea6122f3146a7abc80eaeb5e25092',V117_TREE='a415f2e7a424b4b630dda3fb069c86e173e4b548';
 assert.equal(git(root,'rev-parse',head+':'+HUB),NEW);
@@ -126,5 +144,18 @@ try{
  execFileSync(process.execPath,['--test',testPath,'tests/managers-client-refresh-runtime.test.mjs'],{cwd:path,stdio:'inherit'});
  assert.equal(git(root,'rev-parse','HEAD'),head);
  assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
+ if(release){
+  git(root,'restore','--source='+V117_TREE,'--staged','--worktree','--','.',':(exclude)netlify.toml');
+  const verify=()=>{
+   assert.equal(mask(root,git(root,'write-tree')),mask(root,V117_TREE));
+   assert.equal(git(root,'diff','--name-only'),'');
+   assert.equal(git(root,'rev-parse','HEAD'),head);
+   assert.equal(git(root,'ls-files','--others','--','netlify/functions'),'');
+  };
+  verify();
+  execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:root,stdio:'inherit'});
+  verify();
+  assert.equal(git(root,'hash-object',join(root,'.public-site',HUB)),NEW);
+ }
  console.log('V117_EXACT_V116_PROJECTION_PASS',JSON.stringify({baseline:V116_TREE,projection:V117_TREE,changed:[HUB,SITE_LOADER],asset:NEW,revision:revision(afterHtml),commit:head}));
 }finally{if(added)git(root,'worktree','remove','--force',path);rmSync(parent,{recursive:true,force:true})}

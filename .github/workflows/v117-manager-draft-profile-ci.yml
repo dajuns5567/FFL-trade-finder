@@ -5,6 +5,8 @@ on:
       - 'league-hub-v451.js'
       - 'tests/v117-manager-draft-profile.test.mjs'
       - 'scripts/build-v117-manager-draft-profile-preview.mjs'
+      - 'scripts/test-v117-release-gate.mjs'
+      - 'netlify.toml'
       - '.github/workflows/v117-manager-draft-profile-ci.yml'
 permissions:
   contents: read

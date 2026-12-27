@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Rehearse exact V113 production projection, isolated V114 overlay and rollback
+        run: node scripts/prepare-v114-production-projection.mjs
       - name: Reconstruct pinned Week 13 evidence
         run: |
           set -euo pipefail

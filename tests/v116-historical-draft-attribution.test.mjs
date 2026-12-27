@@ -27,3 +27,15 @@ test('scheduled merge corrects stale records and preserves award history and una
  assert.deepEqual(result.unattributed_draft_records,[unassigned]);
  assert.deepEqual(result.history.find(x=>x.period==='prior'),history[0]);
 });
+
+test('scheduled publisher can append against legacy shards without a second ownership key',async()=>{
+ const {planLedger,assertLegacyProjectionCovered}=await import('../scripts/draft-observation-ledger.mjs');
+ const prior=planLedger({observedRows:[row],capturedAt:row.captured_at});
+ const corrected={...row,roster_id:'22'};
+ const archived=prior.index;
+ const plan=planLedger({index:archived,existingRows:[row],observedRows:[corrected],capturedAt:row.captured_at});
+ assert.equal(plan.files.size,0);
+ assert.deepEqual(plan.rows,[row]);
+ assertLegacyProjectionCovered(plan.rows,{records:[corrected]});
+ assert.throws(()=>assertLegacyProjectionCovered(plan.rows,{records:[{...corrected,delta:999}]}),/evidence mismatch/);
+});

@@ -55,11 +55,13 @@ jobs:
           assert.equal(JSON.stringify(ledger),snapshot);
           console.log('V116_PINNED_LEDGER_REPLAY_PASS',JSON.stringify({records:merged.length,changed:30,unassigned:ledger.unattributed_draft_records.length,history:ledger.history.length}));
           JS
+      - name: Verify scheduled publisher and prepare reversible archive correction
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+          node --test tests/public-release-write-boundary.test.mjs tests/public-release-award-records.test.mjs tests/draft-observation-ledger.test.mjs tests/awards-canonical-refresh-synchronization.test.mjs
+          node scripts/prepare-v116-award-archive.mjs "$RUNNER_TEMP/v116-archive-plan"
       - name: Exact V115-based public projection
         run: |
           node --check scripts/build-v116-historical-draft-preview.mjs
           node scripts/build-v116-historical-draft-preview.mjs --rehearse
-      - name: Verify projected archive write boundary
-        run: |
-          npm install --ignore-scripts --no-audit --no-fund
-          node --test tests/public-release-write-boundary.test.mjs tests/public-release-award-records.test.mjs tests/draft-observation-ledger.test.mjs
+          node --test tests/public-release-write-boundary.test.mjs tests/public-release-award-records.test.mjs

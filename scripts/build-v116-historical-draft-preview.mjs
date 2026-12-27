@@ -50,7 +50,7 @@ assert.equal(e.GITHUB_EVENT_NAME,'pull_request');
 assert.equal(e.GITHUB_HEAD_REF,'fix/v116-historical-draft-award-attribution');
 have(MAIN);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
-assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v116-historical-draft-preview.mjs','.github/workflows/v116-historical-draft-attribution-ci.yml','netlify/functions/lib/award-records-durable.mjs','tests/v116-historical-draft-attribution.test.mjs'].sort());
+assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v116-historical-draft-preview.mjs','.github/workflows/v116-historical-draft-attribution-ci.yml','netlify/functions/lib/award-records-durable.mjs','tests/v116-historical-draft-attribution.test.mjs','scripts/draft-observation-ledger.mjs','scripts/prepare-v116-award-archive.mjs'].sort());
 assert.equal(git(root,'rev-parse',head+':netlify/functions/lib/award-records-durable.mjs'),'49da1cb95395e565a43b9ee8f935d1ea03d1a796');
 have(CHECKPOINT);
 for(const ref of [BASE,PIN,LIVE,ACCEPTED])have(ref);

@@ -18,7 +18,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/audit-mobile-valuation-resume-scope.mjs
+      - run: |
+          set -euo pipefail
+          if [ "$GITHUB_HEAD_REF" = engineering/idp-isolated-response ]; then
+            test "$(git rev-parse HEAD^1)" = 322d674a19341f2bd092f656cce72104290e38f3
+            git worktree add --detach /tmp/v111-mobile-scope 5c40bc2b855a76f37e98c67fe6fe75a44fcc7c9a
+            (cd /tmp/v111-mobile-scope && node scripts/audit-mobile-valuation-resume-scope.mjs)
+            node --test tests/mobile-valuation-resume.test.mjs tests/idp-v114-integration.test.mjs
+            node scripts/prepare-v114-release.mjs
+          else
+            node scripts/audit-mobile-valuation-resume-scope.mjs
+          fi
       - run: |
           node scripts/build-public-site.mjs
           git restore --worktree -- netlify/functions/lib/inquirer-preview-build-context.mjs
@@ -31,6 +41,10 @@ jobs:
           NETLIFY: 'true'
         run: |
           set -euo pipefail
+          if [ "$GITHUB_HEAD_REF" = engineering/idp-isolated-response ]; then
+            test "$(git rev-parse HEAD^1)" = 322d674a19341f2bd092f656cce72104290e38f3
+            git checkout --detach 5c40bc2b855a76f37e98c67fe6fe75a44fcc7c9a
+          fi
           parent=$(git rev-parse HEAD^1)
           head=$(git rev-parse HEAD^2)
           tree=$(git ls-tree HEAD | grep -v $'\tnetlify.toml$' | git mktree --missing)

@@ -36,7 +36,7 @@ jobs:
           node --check netlify/functions/site-v29.mjs
           node scripts/presentation-consistency-browser-v655.mjs
   live-site:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

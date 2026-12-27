@@ -1,3 +1,4 @@
+import {assertV114AwardPair} from './idp-v114-release-contract.mjs';
 // CI-only acceptance of the exact artifact produced by the real headless
 // browser. Never creates a record or contacts GitHub/Netlify for writing.
 import fs from 'node:fs';
@@ -17,6 +18,7 @@ export function verifyCapturedHighFile(filename='.tmp/all-time-highs-scheduled.j
   assertAwardsMatchCanonicalRefresh(input,snapshot);
   assertV102AwardPair(input,snapshot,process.env);
   assertV103AwardPair(input,snapshot,process.env);
+  assertV114AwardPair(input,snapshot,process.env);
   assertV108AwardPair(input,snapshot,process.env);
  }
  console.info('ALL_TIME_HIGHS_SHADOW_ACCEPTED',JSON.stringify({

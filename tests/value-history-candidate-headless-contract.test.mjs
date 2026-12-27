@@ -40,13 +40,13 @@ test('production schedule uses durable GitHub history and runs the archive only 
   assert.match(due,/source\|\|''\)==='scheduled'/);
 });
 
-test('Current headless candidate uses exact V103 or V108 prices while preserving legacy model guards',()=>{
+test('Current headless candidate recognizes V114 while preserving legacy model guards',()=>{
  const v101='idp-v101-verified-role-growth-v100-source-free-lineage';
  const v96='idp-v96-single-source-continuous-v95-evidence';
  assert.match(scheduled,/const V96_MODEL='idp-v96-single-source-continuous-v95-evidence'/);
  assert.match(scheduled,/const V101_MODEL='idp-v101-verified-role-growth-v100-source-free-lineage'/);
  assert.match(scheduled,/VALUE_HISTORY_READ_ONLY_CANDIDATE/);
- assert.match(scheduled,/!\[V101_MODEL,V102_MODEL,V103_MODEL,V108_MODEL\]\.includes\(candidateModel\)/);
+ assert.match(scheduled,/!\[V101_MODEL,V102_MODEL,V103_MODEL,V108_MODEL,V114_MODEL\]\.includes\(candidateModel\)/);
  assert.match(scheduled,/process\.env\.GITHUB_EVENT_NAME==='schedule'/);
  assert.match(scheduled,/return model===V96_MODEL\?V96_MODEL:null/);
  assert.match(scheduled,/return model===candidateModel\?candidateModel:null/);
@@ -94,4 +94,13 @@ test('V106 durable archive refuses read-only V101 candidate even if accidentally
  assert.match(archive,/V101_SCHEDULED_CONTRACT/);
  assert.match(archive,/VALUE_HISTORY_MODEL_GUARD/);
  assert.match(archive,/throw new Error\('VALUE_HISTORY_MODEL_GUARD/);
+});
+
+test('V114 candidate requires frozen PR evidence and never grants scheduled approval',()=>{
+ assert.match(scheduled,/candidateModel===V114_MODEL && process\.env\.GITHUB_EVENT_NAME==='pull_request'/);
+ assert.match(scheduled,/V100_CONSENSUS_FIXTURE_MODE==='replay'/);
+ assert.match(scheduled,/!!process\.env\.V108_READ_ONLY_COMPACT_FILE/);
+ assert.match(scheduled,/requestedScheduledModel===V96_MODEL/);
+ assert.match(scheduled,/candidateModel \? !pr \|\| approvedV114 : !approvedV114/);
+ assert.match(scheduled,/V114 scheduled capture forbids replay inputs/);
 });

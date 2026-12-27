@@ -43,15 +43,34 @@ function have(ref){try{git(root,'cat-file','-e',ref+'^{commit}')}catch{git(root,
 function masked(cwd,ref){return execFileSync('git',['mktree','--missing'],{cwd,input:raw(cwd,'ls-tree',ref).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n',encoding:'utf8'}).trim()}
 const CHECKPOINT='9a3aed5ca1d581f623f87a3668eb251a27207db3', MAIN='4c61f80e956b5f92e46d1a435f39d0666d3752f8';
 const head=git(root,'rev-parse','HEAD');
-assert.deepEqual(process.argv.slice(2),['--rehearse']);
-assert.notEqual(e.NETLIFY,'true');
-assert.equal(e.GITHUB_ACTIONS,'true');
-assert.equal(e.GITHUB_EVENT_NAME,'pull_request');
-assert.equal(e.GITHUB_HEAD_REF,'fix/v116-historical-draft-award-attribution');
+const args=process.argv.slice(2);
+const release=args[0]==='--release'||args[0]==='--check-only';
+if(release){
+ assert.equal(args.length,2);
+ assert.match(args[1],/^[0-9a-f]{40}$/);
+ assert.equal(e.NETLIFY,'true');
+ assert.equal(e.SITE_ID,SITE);
+ assert.equal(e.CONTEXT,'production');
+ assert.equal(e.BRANCH,'main');
+ assert.equal(e.COMMIT_REF,head);
+ assert.equal(git(root,'show','-s','--format=%s',head),'Release FFL V116 historical draft award attribution once');
+ const parents=git(root,'show','-s','--format=%P',head).split(' ');
+ assert.equal(parents.length,2);
+ assert.equal(parents[0],MAIN);
+ assert.equal(git(root,'rev-parse',parents[1]+'^{tree}'),git(root,'rev-parse',head+'^{tree}'));
+ assert.equal(masked(root,head),args[1],'Exact authorized release input tree');
+}else{
+ assert.deepEqual(args,['--rehearse']);
+ assert.notEqual(e.NETLIFY,'true');
+ assert.equal(e.GITHUB_ACTIONS,'true');
+ assert.equal(e.GITHUB_EVENT_NAME,'pull_request');
+ assert.equal(e.GITHUB_HEAD_REF,'fix/v116-historical-draft-award-attribution');
+}
 have(MAIN);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
-assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v116-historical-draft-preview.mjs','.github/workflows/v116-historical-draft-attribution-ci.yml','netlify/functions/lib/award-records-durable.mjs','tests/v116-historical-draft-attribution.test.mjs','scripts/draft-observation-ledger.mjs','scripts/prepare-v116-award-archive.mjs'].sort());
+assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v116-historical-draft-preview.mjs','.github/workflows/v116-historical-draft-attribution-ci.yml','netlify/functions/lib/award-records-durable.mjs','tests/v116-historical-draft-attribution.test.mjs','scripts/draft-observation-ledger.mjs','scripts/prepare-v116-award-archive.mjs','netlify.toml'].sort());
 assert.equal(git(root,'rev-parse',head+':netlify/functions/lib/award-records-durable.mjs'),'49da1cb95395e565a43b9ee8f935d1ea03d1a796');
+if(args[0]==='--check-only')process.exit(0);
 have(CHECKPOINT);
 for(const ref of [BASE,PIN,LIVE,ACCEPTED])have(ref);
 const parent=mkdtempSync(join(tmpdir(),'ffl-v114-project-')),path=join(parent,'projection');let added=false;
@@ -92,6 +111,7 @@ try{
  writeFileSync(projected,replaceOnce(patched,loop,' for(const sourceRow of [...previous,...incoming]){\n  const row=normalizeHistoricalDraftOwner(sourceRow);'));
  git(path,'add','--',awardPath);
  const finalTree=git(path,'write-tree');
+ assert.equal(finalTree,'7a7eacd7e0fea6122f3146a7abc80eaeb5e25092');
  assert.deepEqual(git(path,'diff','--name-only',candidate,finalTree).split('\n'),[awardPath]);
  assert.equal(git(path,'hash-object',awardPath),'59eef18df73407ff9285db1050d9669fa4bfafca');
  git(root,'restore','--source='+finalTree,'--staged','--worktree','--','.',':(exclude)netlify.toml');

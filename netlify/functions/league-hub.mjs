@@ -1,4 +1,5 @@
 import {AWARD_RECORDS_PATH,mergeDraftRecords,mergeAwardPeriods,verifiedAwardRecords} from './lib/award-records-durable.mjs';
+import {draftAwardAttribution,draftAwardRows} from './lib/draft-award-attribution.mjs';
 import {rejectArchiveWrite,readBoundedJson} from './lib/public-release-authorization.mjs';
 import {inquirerMarketCutoff,editionAvailability} from './lib/inquirer-market-window.mjs';
 import {verifiedLeaguePlayoffWeek} from './lib/league-hub-verified-playoff-week.mjs';
@@ -1064,10 +1065,11 @@ async function draftAwards(){
   while(Number(seasonLeague?.season)>season&&seasonLeague?.previous_league_id){leagueId=String(seasonLeague.previous_league_id);seasonLeague=await fetchJson(`${API}/league/${leagueId}`).catch(()=>null);if(!seasonLeague)break}
   if(Number(seasonLeague?.season)!==season)continue;
   const drafts=await fetchJson(`${API}/league/${leagueId}/drafts`).catch(()=>[]);
+  const attribution=draftAwardAttribution(seasonLeague,drafts);
   for(const d of drafts||[]){
    const did=String(d?.draft_id||'');if(!did)continue;
    const [draft,picks]=await Promise.all([fetchJson(`${API}/draft/${did}`).catch(()=>d),fetchJson(`${API}/draft/${did}/picks`).catch(()=>[])]);
-   for(const p of picks||[])out.push({season:Number(draft?.season||season),round:Number(p?.round)||null,pick_no:Number(p?.pick_no)||null,draft_slot:Number(p?.draft_slot)||null,roster_id:String(p?.roster_id||''),player_id:String(p?.player_id||''),draft_id:did});
+   out.push(...draftAwardRows({league:seasonLeague,season,draft,draftId:did,picks,attribution}));
   }
  }
  return{draft_picks:out};

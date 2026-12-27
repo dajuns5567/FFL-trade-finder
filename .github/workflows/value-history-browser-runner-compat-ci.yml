@@ -3,13 +3,15 @@ on:
   pull_request:
     paths:
       - '.github/workflows/value-history-headless-refresh.yml'
+      - '.github/workflows/league-all-time-highs-independent-capture.yml'
+      - 'scripts/value-history-headless-refresh.mjs'
       - '.github/workflows/value-history-browser-runner-compat-ci.yml'
 permissions:
   contents: read
 jobs:
   browser-compatibility:
     if: github.base_ref == 'main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -27,10 +29,18 @@ jobs:
           import {readFileSync} from 'node:fs';
           const paths=execFileSync('git',['diff','--name-only','origin/main...HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
           assert(paths.includes('.github/workflows/value-history-browser-runner-compat-ci.yml')||
-                 paths.includes('.github/workflows/value-history-headless-refresh.yml'),
-                 'Compatibility CI must run only when its workflow or the recorder workflow changes');
+                 paths.includes('.github/workflows/value-history-headless-refresh.yml')||
+                 paths.includes('.github/workflows/league-all-time-highs-independent-capture.yml')||
+                 paths.includes('scripts/value-history-headless-refresh.mjs'),
+                 'Compatibility CI must run only when its workflow, either writer, or the collector changes');
           const w=readFileSync('.github/workflows/value-history-headless-refresh.yml','utf8');
-          assert.match(w,/runs-on: ubuntu-24\.04/);
+          assert.match(w,/runs-on: ubuntu-22\.04/);
+          const awards=readFileSync('.github/workflows/league-all-time-highs-independent-capture.yml','utf8');
+          assert.match(awards,/runs-on: ubuntu-22\.04/);
+          assert.match(awards,/playwright@1\.55\.0/);
+          assert.match(awards,/npx playwright install --with-deps chromium/);
+          const collector=readFileSync('scripts/value-history-headless-refresh.mjs','utf8');
+          assert.match(collector,/chromium\.launch\(\{headless:true,chromiumSandbox:true\}\)/);
           assert.match(w,/node-version: '22'/);
           assert.match(w,/playwright@1\.55\.0/);
           assert.match(w,/npx playwright install --with-deps chromium/);
@@ -54,13 +64,14 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import {chromium} from 'playwright';
-          const browser=await chromium.launch({headless:true});
-          const page=await browser.newPage();
-          await page.goto('about:blank');
-          const title=await page.title();
-          if(title!=='')throw new Error('Unexpected browser state');
-          console.log('Pinned Playwright 1.55 Chromium launches successfully on Ubuntu 24.04');
-          await browser.close();
+          const browser=await chromium.launch({headless:true,chromiumSandbox:true});
+          try {
+            const page=await browser.newPage();
+            await page.goto('about:blank');
+            const title=await page.title();
+            if(title!=='')throw new Error('Unexpected browser state');
+            console.log('SCHEDULED_WRITER_CHROMIUM_SANDBOX_PASS: Playwright 1.55 Chromium on Ubuntu 22.04');
+          } finally { await browser.close(); }
           JS
       - name: Diagnose full existing main collector without durable writes
         timeout-minutes: 6

@@ -15,7 +15,9 @@ jobs:
     # This workflow is only effective after explicit approval/merge to main.
     # PRs cannot write the production or historical archive.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-24.04
+    # Ubuntu 22.04 supports Chromium's unprivileged user-namespace sandbox.
+    # Keep chromiumSandbox:true; do not disable AppArmor or browser isolation.
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     env:
       VALUE_HISTORY_SNAPSHOT_FILE: .tmp/value-history-awards-only.json

@@ -1,0 +1,28 @@
+name: Verified draft awards attribution (read-only)
+on:
+  pull_request:
+    paths:
+      - 'netlify/functions/league-hub.mjs'
+      - 'netlify/functions/lib/draft-award-attribution.mjs'
+      - 'netlify/functions/lib/trade-history-draft-lineage.mjs'
+      - 'netlify/functions/lib/trade-history-audited-draft-evidence.mjs'
+      - 'league-hub-v451.js'
+      - 'tests/draft-award-attribution*.test.mjs'
+      - '.github/workflows/draft-award-attribution-ci.yml'
+permissions:
+  contents: read
+jobs:
+  draft-award-attribution:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Read-only award selection, actual GET handler and both rendering views
+        run: |
+          node --check netlify/functions/league-hub.mjs
+          node --test tests/draft-award-attribution.test.mjs tests/draft-award-attribution-handler.test.mjs
+      # No archive writer, Netlify deployment, external network fixture or credential.

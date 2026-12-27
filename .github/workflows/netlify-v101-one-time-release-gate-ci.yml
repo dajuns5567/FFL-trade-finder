@@ -54,6 +54,35 @@ jobs:
             execFileSync(process.execPath,['scripts/audit-league-hub-progressive-scope.mjs'],{stdio:'inherit'});
             process.exit(0);
           }
+          if(process.env.GITHUB_HEAD_REF==='fix/v116-historical-draft-award-attribution'){
+            const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+            const base='4c61f80e956b5f92e46d1a435f39d0666d3752f8';
+            assert.equal(git('rev-parse','origin/main'),base);
+            assert.deepEqual(git('diff','--name-only',base,'HEAD').split('\n').filter(Boolean).sort(),[".github/workflows/netlify-v101-one-time-release-gate-ci.yml",".github/workflows/v116-historical-draft-attribution-ci.yml","netlify.toml","netlify/functions/lib/award-records-durable.mjs","scripts/build-v116-historical-draft-preview.mjs","scripts/draft-observation-ledger.mjs","scripts/prepare-v116-award-archive.mjs","tests/v116-historical-draft-attribution.test.mjs"]);
+            const entries=execFileSync('git',['ls-tree','HEAD'],{encoding:'utf8'}).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n';
+            const tree=execFileSync('git',['mktree','--missing'],{input:entries,encoding:'utf8'}).trim();
+            const builder='scripts/build-v116-historical-draft-preview.mjs';
+            const check='node '+builder+' --check-only '+tree+' >/dev/null 2>&1';
+            const previous=execFileSync('git',['show',base+':netlify.toml'],{encoding:'utf8'});
+            const expected=previous.replace('  command = "if ','  command = "if '+check+'; then node '+builder+' --release '+tree+'; elif ').replace('  ignore = "node ','  ignore = "if '+check+'; then exit 1; fi; node ');
+            assert.equal(execFileSync('git',['show','HEAD:netlify.toml'],{encoding:'utf8'}),expected,'Only exact V116 production gate may change');
+            const original=git('rev-parse','HEAD');
+            const candidate=git('rev-parse','HEAD^{tree}');
+            const branch=git('rev-parse',original+'^2');
+            assert.equal(git('rev-parse',branch+'^{tree}'),candidate);
+            const synthetic=execFileSync('git',['-c','user.name=V116 rehearsal','-c','user.email=rehearsal@example.invalid','commit-tree',candidate,'-p',base,'-p',branch,'-m','Release FFL V116 historical draft award attribution once'],{encoding:'utf8'}).trim();
+            try{
+              git('checkout','--detach',synthetic);
+              const env={...process.env,NETLIFY:'true',SITE_ID:'226ade73-7e75-4e48-86b1-dc98684a5c36',CONTEXT:'production',BRANCH:'main',COMMIT_REF:synthetic};
+              execFileSync(process.execPath,[builder,'--check-only',tree],{env,stdio:'inherit'});
+              for(const bad of [{SITE_ID:'wrong'},{CONTEXT:'deploy-preview'},{BRANCH:'not-main'},{COMMIT_REF:original},{NETLIFY:'false'}]){
+                assert.throws(()=>execFileSync(process.execPath,[builder,'--check-only',tree],{env:{...env,...bad},stdio:'ignore'}));
+              }
+              assert.throws(()=>execFileSync(process.execPath,[builder,'--check-only','0'.repeat(40)],{env,stdio:'ignore'}));
+            }finally{git('checkout','--detach',original)}
+            console.log('V116_EXACT_RELEASE_SCOPE_PASS',tree);
+            process.exit(0);
+          }
           if(process.env.GITHUB_HEAD_REF==='release/v115-draft-award-attribution-20261227'){
             execFileSync(process.execPath,['scripts/build-v115-draft-award-release.mjs','--scope'],{stdio:'inherit'});
             execFileSync(process.execPath,['scripts/build-v115-draft-award-release.mjs','--rehearse'],{stdio:'inherit'});

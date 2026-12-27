@@ -68,7 +68,7 @@ if(release){
 }
 have(MAIN);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
-assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v116-historical-draft-preview.mjs','.github/workflows/v116-historical-draft-attribution-ci.yml','netlify/functions/lib/award-records-durable.mjs','tests/v116-historical-draft-attribution.test.mjs','scripts/draft-observation-ledger.mjs','scripts/prepare-v116-award-archive.mjs','netlify.toml'].sort());
+assert.deepEqual(git(root,'diff','--name-only',MAIN,head).split('\n').filter(Boolean).sort(),['scripts/build-v116-historical-draft-preview.mjs','.github/workflows/v116-historical-draft-attribution-ci.yml','netlify/functions/lib/award-records-durable.mjs','tests/v116-historical-draft-attribution.test.mjs','scripts/draft-observation-ledger.mjs','scripts/prepare-v116-award-archive.mjs','netlify.toml','.github/workflows/netlify-v101-one-time-release-gate-ci.yml'].sort());
 assert.equal(git(root,'rev-parse',head+':netlify/functions/lib/award-records-durable.mjs'),'49da1cb95395e565a43b9ee8f935d1ea03d1a796');
 if(args[0]==='--check-only')process.exit(0);
 have(CHECKPOINT);

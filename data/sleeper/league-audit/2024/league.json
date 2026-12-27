@@ -78,10 +78,10 @@
   "avatar": "9cfafd8709c8448778dc3733f26f3040",
   "company_id": null,
   "league_id": "1113982138841436160",
-  "sport": "nfl",
-  "season_type": "regular",
-  "season": "2024",
   "shard": 907,
+  "season": "2024",
+  "season_type": "regular",
+  "sport": "nfl",
   "scoring_settings": {
     "sack": 1,
     "qb_hit": 0,

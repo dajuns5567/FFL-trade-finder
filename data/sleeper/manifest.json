@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-27T02:53:47.929Z",
+  "generatedAt": "2026-12-27T07:10:35.335Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -711,8 +711,6 @@
         "NE"
       ],
       "16": [
-        "IND",
-        "CIN",
         "PHI",
         "HOU",
         "CHI",
@@ -720,7 +718,11 @@
         "DEN",
         "BUF",
         "SEA",
-        "LAR"
+        "LAR",
+        "IND",
+        "CIN",
+        "MIN",
+        "WSH"
       ]
     },
     "weekFinalityByWeek": {
@@ -2668,60 +2670,12 @@
       },
       "16": {
         "scheduledGames": 16,
-        "finalGames": 5,
+        "finalGames": 6,
         "ignoredGames": 0,
-        "blockingGames": 11,
+        "blockingGames": 10,
         "complete": false,
         "nullSlots": [],
         "slots": [
-          {
-            "id": "401873147",
-            "state": "blocking",
-            "teams": [
-              "MIN",
-              "WSH"
-            ]
-          },
-          {
-            "id": "401873145",
-            "state": "final",
-            "teams": [
-              "IND",
-              "CIN"
-            ]
-          },
-          {
-            "id": "401873140",
-            "state": "final",
-            "teams": [
-              "PHI",
-              "HOU"
-            ]
-          },
-          {
-            "id": "401873141",
-            "state": "final",
-            "teams": [
-              "CHI",
-              "GB"
-            ]
-          },
-          {
-            "id": "401873142",
-            "state": "final",
-            "teams": [
-              "DEN",
-              "BUF"
-            ]
-          },
-          {
-            "id": "401873143",
-            "state": "final",
-            "teams": [
-              "SEA",
-              "LAR"
-            ]
-          },
           {
             "id": "401873146",
             "state": "blocking",
@@ -2795,6 +2749,54 @@
             ]
           },
           {
+            "id": "401873140",
+            "state": "final",
+            "teams": [
+              "PHI",
+              "HOU"
+            ]
+          },
+          {
+            "id": "401873141",
+            "state": "final",
+            "teams": [
+              "CHI",
+              "GB"
+            ]
+          },
+          {
+            "id": "401873142",
+            "state": "final",
+            "teams": [
+              "DEN",
+              "BUF"
+            ]
+          },
+          {
+            "id": "401873143",
+            "state": "final",
+            "teams": [
+              "SEA",
+              "LAR"
+            ]
+          },
+          {
+            "id": "401873145",
+            "state": "final",
+            "teams": [
+              "IND",
+              "CIN"
+            ]
+          },
+          {
+            "id": "401873147",
+            "state": "final",
+            "teams": [
+              "MIN",
+              "WSH"
+            ]
+          },
+          {
             "id": "401873155",
             "state": "blocking",
             "teams": [
@@ -2806,9 +2808,9 @@
       }
     },
     "diagnostics": {
-      "finalGames": 229,
-      "qualifiedPlayerGames": 15011,
-      "rejectedPlayerGames": 17847,
+      "finalGames": 230,
+      "qualifiedPlayerGames": 15036,
+      "rejectedPlayerGames": 17971,
       "ignoredGames": 0
     }
   },

@@ -1,9 +1,22 @@
 export const AWARD_RECORDS_PATH='value-history/league-awards/period-and-draft-records.json';
+// Audited 2025 selecting-roster identities, PR #718 / comment 8112545969.
+// Only the exact known stale ownership is corrected. No synthetic observations.
+const auditedDraftOwners=new Map([
+ ['2025|14|12509',['13','22']],
+ ['2025|46|12510',['14','26']],
+ ['2025|78|12544',['2','22']]
+]);
+export function normalizeHistoricalDraftOwner(row){
+ if(!row)return row;
+ const pair=auditedDraftOwners.get([row.season,row.pick_no,row.player_id].join('|'));
+ return pair&&String(row.roster_id)===pair[0]?{...row,roster_id:pair[1]}:row;
+}
 const draftKey=x=>[x.season,x.roster_id,x.player_id,x.pick_no,x.captured_value].join('|');
 // Keep the legacy public response bounded. The durable ledger opts into the full union.
 export function mergeDraftRecords(previous=[],incoming=[],{retainAll=false}={}){
  const rows=[],seen=new Set();
- for(const row of [...previous,...incoming]){
+ for(const sourceRow of [...previous,...incoming]){
+  const row=normalizeHistoricalDraftOwner(sourceRow);
   if(!row||!Number.isFinite(Number(row.season))||!row.roster_id||!row.player_id||!Number(row.pick_no)||!Number.isFinite(Number(row.captured_value))||!Number.isFinite(Number(row.delta)))continue;
   const key=draftKey(row);if(!seen.has(key)){seen.add(key);rows.push(row)}
  }

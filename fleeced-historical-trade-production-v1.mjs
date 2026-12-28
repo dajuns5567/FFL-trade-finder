@@ -59,7 +59,7 @@ export function attributeRecordedTradeStarts({leagueId,season,games,ownershipEve
    const k=g.week+'|'+p.playerId;if(typeof p.playerId!=='string'||!p.playerId||starts.has(k)||!Number.isFinite(p.points))throw Error('Invalid or duplicate starter');starts.add(k);
    if(!byPlayer.has(p.playerId))continue;
    const matches=(spells.get(p.playerId)||[]).filter(s=>s.owner===g.rosterId&&s.start<=g.week&&s.end>=g.week);
-   if(invalid.has(p.playerId)||matches.length!==1){exceptions.push({playerId:p.playerId,week:g.week,rosterId:g.rosterId,reason:invalid.has(p.playerId)?'ownership-chain-unverified':'ambiguous-or-missing-ownership-spell'});continue;}
+   if(invalid.has(p.playerId)||!matches.length||(matches.length!==1&&matches.some(s=>s.acquisition?.kind==='trade'))){exceptions.push({playerId:p.playerId,week:g.week,rosterId:g.rosterId,reason:invalid.has(p.playerId)?'ownership-chain-unverified':'ambiguous-or-missing-ownership-spell'});continue;}
    const e=matches[0].acquisition;
    if(e?.kind==='trade')credits.push({transactionId:e.eventId,playerId:p.playerId,rosterId:g.rosterId,week:g.week,points:p.points});
   }

@@ -62,7 +62,7 @@ for(const [season,leagueId,previous] of chain){
  // Reconcile exception players against actual draft selections and weekly roster snapshots.
  const drafts=await get(prefix+'/drafts');
  if(!Array.isArray(drafts))throw Error('Invalid draft list');
- const inauguralCandidates=[];
+ const inauguralCandidates=[],draftResets=[];
  const exceptionIds=new Set(result.exceptions.map(e=>e.playerId)),draftEvidence=[];
  for(const d of drafts){
   if(d.status!=='complete'||Number(d.season)!==season)continue;
@@ -80,6 +80,14 @@ for(const [season,leagueId,previous] of chain){
     }
    }
   }
+  if(season>2024&&Number.isSafeInteger(d.start_time)&&Number.isSafeInteger(d.last_picked)&&d.last_picked>=d.start_time){
+   for(const p of picks){
+    const playerId=String(p.player_id),owner=String(p.roster_id),list=events.filter(e=>e.playerId===playerId);
+    const before=list.filter(e=>e.completedAt<d.start_time),after=list.filter(e=>e.completedAt>d.last_picked);
+    if(!exceptionIds.has(playerId)||!before.length||list.length!==before.length+after.length||before.some(e=>e.kind==='trade')||before.at(-1).toRosterId!==null||after.length&&after[0].fromRosterId!==owner||picks.filter(x=>String(x.player_id)===playerId).length!==1||!rows[1].some(m=>String(m.roster_id)===owner&&m.players?.includes(playerId)))continue;
+    draftResets.push({playerId,owner,removedEvents:before.map(e=>e.eventId)});
+   }
+  }
   draftEvidence.push(...picks.filter(p=>exceptionIds.has(String(p.player_id))).map(p=>({playerId:String(p.player_id),rosterId:p.roster_id,pickNo:p.pick_no,draftId:d.draft_id})));
  }
  const exceptionEvidence=[...exceptionIds].sort().map(playerId=>({
@@ -90,15 +98,16 @@ for(const [season,leagueId,previous] of chain){
  }));
  // Print compact diagnostics; optional full evidence for targeted reconciliation.
  console.log(JSON.stringify({season,exceptionPlayers:exceptionIds.size,exceptionPlayersWithDraftEvidence:new Set(draftEvidence.map(p=>p.playerId)).size,exceptionReasons:Object.fromEntries([...new Set(result.exceptions.map(e=>e.reason))].map(reason=>[reason,result.exceptions.filter(e=>e.reason===reason).length])),exceptionEvidence:process.argv.includes('--details')?exceptionEvidence:exceptionEvidence.map(e=>({playerId:e.playerId,draftSelections:e.draftSelections,firstEvent:e.events[0],exceptionWeeks:e.exceptions.map(x=>x.week),firstRosterSnapshot:e.weeklyRosterEvidence[0]}))}));
- if(inauguralCandidates.length){
-  const removed=new Set(inauguralCandidates.flatMap(c=>c.removedEvents.map(id=>id+'|'+c.playerId)));
+ if(inauguralCandidates.length||draftResets.length){
+  const corrections=[...inauguralCandidates,...draftResets];
+  const removed=new Set(corrections.flatMap(c=>c.removedEvents.map(id=>id+'|'+c.playerId)));
   const revisedOwners=Object.assign(Object.create(null),initialOwners);
-  for(const c of inauguralCandidates)revisedOwners[c.playerId]=c.owner;
+  for(const c of corrections)revisedOwners[c.playerId]=c.owner;
   const revised=attributeRecordedTradeStarts({leagueId,season,games,ownershipEvents:events.filter(e=>!removed.has(e.eventId+'|'+e.playerId)),initialOwners:revisedOwners,coverageVerified:true});
   const creditKey=c=>JSON.stringify(c);
   const revisedKeys=new Set(revised.credits.map(creditKey));
   const lostCredits=result.credits.filter(c=>!revisedKeys.has(creditKey(c)));
-  console.log(JSON.stringify({season,inauguralCandidates,baselineExceptions:result.exceptions.length,revisedExceptions:revised.exceptions.length,baselinePoints:result.recordedPoints,revisedPoints:revised.recordedPoints,lostCredits:lostCredits.length,adopted:lostCredits.length===0&&revised.exceptions.length<result.exceptions.length}));
+  console.log(JSON.stringify({season,inauguralCandidates,draftResets,baselineExceptions:result.exceptions.length,revisedExceptions:revised.exceptions.length,baselinePoints:result.recordedPoints,revisedPoints:revised.recordedPoints,lostCredits:lostCredits.length,adopted:lostCredits.length===0&&revised.exceptions.length<result.exceptions.length}));
   if(lostCredits.length||revised.exceptions.length>=result.exceptions.length)throw Error('Inaugural correction regression');
   result=revised;
  }

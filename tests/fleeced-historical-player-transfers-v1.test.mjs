@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {historicalPlayerTransfers as ledger} from '../fleeced-historical-player-transfers-v1.mjs';
+const tx={type:'trade',status:'complete',transaction_id:'t1',status_updated:100,roster_ids:[1,2],adds:{p:2},drops:{p:1}};
+const run=(...transactions)=>ledger({leagueId:'123',season:2025,weeks:[{week:1,transactions}]});
+test('explicit player transfer direction',()=>{assert.deepEqual(run(tx).transfers[0],{leagueId:'123',season:2025,transactionId:'t1',completedAt:100,playerId:'p',fromRosterId:'1',toRosterId:'2'});});
+test('duplicate completed trade counted once',()=>{assert.equal(run(tx,tx).transfers.length,1);});
+test('conflicting duplicate rejected',()=>{assert.throws(()=>run(tx,{...tx,status_updated:101}),/Conflicting/);});
+test('pick-only trade has no player production transfer',()=>{const r=run({...tx,adds:null,drops:null,draft_picks:[{season:'2026',round:1}]});assert.equal(r.completedTrades,1);assert.equal(r.transfers.length,0);});
+test('incomplete trades and waivers excluded',()=>{assert.equal(run({...tx,status:'pending'},{...tx,type:'waiver'}).completedTrades,0);});
+test('unpaired and foreign roster transfers rejected',()=>{assert.throws(()=>run({...tx,drops:{}}),/Unverified/);assert.throws(()=>run({...tx,adds:{p:3}}),/Unverified/);});
+test('multi-team trade preserves each player direction',()=>{assert.equal(run({...tx,roster_ids:[1,2,3],adds:{p:2,q:3},drops:{p:1,q:2}}).transfers.length,2);});
+test('season and transaction identity required',()=>{assert.throws(()=>run({...tx,transaction_id:''}));assert.throws(()=>ledger({leagueId:'123',season:2027,weeks:[]}));});

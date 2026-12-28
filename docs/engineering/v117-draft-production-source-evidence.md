@@ -1,0 +1,3 @@
+# Draft production candidate source evidence
+
+Owner execution f7fa574d2f3a8f9eb8f92cf5dee6770140e38f0f:640 pick transfers,132 origins,0 draft chain exceptions. 2025 66 origins/230 starts/1961.12 points;2026 66 new and49 inherited origins/213 starts/2313.28 points. Zero overlap excluded. Total443 starts/4274.40 points; combined direct and carry and draft3080 starts/36979.35 points. Prior same-season and carry totals unchanged. Candidate only: franchise continuity, ownership coverage, week mapping, earlier chain returns and independent acceptance outstanding. 94 prior unique passing tests not rerun. launchAllowed=false.

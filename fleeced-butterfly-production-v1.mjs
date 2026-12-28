@@ -2,6 +2,12 @@
 // Adapter must bind credits to ownership spell IDs using verified dated evidence.
 import {butterflyDescendants} from './fleeced-butterfly-graph-v1.mjs';
 const key=(...v)=>JSON.stringify(v);
+// A verified interval is a bound on the actual observation, not an invented timestamp.
+export function matchStarterOwnershipWindow({graph,playerId,season,rosterId,window}){
+ if(window?.verified!==true||typeof window.sourceRevision!=='string'||!window.sourceRevision.trim()||!Number.isSafeInteger(window.from)||!Number.isSafeInteger(window.to)||window.from<=0||window.to<window.from||window.season!==season)return null;
+ const matches=graph.nodes.filter(n=>n.asset===playerId&&n.candidateContinuity!==true&&Array.isArray(n.ownershipSpells)&&n.ownershipSpells.some(s=>s.season===season&&s.rosterId===rosterId&&s.from<window.from&&(s.to===null||window.to<s.to)));
+ return matches.length===1?matches[0].nodeId:null;
+}
 export function butterflyProduction({graph,transactionId,rosterId,credits,coverage}){
  if(!Array.isArray(credits)||!Array.isArray(coverage)||!coverage.length)throw Error('Missing production evidence');
  const windows=new Map();
@@ -20,8 +26,9 @@ export function butterflyProduction({graph,transactionId,rosterId,credits,covera
   const k=key(c.season,c.week,c.playerId);if(seen.has(k))throw Error('Duplicate starter credit');seen.add(k);
   if(c.nodeId===null){unresolved.push(k);continue;}
   const n=nodes.get(c.nodeId);
-  if(!n||n.asset!==c.playerId||!Number.isSafeInteger(c.observedAt)||c.observedAt<n.at||(n.closedAt!==null&&c.observedAt>=n.closedAt)||c.ownershipVerified!==true||c.season<n.season||c.season>(n.currentSeason??n.season))throw Error('Unverified ownership spell credit');
-  if(!Array.isArray(n.ownershipSpells)||n.ownershipSpells.filter(s=>s.season===c.season&&s.rosterId===c.rosterId&&s.from<c.observedAt&&(s.to===null||c.observedAt<s.to)).length!==1)throw Error('Mismatched dated receiving roster');
+  const interval=c.observationWindow!=null;
+  if(!n||n.asset!==c.playerId||n.candidateContinuity===true||c.ownershipVerified!==true||c.season<n.season||c.season>(n.currentSeason??n.season)||(!interval&&(!Number.isSafeInteger(c.observedAt)||c.observedAt<n.at||(n.closedAt!==null&&c.observedAt>=n.closedAt)))||(interval&&(c.observedAt!=null||matchStarterOwnershipWindow({graph,playerId:c.playerId,season:c.season,rosterId:c.rosterId,window:c.observationWindow})!==c.nodeId)))throw Error('Unverified ownership spell credit');
+  if(!interval&&(!Array.isArray(n.ownershipSpells)||n.ownershipSpells.filter(s=>s.season===c.season&&s.rosterId===c.rosterId&&s.from<c.observedAt&&(s.to===null||c.observedAt<s.to)).length!==1))throw Error('Mismatched dated receiving roster');
   if(c.season===n.season&&c.rosterId!==n.roster)throw Error('Mismatched original receiving roster');
   if(c.season===(n.currentSeason??n.season)&&c.rosterId!==(n.currentRoster??n.roster))throw Error('Mismatched final receiving roster');
   const a=leftIds.has(c.nodeId),b=rightIds.has(c.nodeId);

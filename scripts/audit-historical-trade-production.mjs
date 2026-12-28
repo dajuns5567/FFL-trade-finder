@@ -1,3 +1,4 @@
+import {packageReturns} from '../fleeced-package-return-v1.mjs';
 import {traceTradeReturns} from '../fleeced-trade-return-lineage-v1.mjs';
 import {summarizeTradeProduction} from '../fleeced-individual-trade-production-v1.mjs';
 import {draftTradeOrigins} from '../fleeced-draft-trade-production-v1.mjs';
@@ -205,3 +206,7 @@ if(process.argv.includes('--trade-details'))console.log(JSON.stringify(individua
 const lineage=traceTradeReturns({trades:tradeRecords,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events)});
 console.log(JSON.stringify({lineageLinks:lineage.links,ambiguousSides:lineage.ambiguous.length,ancestorSidesWithReturns:lineage.returns.length,nonAdditive:true,verdict:'TRADE_RETURN_CANDIDATE_ONLY'}));
 if(process.argv.includes('--trade-details'))console.log(JSON.stringify(lineage));
+
+const packages=packageReturns({trades:tradeRecords,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events)});
+console.log(JSON.stringify({packageAncestorSides:packages.rows.length,nonAdditive:true,allocationVerified:false,verdict:'PLAYER_PACKAGE_ASSOCIATION_ONLY'}));
+if(process.argv.includes('--trade-details'))console.log(JSON.stringify(packages));

@@ -18,3 +18,21 @@ test('undated boundary rejected',()=>assert.throws(()=>butterflyArchive(input([t
 test('starter at exact acquisition time remains unresolved',()=>{const a=butterflyArchive(input([trade],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:100},ownershipVerifiedByPlayer:{p:true}}]}));assert.equal(a.credits[0].nodeId,null);});
 test('dated starter without independent verification remains unresolved',()=>{const a=butterflyArchive(input([trade],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:150}}]}));assert.equal(a.credits[0].nodeId,null);});
 test('dated starter after nontrade exit remains unresolved',()=>{const a=butterflyArchive(input([trade,{type:'waiver',status:'complete',transaction_id:'w',status_updated:200,drops:{p:2}}],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:201},ownershipVerifiedByPlayer:{p:true}}]}));assert.equal(a.credits[0].nodeId,null);});
+
+test('audited draft candidate requires dated cross-season continuity before conversion',async()=>{
+ const {auditedDraftResultsForLeague}=await import('../netlify/functions/lib/trade-history-draft-lineage.mjs');
+ const nextLeague={league_id:'1180251688940855296',previous_league_id:league.league_id,season:'2025'};
+ const [pickKey,result]=[...auditedDraftResultsForLeague(nextLeague)].find(([k,v])=>k.split('|')[2]!==v.drafted_by_roster_id);
+ const [,round,original]=pickKey.split('|'),to=Number(result.drafted_by_roster_id),from=Number(original);
+ const tx={type:'trade',status:'complete',transaction_id:'draft-test',status_updated:100,roster_ids:[from,to],adds:{},drops:{},draft_picks:[{season:'2025',round:Number(round),roster_id:from,previous_owner_id:from,owner_id:to}]};
+ const seasons=[{season:2024,league,weeks:[{week:1,transactions:[tx]}]},{season:2025,league:nextLeague,weeks:[{week:1,transactions:[]}]}];
+ const args={sourceRevision:'fixture',seasons};
+ const a=butterflyArchive(args);
+ assert.equal(a.draftReconciliation.length,1);
+ assert.equal(a.draftReconciliation[0].graphConverted,false);
+ assert.equal(a.draftReconciliation[0].reason,'unresolved-draft');
+ const b=butterflyArchive({...args,seasonBoundaries:[{fromSeason:2024,toSeason:2025,completedAt:200,links:[{fromRosterId:String(to),toRosterId:String(to)}],priorFinalOwners:{},nextInitialOwners:{},priorFinalPickOwners:{[pickKey]:String(to)},nextInitialPickOwners:{[pickKey]:String(to)}}]});
+ assert.equal(b.draftReconciliation[0].graphConverted,true);
+ assert.equal(b.graph.edges.filter(e=>e.kind==='exact-draft').length,1);
+ assert.equal(b.launchAllowed,false);
+});

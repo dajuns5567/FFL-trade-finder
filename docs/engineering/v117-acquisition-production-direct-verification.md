@@ -1,0 +1,5 @@
+# Direct acquisition production verification
+
+Owner terminal at 8004eed21def1c0ab50036da769a281a1aa46ef7: 8/8 new regression tests passed, zero failures, 204.525309 ms. 267 cumulative unique passing regression tests (not a fresh full suite).
+
+ACQUISITION_PRODUCTION_DIRECT_CANDIDATE_PASS: 269 matched bilateral trades, 12 explicitly excluded as unmatched-or-nonbilateral-trade (281 total); 1716 matched starts, 1444 unmatched starts (3160 total credits); 471 direct player acquisitions, 12 priced player acquisitions, 8 price/production pairs, 8 positive-cost denominators, observed points 20164.84, paired points 105, paired cost 33693. No duplicate credits. Production totals remain uncertified. Do not infer exclusion causes beyond reported reason, or characterize unmatched credits as lost/zero production. Same-season direct scope only; cross-season carry, draft descendants, coverage of missing credits, aggregation and presentation remain outstanding. No deployment or activation. launchAllowed=false.

@@ -38,6 +38,8 @@ export function allocateHistoricalTrade({transactionId,completedAt,valuationEra,
    const factor=1+Math.max(-0.25,Math.min(0.25,(median-1)*0.5));
    return {count:ratios.length,weight:a.originalValue*factor,used:true,median,factor};
   });
+  // A centerpiece adjustment is deliberately unavailable without independent
+  // evidence beyond the same-asset comparable sample. Size alone is not evidence.
   const method=side.assets.length===1?'exact-package':evidence.some(e=>e.used)?'comparable-weighted':'proportional';
   const weights=method==='exact-package'?[1]:evidence.map(e=>e.weight),sum=weights.reduce((n,w)=>n+w,0);
   if(!Number.isFinite(sum)||sum<=0)return unavailable('invalid-weight');

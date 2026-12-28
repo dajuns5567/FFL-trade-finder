@@ -2,7 +2,7 @@
 // No inferred boundary dates or lineup lock timestamps; unmatched evidence remains unresolved.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {reverseOwnershipCandidate,excludeDraftAcquisitionCandidates} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
+import {reverseOwnershipCandidate,excludeDraftAcquisitionCandidates,draftPickContinuityCandidates} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
 import {auditedDraftResultsForLeague} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 import {butterflyArchive} from '../fleeced-butterfly-archive-v1.mjs';
 import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
@@ -69,6 +69,9 @@ for(const s of seasons){
  assert.equal(result.boundaryVerified,false);assert.equal(result.launchAllowed,false);
  console.log(JSON.stringify({diagnostic:'BUTTERFLY_REVERSE_OWNERSHIP_CANDIDATE',season:s.season,events:events.length,candidateOwners:candidates.length,unresolvedPlayers:result.unresolvedPlayers.length,issues:result.issues.reduce((m,e)=>(m[e.reason]=(m[e.reason]??0)+1,m),{}),priorSnapshotMatches:prior?matches:null,draftAcquisitionsExcluded:excludedDraftPlayers.size,adjustedStartingCandidates:adjusted.length,adjustedPriorSnapshotMatches:prior?adjusted.filter(([p,id])=>!duplicates.has(p)&&priorOwners.get(p)===id).length:null,boundaryVerified:false,launchAllowed:false}));
 }
+const pickChains=draftPickContinuityCandidates({transfers:a.pickTransfers,selections:a.draftOrigins});
+const unresolvedKeys=new Set(a.draftReconciliation.filter(d=>!d.graphConverted).map(d=>d.pickKey));
+console.log(JSON.stringify({diagnostic:'BUTTERFLY_PICK_CHAIN_RECONCILIATION',candidates:pickChains.length,matched:pickChains.filter(p=>p.chainMatched).length,unresolvedGraphMatched:pickChains.filter(p=>p.chainMatched&&unresolvedKeys.has(p.pickKey)).length,issues:pickChains.filter(p=>!p.chainMatched),boundaryVerified:false,launchAllowed:false}));
 assert.equal(a.draftReconciliation.length,a.draftOrigins.length);
 assert.equal(a.draftReconciliation.filter(d=>d.graphConverted).length,a.graph.edges.filter(e=>e.kind==='exact-draft').length);
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_RECONCILIATION',candidates:a.draftOrigins.length,converted:a.draftReconciliation.filter(d=>d.graphConverted).length,unresolved:a.draftReconciliation.filter(d=>!d.graphConverted).reduce((m,d)=>(m[d.reason]=(m[d.reason]??0)+1,m),{}),launchAllowed:false}));

@@ -15,7 +15,11 @@ const snapshots=[];
 for(const item of selected.values()){const s=await get(values,item.path);if(s.t!==item.t||!Array.isArray(s.rows))throw Error('Snapshot mismatch');snapshots.push(s);}
 const result=acquisitionCandidateFromArchive({seasons,snapshots,sourceRevision:sleeper+':'+values});
 const {audit,totals,franchises,budgetExcluded,boundaryLinks}=result;
-if(audit.counts.trades!==281||audit.counts.allocated!==6||audit.counts.verifiedPrices!==28||boundaryLinks!==64||franchises.rows.length!==32)throw Error('Archive expectation mismatch');
+const expectedRoots=Array.from({length:32},(_,i)=>JSON.stringify([2024,String(i+1)])).filter(id=>id!==JSON.stringify([2024,'23'])).sort();
+const actualRoots=franchises.rows.map(r=>r.candidateFranchiseId).sort();
+const actual={trades:audit.counts.trades,allocated:audit.counts.allocated,verifiedPrices:audit.counts.verifiedPrices,boundaryLinks,observedFranchises:franchises.rows.length,budgetExcluded:budgetExcluded.length};
+const expected={trades:281,allocated:6,verifiedPrices:28,boundaryLinks:64,observedFranchises:31,budgetExcluded:12};
+if(JSON.stringify(actual)!==JSON.stringify(expected)||JSON.stringify(actualRoots)!==JSON.stringify(expectedRoots))throw Error('Archive expectation mismatch: '+JSON.stringify({actual,expected,missingRoots:expectedRoots.filter(id=>!actualRoots.includes(id)),unexpectedRoots:actualRoots.filter(id=>!expectedRoots.includes(id)),reasons:audit.counts.reasons}));
 const sum=(rows,key)=>rows.reduce((n,r)=>n+(r[key]??0),0);
 for(const key of ['transactions','pricedTransactions','assetAcquisitions','pricedAssetAcquisitions','allocatedAcquisitionCost','originalReceivedValue','originalSurrenderedValue'])if(sum(totals.seasonRosters,key)!==sum(franchises.rows,key))throw Error('Franchise reconciliation failed: '+key);
-console.log(JSON.stringify({verdict:'FRANCHISE_ACQUISITION_ARCHIVE_CANDIDATE_PASS',sourceRevision:franchises.sourceRevision,counts:audit.counts,budgetExcluded:budgetExcluded.length,boundaryLinks,franchises:franchises.rows.length,assets:totals.assets.length,allocatedCost:sum(franchises.rows,'allocatedAcquisitionCost'),franchiseContinuityVerified:false}));
+console.log(JSON.stringify({verdict:'FRANCHISE_ACQUISITION_ARCHIVE_CANDIDATE_PASS',sourceRevision:franchises.sourceRevision,counts:audit.counts,budgetExcluded:budgetExcluded.length,boundaryLinks,franchises:franchises.rows.length,leagueFranchises:32,noObservedTradeFranchises:['23'],assets:totals.assets.length,allocatedCost:sum(franchises.rows,'allocatedAcquisitionCost'),franchiseContinuityVerified:false}));

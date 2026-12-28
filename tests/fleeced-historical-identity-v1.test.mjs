@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {historicalIdentity as resolve} from '../fleeced-historical-identity-v1.mjs';
+const a=(season,user_id,source='primary-owner',roster_id='1')=>({season,user_id,source,roster_id});
+const run=assignments=>resolve({season:2025,rosterId:1,assignments});
+test('season ownership does not imply weekly or franchise identity',()=>{const r=run([a(2025,'old'),a(2026,'new')]);assert.equal(r.seasonOwnerId,'old');assert.equal(r.weeklyOwnerId,null);assert.equal(r.franchiseId,null);});
+test('verified audit and matching primary owner agree',()=>{assert.equal(run([a(2025,'x'),a(2025,'x','verified-audit-owner')]).seasonOwnerId,'x');});
+test('conflicting owners remain unresolved',()=>{const r=run([a(2025,'x'),a(2025,'y','verified-audit-owner')]);assert.equal(r.seasonOwnerId,null);assert.equal(r.seasonOwnerStatus,'conflicting');});
+test('co-owners and other rosters do not establish ownership',()=>{assert.equal(run([a(2025,'x','co-owner'),a(2025,'y','primary-owner','2')]).seasonOwnerStatus,'missing');});
+test('missing assignments and invalid inputs fail conservatively',()=>{assert.equal(run([]).seasonOwnerId,null);assert.throws(()=>resolve({season:2027,rosterId:1,assignments:[]}),/Invalid/);});
+test('input is not mutated',()=>{const rows=[a(2025,'x')],before=JSON.stringify(rows);run(rows);assert.equal(JSON.stringify(rows),before);});

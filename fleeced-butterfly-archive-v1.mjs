@@ -48,6 +48,13 @@ export function butterflyArchive({seasons,sourceRevision,seasonBoundaries=[],sta
  const origins=draftOrigins.filter(d=>{const latest=pickTransfers.filter(p=>p.pickKey===d.pickKey&&p.completedAt<d.draftCompletedAt).sort((a,b)=>b.completedAt-a.completedAt);return latest[0]?.transactionId===d.transactionId&&latest[1]?.completedAt!==latest[0]?.completedAt;});
  for(const b of seasonBoundaries)if(!time(b.completedAt)||!ordered.some(s=>s.season===b.fromSeason)||!ordered.some(s=>s.season===b.toSeason)||!b.priorFinalOwners||!b.nextInitialOwners)throw Error('Invalid dated boundary evidence');
  const graph=butterflyGraph({trades,ownershipEvents,draftOrigins:origins,seasonBoundaries});
+ // A candidate selection is not a completed graph conversion.
+ const draftReconciliation=origins.map(d=>{
+  const parents=graph.nodes.filter(n=>n.asset==='pick:'+d.pickKey&&n.transactionId===d.transactionId&&n.roster===d.rosterId);
+  const edges=graph.edges.filter(e=>e.kind==='exact-draft'&&e.transactionId===d.transactionId&&e.at===d.draftCompletedAt&&parents.some(n=>n.nodeId===e.from&&n.status==='converted'));
+  const matches=edges.filter(e=>graph.nodes.some(n=>n.nodeId===e.to&&n.asset===d.playerId&&n.roster===d.rosterId&&n.kind==='draft'));
+  return {...d,graphConverted:matches.length===1,reason:matches.length===1?null:parents.some(n=>n.status==='unresolved-draft')?'unresolved-draft': 'missing-or-ambiguous-conversion'};
+ });
  const credits=[],seenCredits=new Set();
  for(const o of starterObservations){
   const w=coverage.find(c=>c.season===o.season),g=o.game;
@@ -63,5 +70,5 @@ export function butterflyArchive({seasons,sourceRevision,seasonBoundaries=[],sta
    credits.push({season:o.season,week:g.week,playerId:p.playerId,rosterId,points:p.points,observedAt:time(at)?at:null,ownershipVerified:nodeId!==null,nodeId});
   }
  }
- return {schema:1,sourceRevision,trades,ownershipEvents,pickTransfers,draftOrigins:origins,seasonBoundaries,graph,coverage,credits,exceptions,archiveCoverageVerified:false,productionTotalsVerified:false,launchAllowed:false};
+ return {schema:1,sourceRevision,trades,ownershipEvents,pickTransfers,draftOrigins:origins,draftReconciliation,seasonBoundaries,graph,coverage,credits,exceptions,archiveCoverageVerified:false,productionTotalsVerified:false,launchAllowed:false};
 }

@@ -1,0 +1,5 @@
+# Native acquisition preview and runtime FAAB verification
+
+Owner terminal at b2caa726508c3b164545fceeda1f430aea8429a4: all three syntax checks passed (root and idp-v114 Value History scripts, value-history function). 23/23 regression tests passed, zero failures, 855.655775 ms: seven new acquisition renderer tests, two new FAAB guard tests, fourteen previously passing Legacy renderer tests. 231 cumulative unique passing tests (not a fresh full suite).
+
+Verified extracted renderer parity, missing price labels, candidate franchise coverage, malformed total rejection, and shared FAAB exclusion fixture behavior. Actual browser/device acceptance, runtime endpoint execution, archive rerun after FAAB reason change, historical chart markers, no-history player rendering, automatic delivery, independent franchise continuity certification and production ratio remain pending. Positive centerpiece adjustment remains evidence-dependent; strict archive price coverage remains 6/281 trades and 28/1152 occurrences per prior pinned audit. No release or deployment; launchAllowed=false.

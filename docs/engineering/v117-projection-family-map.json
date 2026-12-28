@@ -1,0 +1,315 @@
+{
+  "sourceCommit": "273df2d4133b2c29898f77c85c390908d14f5505",
+  "pinnedBase": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+  "expectedProjectionTree": "a415f2e7a424b4b630dda3fb069c86e173e4b548",
+  "method": "Untruncated pinned tree plus explicit restore/overlay paths from V117 release builder. Membership reconstruction only; no reconstructed tree hash or public output reachability verification.",
+  "families": [
+    {
+      "family": "draft-pick-context.js",
+      "projected": [
+        "draft-pick-context-v90.js",
+        "draft-pick-context-v91.js",
+        "draft-pick-context-v92.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "draft-pick.js",
+      "projected": [
+        "draft-pick-v84.js",
+        "draft-pick-v86.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "draft-pick-values.js",
+      "projected": [
+        "draft-pick-values-v137.js",
+        "draft-pick-values-v138.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "ffl-preview-audit.js",
+      "projected": [
+        "ffl-preview-audit-v1.js",
+        "ffl-preview-audit-v2.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "fleeced-theme.css",
+      "projected": [
+        "fleeced-theme-v271.css",
+        "fleeced-theme-v272.css",
+        "fleeced-theme-v273.css",
+        "fleeced-theme-v274.css"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-engine.js",
+      "projected": [
+        "trade-engine-v94.js",
+        "trade-engine-v95.js",
+        "trade-engine-v96.js",
+        "trade-engine-v97.js",
+        "trade-engine-v98.js",
+        "trade-engine-v99.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-evaluator-any-team.js",
+      "projected": [
+        "trade-evaluator-any-team-v179.js",
+        "trade-evaluator-any-team-v183.js",
+        "trade-evaluator-any-team-v184.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-finder-candidate-guard.js",
+      "projected": [
+        "trade-finder-candidate-guard-v222.js",
+        "trade-finder-candidate-guard-v223.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-finder-style-loader.js",
+      "projected": [
+        "trade-finder-style-loader-v188.js",
+        "trade-finder-style-loader-v197.js",
+        "trade-finder-style-loader-v198.js",
+        "trade-finder-style-loader-v200.js",
+        "trade-finder-style-loader-v202.js",
+        "trade-finder-style-loader-v206.js",
+        "trade-finder-style-loader-v207.js",
+        "trade-finder-style-loader-v209.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-finder.js",
+      "projected": [
+        "trade-finder-v142.js",
+        "trade-finder-v143.js",
+        "trade-finder-v146.js",
+        "trade-finder-v147.js",
+        "trade-finder-v148.js",
+        "trade-finder-v149.js",
+        "trade-finder-v150.js",
+        "trade-finder-v18.js",
+        "trade-finder-v19.js",
+        "trade-finder-v256-compiled.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-recommended-pick-ownership.js",
+      "projected": [
+        "trade-recommended-pick-ownership-v301.js",
+        "trade-recommended-pick-ownership-v662.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-runtime.js",
+      "projected": [
+        "trade-runtime-v124.js",
+        "trade-runtime-v125.js",
+        "trade-runtime-v126.js",
+        "trade-runtime-v127.js",
+        "trade-runtime-v128.js",
+        "trade-runtime-v129.js",
+        "trade-runtime-v130.js",
+        "trade-runtime-v187-loader.js",
+        "trade-runtime-v256-compiled.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-section1.css",
+      "projected": [
+        "trade-section1-v100.css",
+        "trade-section1-v106.css"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-section1.js",
+      "projected": [
+        "trade-section1-v100.js",
+        "trade-section1-v106.js",
+        "trade-section1-v110.js",
+        "trade-section1-v111.js",
+        "trade-section1-v113.js",
+        "trade-section1-v114.js",
+        "trade-section1-v115.js",
+        "trade-section1-v116.js",
+        "trade-section1-v117.js",
+        "trade-section1-v118.js",
+        "trade-section1-v119.js",
+        "trade-section1-v120.js",
+        "trade-section1-v121.js",
+        "trade-section1-v122.js",
+        "trade-section1-v123.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-specific-max-tier-add.js",
+      "projected": [
+        "trade-specific-max-tier-add-v299.js",
+        "trade-specific-max-tier-add-v300.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-specific-tier-up.js",
+      "projected": [
+        "trade-specific-tier-up-v280.js",
+        "trade-specific-tier-up-v282.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-style-preferences.js",
+      "projected": [
+        "trade-style-preferences-v218.js",
+        "trade-style-preferences-v220.js",
+        "trade-style-preferences-v221.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-ui.css",
+      "projected": [
+        "trade-ui-v94.css",
+        "trade-ui-v95.css",
+        "trade-ui-v97.css",
+        "trade-ui-v98.css",
+        "trade-ui-v99.css"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-value-normalization.js",
+      "projected": [
+        "trade-value-normalization-v122.js",
+        "trade-value-normalization-v123.js",
+        "trade-value-normalization-v124.js",
+        "trade-value-normalization-v125.js",
+        "trade-value-normalization-v126.js",
+        "trade-value-normalization-v127.js",
+        "trade-value-normalization-v128.js",
+        "trade-value-normalization-v130.js",
+        "trade-value-normalization-v138.js",
+        "trade-value-normalization-v139.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "trade-win-now-preferences.js",
+      "projected": [
+        "trade-win-now-preferences-v224.js",
+        "trade-win-now-preferences-v225.js",
+        "trade-win-now-preferences-v226.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "ui-pick-display.js",
+      "projected": [
+        "ui-pick-display-v87.js",
+        "ui-pick-display-v90.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "ui.js",
+      "projected": [
+        "ui-v18.js",
+        "ui-v19.js",
+        "ui-v20.js",
+        "ui-v21.js",
+        "ui-v22.js",
+        "ui-v23.js",
+        "ui-v24.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "valuation-idp.js",
+      "projected": [
+        "valuation-idp-v21.js",
+        "valuation-idp-v25-perf.js",
+        "valuation-idp-v25.js",
+        "valuation-idp-v26.js",
+        "valuation-idp-v27-perf.js",
+        "valuation-idp-v27.js",
+        "valuation-idp-v28-perf.js",
+        "valuation-idp-v28.js",
+        "valuation-idp-v29.js",
+        "valuation-idp-v30.js",
+        "valuation-idp-v31.js",
+        "valuation-idp-v32.js",
+        "valuation-idp-v33.js",
+        "valuation-idp-v34.js",
+        "valuation-idp-v35.js",
+        "valuation-idp-v36.js",
+        "valuation-idp-v37.js",
+        "valuation-idp-v38.js",
+        "valuation-idp-v39.js",
+        "valuation-idp-v40.js",
+        "valuation-idp-v41.js",
+        "valuation-idp-v42.js",
+        "valuation-idp-v43.js",
+        "valuation-idp-v44.js",
+        "valuation-idp-v45.js",
+        "valuation-idp-v46.js",
+        "valuation-idp-v47.js",
+        "valuation-idp-v48.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "valuation-offense.js",
+      "projected": [
+        "valuation-offense-v26.js",
+        "valuation-offense-v27.js",
+        "valuation-offense-v29.js",
+        "valuation-offense-v30.js",
+        "valuation-offense-v31.js",
+        "valuation-offense-v32.js",
+        "valuation-offense-v33.js",
+        "valuation-offense-v34.js",
+        "valuation-offense-v35.js",
+        "valuation-offense-v36.js",
+        "valuation-offense-v37.js",
+        "valuation-offense-v38.js",
+        "valuation-offense-v39.js",
+        "valuation-offense-v40.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "valuation.js",
+      "projected": [
+        "valuation-v17.js",
+        "valuation-v28.js"
+      ],
+      "notProjected": []
+    },
+    {
+      "family": "value-history.js",
+      "projected": [
+        "value-history-v269.js",
+        "value-history-v276.js"
+      ],
+      "notProjected": []
+    }
+  ],
+  "limitations": "No deletion authorization. Historical files may support tests, builders, rollback and scheduled workflows."
+}

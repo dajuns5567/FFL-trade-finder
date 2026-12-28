@@ -40,4 +40,10 @@ assert.equal(a.credits.length,sum('starts'));assert.ok(Math.abs(a.credits.reduce
 assert.equal(sum('games'),1320);assert.ok(Math.abs(sum('points')-104440.22)<0.0001);
 assert.ok(a.credits.every(c=>c.nodeId===null&&!c.ownershipVerified));
 assert.equal(a.archiveCoverageVerified,false);assert.equal(a.productionTotalsVerified,false);assert.equal(a.launchAllowed,false);
+// Report exact exception evidence without changing archive classification or certification.
+for(const exception of a.exceptions){
+ const transfer=a.pickTransfers.find(p=>p.transactionId===exception.transactionId&&p.pickKey===exception.pickKey);
+ const transaction=seasons.flatMap(s=>s.weeks.flatMap(w=>w.transactions.map(t=>({season:s.season,week:w.week,t})))).find(x=>x.t.transaction_id===exception.transactionId);
+ console.log(JSON.stringify({diagnostic:'BUTTERFLY_ARCHIVE_EXCEPTION',exception,transfer:transfer??null,source:transaction?{season:transaction.season,week:transaction.week,completedAt:transaction.t.status_updated,picks:transaction.t.draft_picks??[]}:null}));
+}
 console.log(JSON.stringify({verdict:'BUTTERFLY_ARCHIVE_RECONCILIATION_CANDIDATE_PASS',revision,digest,counts,trades:a.trades.length,ownershipEvents:a.ownershipEvents.length,pickTransfers:a.pickTransfers.length,draftOrigins:a.draftOrigins.length,nodes:a.graph.nodes.length,edges:a.graph.edges.length,graphExceptions:a.graph.exceptions.length,archiveExceptions:a.exceptions.length,starterCredits:a.credits.length,unresolvedStarterCredits:a.credits.filter(c=>c.nodeId===null).length,points:sum('points'),datedBoundaries:0,archiveCoverageVerified:false,productionTotalsVerified:false,launchAllowed:false}));

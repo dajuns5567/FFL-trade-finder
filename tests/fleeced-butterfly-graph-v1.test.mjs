@@ -16,3 +16,8 @@ test('future pick continues only with both boundary owner records',()=>{const k=
 test('missing next pick owner closes continuity',()=>{const k='2026|1|1';const g=graph({trades:[t('a',10,[m('pick:'+k)],2025)],seasonBoundaries:[boundary({priorFinalPickOwners:{[k]:'2'}})]});assert.equal(g.nodes[0].status,'unresolved-boundary');});
 test('expired pick cannot cross boundary',()=>{const k='2025|1|1';const g=graph({trades:[t('a',10,[m('pick:'+k)],2025)],seasonBoundaries:[boundary({priorFinalPickOwners:{[k]:'2'},nextInitialPickOwners:{[k]:'1'}})]});assert.equal(g.nodes[0].status,'unresolved-boundary');});
 test('boundary simultaneous with trade fails closed',()=>assert.throws(()=>graph({trades:[t('a',20,[m('x')],2025)],seasonBoundaries:[boundary()]}),/simultaneous season boundary/));
+
+test('contradictory sender closes old spell instead of creating concurrent open owners',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',20,[m('x')])]});assert.equal(g.nodes.filter(n=>n.status==='open'&&n.asset==='x').length,0);assert.equal(g.nodes[0].status,'unresolved-overlap');});
+test('duplicate season boundaries rejected',()=>assert.throws(()=>graph({trades:[],seasonBoundaries:[boundary(),boundary({completedAt:30})]}),/Duplicate season boundary/));
+test('corrupted edge chronology rejected',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',20,[m('x','2','1'),m('z')])]});g.edges[0].at=19;assert.throws(()=>descendants(g,'a','2'),/Invalid graph edge/);});
+test('duplicate graph edge rejected',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',20,[m('x','2','1'),m('z')])]});g.edges.push({...g.edges[0]});assert.throws(()=>descendants(g,'a','2'),/Invalid graph edge/);});

@@ -15,3 +15,12 @@ test('credit after ownership spell closed rejected',()=>assert.throws(()=>calc([
 test('unresolved credit remains explicit',()=>{const r=calc([{...c('x','2',1,10,15),nodeId:null}]);assert.equal(r.unresolvedCredits,1);assert.equal(r.pointsGained,null);});
 test('mismatched receiving roster rejected',()=>assert.throws(()=>calc([{...c('x','2',1,10,15),rosterId:'1'}]),/receiving roster/));
 test('both root sides reverse observed net symmetrically',()=>{const credits=[c('x','2',1,10,15),c('y','1',1,20,15)],r=calc(credits),s=butterflyProduction({graph,transactionId:'a',rosterId:'1',credits,coverage:r.observationWindows});assert.equal(s.observedNet,-r.observedNet);});
+
+const cross=butterflyGraph({trades:[{...t('root',10,[m('x'),m('y','2','1')]),season:2024}],seasonBoundaries:[{fromSeason:2024,toSeason:2025,completedAt:20,links:[{fromRosterId:'2',toRosterId:'3'},{fromRosterId:'1',toRosterId:'4'}],priorFinalOwners:{x:'2',y:'1'},nextInitialOwners:{x:'3',y:'4'}},{fromSeason:2025,toSeason:2026,completedAt:30,links:[{fromRosterId:'3',toRosterId:'5'},{fromRosterId:'4',toRosterId:'6'}],priorFinalOwners:{x:'3',y:'4'},nextInitialOwners:{x:'5',y:'6'}}]});
+const cc={nodeId:cross.nodes.find(n=>n.asset==='x').nodeId,playerId:'x',rosterId:'3',season:2025,week:1,points:12,observedAt:25,ownershipVerified:true};
+const crossCalc=credits=>butterflyProduction({graph:cross,transactionId:'root',rosterId:'2',credits,coverage:[2024,2025,2026].map(season=>({season,firstWeek:1,completedThrough:13}))});
+test('intermediate season starter matches actual dated roster',()=>assert.equal(crossCalc([cc]).pointsGained,12));
+test('intermediate season wrong roster fails closed',()=>assert.throws(()=>crossCalc([{...cc,rosterId:'5'}]),/dated receiving roster/));
+test('intermediate season wrong date fails closed',()=>assert.throws(()=>crossCalc([{...cc,observedAt:35}]),/dated receiving roster/));
+test('exact boundary timing is ambiguous',()=>assert.throws(()=>crossCalc([{...cc,observedAt:20}]),/dated receiving roster/));
+test('same player can receive separate credits in separate seasons',()=>assert.equal(crossCalc([cc,{...cc,season:2026,rosterId:'5',observedAt:35,points:8}]).pointsGained,20));

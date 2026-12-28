@@ -5,6 +5,8 @@ const id=v=>typeof v==='string'&&v.length>0;
 export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],seasonBoundaries=[]}){
  if(![trades,ownershipEvents,draftOrigins,seasonBoundaries].every(Array.isArray))throw Error('Missing lineage evidence');
  const nodes=[],edges=[],held=new Map(),sides=[],exceptions=[],transactions=new Set();
+ const boundarySeasons=new Set();
+ for(const b of seasonBoundaries){if(boundarySeasons.has(b.fromSeason))throw Error('Duplicate season boundary');boundarySeasons.add(b.fromSeason);}
  const timeline=[...trades.map(t=>({kind:'trade',at:t.completedAt,t})),...ownershipEvents.filter(e=>e.kind!=='trade').map(e=>({kind:'ownership',at:e.completedAt,e})),...draftOrigins.map(d=>({kind:'draft',at:d.draftCompletedAt,d})),...seasonBoundaries.map(b=>({kind:'boundary',at:b.completedAt,b}))].sort((a,b)=>a.at-b.at);
  if(timeline.some(x=>!Number.isSafeInteger(x.at)||x.at<=0))throw Error('Invalid chronology');
  const add=(asset,roster,season,at,transactionId,kind)=>{const n={nodeId:String(nodes.length),asset,roster,season,at,transactionId,kind,status:'open',closedAt:null,ownershipSpells:[{season,rosterId:roster,from:at,to:null}]};nodes.push(n);held.set(key(roster,asset),n);return n;};
@@ -36,7 +38,8 @@ export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],season
    }
    if(x.kind==='ownership'){
     const e=x.e,n=held.get(key(e.fromRosterId,e.playerId));
-    if(n)close(n,touched.get(e.playerId)>1?'unresolved-simultaneous':'nontrade-exit',x.at);
+    if(n)close(n,touched.get(e.playerId)>1||(e.season!==undefined&&e.season!==(n.currentSeason??n.season))?'unresolved-ownership':'nontrade-exit',x.at);
+    for(const other of [...held.values()])if(other.asset===e.playerId&&e.toRosterId!=null)close(other,'unresolved-overlap',x.at);
     continue;
    }
    if(x.kind==='draft'){
@@ -48,9 +51,10 @@ export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],season
    const t=x.t;
    if(!id(t.transactionId)||transactions.has(t.transactionId)||!Number.isInteger(t.season)||!Array.isArray(t.rosterIds)||new Set(t.rosterIds).size!==t.rosterIds.length||!Array.isArray(t.moves)||new Set(t.moves.map(m=>m.asset)).size!==t.moves.length||t.moves.some(m=>!id(m.asset)||m.from===m.to||!t.rosterIds.includes(m.from)||!t.rosterIds.includes(m.to)))throw Error('Invalid trade graph transaction');
    transactions.add(t.transactionId);
-   const conflict=t.moves.some(m=>touched.get(m.asset)>1);
+   const conflict=t.moves.some(m=>touched.get(m.asset)>1||[...held.values()].some(n=>n.asset===m.asset&&(n.currentRoster??n.roster)!==m.from));
    const outgoing=new Map();
    for(const m of t.moves){
+    for(const other of [...held.values()])if(other.asset===m.asset&&(other.currentRoster??other.roster)!==m.from)close(other,'unresolved-overlap',x.at);
     const n=held.get(key(m.from,m.asset));if(!n)continue;
     const valid=(n.currentSeason??n.season)===t.season&&n.at<x.at&&!conflict;
     close(n,valid?'traded':'unresolved-trade',x.at);if(valid)outgoing.set(m.asset,n);
@@ -73,13 +77,10 @@ export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],season
 }
 export function butterflyDescendants(graph,transactionId,rosterId){
  const side=graph.sides.find(s=>s.transactionId===transactionId&&s.rosterId===rosterId);if(!side)return null;
- const byId=new Map(graph.nodes.map(n=>[n.nodeId,n])),depth=new Map(side.received.map(n=>[n,0])),queue=[...side.received],links=[];
- for(let i=0;i<queue.length;i++){
-  const parent=queue[i];for(const e of graph.edges.filter(e=>e.from===parent)){
-   if(!byId.has(e.to)||Number(e.to)<=Number(e.from))throw Error('Invalid graph edge');
-   links.push(e);const generation=depth.get(parent)+1;if(!depth.has(e.to)){depth.set(e.to,generation);queue.push(e.to);}else depth.set(e.to,Math.max(depth.get(e.to),generation));
-  }
- }
+ const byId=new Map(graph.nodes.map(n=>[n.nodeId,n])),depth=new Map(side.received.map(n=>[n,0])),links=[],out=new Map(),seenEdges=new Set();
+ if(byId.size!==graph.nodes.length||side.received.some(n=>!byId.has(n)))throw Error('Invalid graph nodes');
+ for(const e of graph.edges){const a=byId.get(e.from),b=byId.get(e.to),k=key(e.from,e.to);if(!a||!b||Number(e.to)<=Number(e.from)||e.at!==b.at||e.at!==a.closedAt||e.at<=a.at||seenEdges.has(k))throw Error('Invalid graph edge');seenEdges.add(k);if(!out.has(e.from))out.set(e.from,[]);out.get(e.from).push(e);}
+ for(const parent of [...byId.keys()].sort((a,b)=>Number(a)-Number(b))){if(!depth.has(parent))continue;for(const e of out.get(parent)??[]){links.push(e);depth.set(e.to,Math.max(depth.get(e.to)??0,depth.get(parent)+1));}}
  const nodes=[...depth].map(([n,generation])=>({...byId.get(n),generation})).sort((a,b)=>Number(a.nodeId)-Number(b.nodeId));
  const terminal=nodes.filter(n=>!links.some(e=>e.from===n.nodeId));
  const unresolved=side.unresolved||terminal.some(n=>n.status.startsWith('unresolved')||n.status==='traded');

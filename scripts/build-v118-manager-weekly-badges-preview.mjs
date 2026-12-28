@@ -1,4 +1,4 @@
-// V118 read-only rehearsal; reconstruct exact V117 production before overlaying weekly badge display.
+// V118 exact V117-based manager weekly badges. Production requires exact one-time gate.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
@@ -42,18 +42,38 @@ function have(ref){try{git(root,'cat-file','-e',ref+'^{commit}')}catch{git(root,
 const CHECKPOINT='9a3aed5ca1d581f623f87a3668eb251a27207db3', MAIN='47595ea67c1341b6c97a14535722f5524ad8e1ac';
 const head=git(root,'rev-parse','HEAD');
 const V117_MAIN='273df2d4133b2c29898f77c85c390908d14f5505';
-assert.deepEqual(process.argv.slice(2),['--rehearse']);
-assert.notEqual(e.NETLIFY,'true');
-assert.equal(e.GITHUB_ACTIONS,'true');assert.equal(e.GITHUB_EVENT_NAME,'pull_request');
-assert.equal(e.GITHUB_HEAD_REF,'fix/v118-manager-weekly-badges');
+const args=process.argv.slice(2),release=args[0]==='--release'||args[0]==='--check-only',subject='Release FFL V118 manager weekly badge attribution once';
+const builder='scripts/build-v118-manager-weekly-badges-preview.mjs';
+const mask=(cwd,ref)=>execFileSync('git',['mktree','--missing'],{cwd,input:raw(cwd,'ls-tree',ref).split('\n').filter(l=>l&&!l.endsWith('\tnetlify.toml')).join('\n')+'\n',encoding:'utf8'}).trim();
+function expectedConfig(tree){
+ const prev=raw(root,'show',V117_MAIN+':netlify.toml'),check='node '+builder+' --check-only '+tree+' >/dev/null 2>&1';
+ assert.equal(prev.split('  command = "if ').length,3);
+ assert.equal(prev.split('  ignore = "if ').length,2);
+ return prev.replace('  command = "if ','  command = "if '+check+'; then node '+builder+' --release '+tree+'; elif ').replace('  ignore = "if ','  ignore = "if '+check+'; then exit 1; fi; if ');
+}
 have(MAIN);have(V117_MAIN);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
 assert.equal(git(root,'merge-base',V117_MAIN,head),V117_MAIN);
+assert.deepEqual(git(root,'diff','--name-only',V117_MAIN,head).split('\n').filter(Boolean).sort(),['league-hub-v451.js','tests/v118-manager-weekly-badges.test.mjs','.github/workflows/v118-manager-weekly-badges.yml',builder,'scripts/test-v118-release-gate.mjs','netlify.toml'].sort());
+const inputTree=mask(root,head);
+assert.equal(raw(root,'show',head+':netlify.toml'),expectedConfig(inputTree),'Exact approved gate configuration');
+if(release){
+ assert.equal(args.length,2);assert.equal(args[1],inputTree);
+ assert.equal(e.NETLIFY,'true');assert.equal(e.SITE_ID,'226ade73-7e75-4e48-86b1-dc98684a5c36');assert.equal(e.CONTEXT,'production');assert.equal(e.BRANCH,'main');assert.equal(e.COMMIT_REF,head);
+ assert.equal(git(root,'show','-s','--format=%s',head),subject);
+ const parents=git(root,'show','-s','--format=%P',head).split(' ');
+ assert.equal(parents.length,2);assert.equal(parents[0],V117_MAIN);
+ assert.equal(git(root,'rev-parse',parents[1]+'^{tree}'),git(root,'rev-parse',head+'^{tree}'));
+ if(args[0]==='--check-only')process.exit(0);
+}else{
+ assert.deepEqual(args,['--rehearse']);assert.notEqual(e.NETLIFY,'true');
+ assert.equal(e.GITHUB_ACTIONS,'true');assert.equal(e.GITHUB_EVENT_NAME,'pull_request');assert.equal(e.GITHUB_HEAD_REF,'fix/v118-manager-weekly-badges');
+}
 const HUB='league-hub-v451.js',OLD='492a452c43e26077441f51d79c96945697ea247d',NEW='ea766aa46bd6a7a9db6770cad17c3ec197edee00';
 const SITE_LOADER='netlify/functions/site-v29.mjs',V116_TREE='7a7eacd7e0fea6122f3146a7abc80eaeb5e25092',V117_TREE='a415f2e7a424b4b630dda3fb069c86e173e4b548';
 have(CHECKPOINT);
 for(const ref of [BASE,PIN,LIVE,ACCEPTED])have(ref);
-const parent=mkdtempSync(join(tmpdir(),'ffl-v117-project-')),path=join(parent,'projection');let added=false;
+const parent=mkdtempSync(join(tmpdir(),'ffl-v118-project-')),path=join(parent,'projection');let added=false;
 try{
  git(root,'worktree','add','--quiet','--detach',path,BASE);added=true;
  git(path,'restore','--source='+PIN,'--staged','--worktree','--','.',':(exclude)netlify.toml',':(exclude)'+V113);
@@ -117,9 +137,10 @@ try{
  writeFileSync(loaderFile,replaceOnce(readFileSync(loaderFile,'utf8'),'"'+HUB+'": "'+NEW+'"','"'+HUB+'": "'+v118Head+'"'));
  git(path,'add','--',SITE_LOADER);
  const v118=git(path,'write-tree'),newLoader=git(path,'hash-object',SITE_LOADER),after=render();
+ assert.equal(v118,'09ab6a68e0ca4b2f572fa9e05b23998dc4d0e159');assert.equal(newLoader,'92df02edf47a1c6f60550e0f857415c9ae67d102');
  assert.deepEqual(git(path,'diff','--name-only',V117_TREE,v118).split('\n').sort(),[HUB,SITE_LOADER].sort());
  const revision=html=>html.match(/<meta name="fll-client-revision" content="([a-f0-9]{64})"/)?.[1];
- assert.ok(revision(v117Html)&&revision(after)&&revision(v117Html)!==revision(after));
+ assert.ok(revision(v117Html)&&revision(after)&&revision(v117Html)!==revision(after));assert.equal(revision(after),'b8a5e24b9e33e9a4e8c43856bd3e8a3cf1a9a65c93627bdb5df9286e070b7326');
  assert.ok(after.includes('/'+HUB+'?v='+v118Head)&&!after.includes('/'+HUB+'?v='+NEW));
  assert.equal(after.replaceAll(v118Head,NEW).replaceAll(revision(after),revision(v117Html)),v117Html);
  execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:path,stdio:'inherit'});
@@ -132,5 +153,11 @@ try{
  execFileSync(process.execPath,['--test','tests/v117-manager-draft-profile.test.mjs','tests/v118-manager-weekly-badges.test.mjs','tests/managers-client-refresh-runtime.test.mjs'],{cwd:path,stdio:'inherit'});
  assert.equal(git(root,'rev-parse','HEAD'),head);
  assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
+ if(release){
+  git(root,'restore','--source='+v118,'--staged','--worktree','--','.',':(exclude)netlify.toml');
+  const verify=()=>{assert.equal(mask(root,git(root,'write-tree')),mask(root,v118));assert.equal(git(root,'diff','--name-only'),'');assert.equal(git(root,'rev-parse','HEAD'),head);assert.equal(git(root,'ls-files','--others','--','netlify/functions'),'');};
+  verify();execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:root,stdio:'inherit'});verify();
+  assert.equal(git(root,'hash-object',join(root,'.public-site',HUB)),v118Head);
+ }
  console.log('V118_EXACT_V117_PROJECTION_PASS',JSON.stringify({baseline:V117_TREE,projection:v118,changed:[HUB,SITE_LOADER],asset:v118Head,loader:newLoader,revision:revision(after),commit:head}));
 }finally{if(added)git(root,'worktree','remove','--force',path);rmSync(parent,{recursive:true,force:true})}

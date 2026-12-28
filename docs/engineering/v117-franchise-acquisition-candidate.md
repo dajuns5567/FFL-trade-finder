@@ -1,0 +1,3 @@
+# H01a candidate franchise acquisition projection
+
+Existing franchise audit corroborates 64/64 adjacent season transitions, but chronological replay and independent certification remain outstanding. Added explicit adjacent-link projection over audited season-roster acquisition totals; no implicit same-roster joins, duplicate or ambiguous links rejected, null costs preserved, candidate-only flags retained. Six regression tests pending. Actual source-bound candidate projection and native delivery still pending; do not claim verified franchise lifetime totals. Positive centerpiece adjustments and price recovery remain outstanding. No release or deployment; launchAllowed=false.

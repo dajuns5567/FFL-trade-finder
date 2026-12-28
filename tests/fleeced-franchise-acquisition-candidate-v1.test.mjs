@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {candidateFranchiseAcquisitionTotals as project} from '../fleeced-franchise-acquisition-candidate-v1.mjs';
+const row=(season,rosterId,priced=true)=>({season,rosterId,transactions:1,pricedTransactions:priced?1:0,assetAcquisitions:2,pricedAssetAcquisitions:priced?2:0,allocatedAcquisitionCost:priced?120:null,originalReceivedValue:priced?100:null,originalSurrenderedValue:priced?120:null});
+const totals=(...seasonRosters)=>({schema:1,franchiseContinuityVerified:false,seasonRosters});
+const boundary=(fromSeason,fromRosterId,toRosterId)=>({fromSeason,toSeason:fromSeason+1,links:[{fromRosterId,toRosterId}]});
+const opts=(...boundaries)=>({sourceRevision:'fixture',boundaries});
+test('explicit adjacent links join acquisition totals across roster changes',()=>{const r=project(totals(row(2024,'1'),row(2025,'2'),row(2026,'3',false)),opts(boundary(2024,'1','2'),boundary(2025,'2','3')));assert.equal(r.rows.length,1);assert.equal(r.rows[0].allocatedAcquisitionCost,240);assert.equal(r.rows[0].originalReceivedValue,200);assert.equal(r.rows[0].coverage,2/3);assert.equal(r.franchiseContinuityVerified,false);});
+test('same roster without link never merged',()=>{assert.equal(project(totals(row(2024,'1'),row(2025,'1')),opts()).rows.length,2);});
+test('unpriced intermediate season can link without inventing cost',()=>{const r=project(totals(row(2024,'1',false),row(2026,'3',false)),opts(boundary(2024,'1','2'),boundary(2025,'2','3')));assert.equal(r.rows.length,1);assert.equal(r.rows[0].allocatedAcquisitionCost,null);assert.equal(r.rows[0].coverage,0);});
+test('ambiguous incoming or outgoing links rejected',()=>{for(const links of [[{fromRosterId:'1',toRosterId:'2'},{fromRosterId:'3',toRosterId:'2'}],[{fromRosterId:'1',toRosterId:'2'},{fromRosterId:'1',toRosterId:'3'}]])assert.throws(()=>project(totals(),opts({fromSeason:2024,toSeason:2025,links})));});
+test('duplicate roster and inconsistent monetary totals rejected',()=>{assert.throws(()=>project(totals(row(2024,'1'),row(2024,'1')),opts()));assert.throws(()=>project(totals({...row(2024,'1'),originalSurrenderedValue:99}),opts()));});
+test('projection deterministic and preserves season evidence',()=>{const a=row(2024,'1'),b=row(2025,'2');const o=opts(boundary(2024,'1','2'));assert.deepEqual(project(totals(a,b),o),project(totals(b,a),o));assert.deepEqual(project(totals(a,b),o).rows[0].seasonRosters,[a,b]);});

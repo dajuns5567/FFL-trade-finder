@@ -75,7 +75,12 @@ try{
   await page.evaluate(id=>window.openValueHistoryTeamV458(id),teams[0]);
   await page.locator('#vhTrackedTeam summary').filter({hasText:'Franchise acquisition costs'}).waitFor({timeout:10000});
   await page.locator('[data-vh-team-select]').selectOption(teams[1]);
-  await page.waitForFunction(id=>document.querySelector('[data-vh-team-select]')?.value===id&&document.querySelector('#vhTrackedTeam .vh-net-head')?.textContent.includes('Fixture team '+id),teams[1]);
+  try{
+   await page.waitForFunction(id=>document.querySelector('[data-vh-team-select]')?.value===String(id)&&document.querySelector('#vhTrackedTeam .vh-net-head')?.textContent.includes('Fixture team '+id),teams[1],{timeout:10000});
+  }catch(error){
+   console.error('ASSEMBLED_TEAM_SWITCH_DIAGNOSTIC '+JSON.stringify({viewport:copy,expected:teams[1],expectedType:typeof teams[1],errors,dom:await page.evaluate(()=>({selection:document.querySelector('[data-vh-team-select]')?.value,head:document.querySelector('#vhTrackedTeam .vh-net-head')?.textContent,content:document.querySelector('#vhTrackedTeam')?.innerText.slice(0,1800)}))}));
+   throw error;
+  }
   assert.equal(downloads,before+1);
   assert.equal(writes,0);
   assert.deepEqual(errors,[],'Assembled browser errors');

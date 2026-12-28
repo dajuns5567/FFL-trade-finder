@@ -1,0 +1,3 @@
+# Historical franchise candidate audit
+
+Owner terminal execution at 2299deb51ab19d3ab5300c5e510a5c5b29a2050f returned FRANCHISE_CANDIDATE_EVIDENCE_ONLY. 2024→2025: 26 same roster and owner, 3 changed, 3 missing; 2025→2026: 28 same, 1 changed, 3 missing. Both transitions: zero moved owners and zero missing prior roster positions. 64 transitions total; 54 matching owner and roster, 4 changed, 6 missing. Counts are not unique franchise counts. No cross-season franchise or weekly ownership certification; source snapshots alone do not prove continuity. Independent acceptance remains outstanding. launchAllowed=false.

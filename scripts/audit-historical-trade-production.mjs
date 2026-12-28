@@ -1,3 +1,4 @@
+import {integrateDraftTimeline} from '../fleeced-draft-timeline-v1.mjs';
 import {historicalTimeline} from '../fleeced-historical-timeline-v1.mjs';
 import {historicalSnapshot} from '../fleeced-historical-snapshot-v1.mjs';
 import {franchiseProduction} from '../fleeced-franchise-production-v1.mjs';
@@ -17,6 +18,7 @@ async function get(path){const r=await fetch('https://api.sleeper.app/v1'+path,{
 const nfl=await get('/state/nfl');
 if(Number(nfl.season)!==2026||!Number.isInteger(Number(nfl.week)))throw Error('Unexpected NFL season/week');
 let total=0,blocked=0,missing=0,differences=0;
+const observedDrafts=[];
 const seasons=[],pickTransfers=[],draftSelections=new Map(),tradeRecords=[],allCredits=[];
 for(const [season,leagueId,previous] of chain){
  const prefix='/league/'+leagueId;
@@ -101,6 +103,7 @@ for(const [season,leagueId,previous] of chain){
   if(d.status!=='complete'||Number(d.season)!==season)continue;
   const picks=await get('/draft/'+d.draft_id+'/picks');
   if(!Array.isArray(picks))throw Error('Invalid draft selections');
+  observedDrafts.push({season,leagueId,draft:d,picks,audited:draftMap});
   if(season===2024&&d.draft_id==='1118967740322250752'){
    const at=d.last_picked;
    console.log(JSON.stringify({season,inauguralDraft:{draftId:d.draft_id,startTime:d.start_time,lastPicked:at,status:d.status,picks:picks.length}}));
@@ -242,4 +245,13 @@ if(process.argv.includes('--historical-timeline')){
  const timeline=historicalTimeline({seasons,sourceRevision:revision});
  if(process.argv.includes('--timeline-details'))console.log('HISTORICAL_TIMELINE '+JSON.stringify(timeline));
  console.log(JSON.stringify({verdict:'HISTORICAL_TIMELINE_CANDIDATE_PASS',sourceRevision:revision,players:timeline.players.length,rawCount:timeline.rawCount,correctedCount:timeline.correctedCount,excludedCount:timeline.excludedCount,ownershipCoverageVerified:false}));
+}
+
+if(process.argv.includes('--draft-timeline')){
+ const {createHash}=await import('node:crypto');
+ const revision=createHash('sha256').update(JSON.stringify({seasons:seasons.map(({season,leagueId,rawEvents,events})=>({season,leagueId,rawEvents,events})),drafts:observedDrafts.map(d=>({...d,audited:d.audited?[...d.audited]:null}))})).digest('hex');
+ const timeline=historicalTimeline({seasons,sourceRevision:revision});
+ const merged=integrateDraftTimeline(timeline,observedDrafts);
+ if(process.argv.includes('--timeline-details'))console.log('DRAFT_TIMELINE '+JSON.stringify(merged));
+ console.log(JSON.stringify({verdict:'DRAFT_TIMELINE_CANDIDATE_PASS',sourceRevision:revision,players:merged.players.length,rawCount:merged.rawCount,draftSelections:merged.draftSelections,draftCounts:merged.draftCounts,draftCorrections:merged.draftCorrections,ownershipCoverageVerified:false}));
 }

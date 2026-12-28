@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {integrateDraftTimeline as integrate} from '../fleeced-draft-timeline-v1.mjs';
+function fixture(){const timeline={schema:1,ownershipCoverageVerified:false,players:[{playerId:'p2024-1',events:[{eventId:'t'}],ownershipIntervalsVerified:false}]};const drafts=[2024,2025,2026].map(season=>{const draft={status:'complete',season:String(season),draft_id:season===2024?'1118967740322250752':'d'+season,last_picked:123};const picks=Array.from({length:season===2024?416:96},(_,i)=>({pick_no:i+1,player_id:'p'+season+'-'+(i+1),roster_id:1}));const audited=new Map(picks.map(p=>[season+'|'+p.pick_no,{pick_no:p.pick_no,player_id:p.player_id,drafted_by_roster_id:'2',draft_id:draft.draft_id,draft_completed_at:123,source:'fixture'}]));return {season,leagueId:'l'+season,draft,picks,audited};});return {timeline,drafts};}
+test('608 selections and raw events preserved',()=>{const {timeline,drafts}=fixture(),r=integrate(timeline,drafts);assert.equal(r.draftSelections,608);assert.equal(r.players.find(p=>p.playerId==='p2024-1').events.length,1);assert.equal(r.ownershipCoverageVerified,false);});
+test('audited owner overrides raw only in selection record',()=>{const {timeline,drafts}=fixture(),r=integrate(timeline,drafts),p=r.players.find(p=>p.playerId==='p2025-1').draftSelections[0];assert.equal(p.rosterId,'2');assert.equal(p.rawRosterId,'1');assert.equal(p.selectedAt,null);});
+test('duplicate selection rejected',()=>{const {timeline,drafts}=fixture();drafts[0].picks[1].pick_no=1;assert.throws(()=>integrate(timeline,drafts));});
+test('missing audited evidence rejected',()=>{const {timeline,drafts}=fixture();drafts[1].audited.clear();assert.throws(()=>integrate(timeline,drafts));});
+test('conflicting player rejected',()=>{const {timeline,drafts}=fixture();drafts[1].picks[0].player_id='wrong';assert.throws(()=>integrate(timeline,drafts));});
+test('missing season rejected',()=>{const {timeline,drafts}=fixture();assert.throws(()=>integrate(timeline,drafts.slice(0,2)));});

@@ -62,6 +62,10 @@ for(const s of seasons){
   for(const p of excludeDraftAcquisitionCandidates({starting:result,postDraft:post,selections,events}).excludedPlayers)excludedDraftPlayers.add(p);
   console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_ACQUISITION_RECONCILIATION',season:s.season,selections:selections.length,matchedAtDraftCompletion:matched.length,unresolved:selections.length-matched.length,noEarlierTransaction:draftOnly.length,boundaryVerified:false,launchAllowed:false}));
  }
+ // Preserve exact contradiction evidence for targeted reconciliation.
+ const disputed=new Set(result.unresolvedPlayers);
+ const affected=starterObservations.filter(o=>o.season===s.season).flatMap(o=>o.game.players.filter(p=>disputed.has(p.playerId)).map(p=>({playerId:p.playerId,week:o.game.week,rosterId:o.game.rosterId,points:p.points})));
+ console.log(JSON.stringify({diagnostic:'BUTTERFLY_REVERSE_OWNERSHIP_CONTRADICTIONS',season:s.season,issues:result.issues,affectedStarterCredits:affected.length,affectedPoints:affected.reduce((n,p)=>n+p.points,0),affected,launchAllowed:false}));
  const prior=snapshots.get(s.season-1),priorOwners=new Map(),duplicates=new Set();
  for(const r of prior??[])for(const p of r.players??[]){if(priorOwners.has(p))duplicates.add(p);else priorOwners.set(p,String(r.roster_id));}
  const candidates=Object.entries(result.candidateOwners);

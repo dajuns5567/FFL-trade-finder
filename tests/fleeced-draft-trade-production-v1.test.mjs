@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {draftTradeOrigins as run} from '../fleeced-draft-trade-production-v1.mjs';
+const t={pickKey:'2025|1|1',transactionId:'a',season:2024,completedAt:100,fromRosterId:'1',toRosterId:'2'};
+const d={player_id:'p',drafted_by_roster_id:'2',draft_completed_at:300};
+const input=()=>({transfers:[t],selections:new Map([[t.pickKey,d]])});
+test('resolved pick preserves trade origin',()=>assert.equal(run(input()).origins[0].transactionId,'a'));
+test('only final acquisition receives descendant credit',()=>{const x=input();x.transfers.push({...t,transactionId:'b',completedAt:200,fromRosterId:'2',toRosterId:'3'});x.selections.set(t.pickKey,{...d,drafted_by_roster_id:'3'});assert.equal(run(x).origins[0].transactionId,'b');});
+test('postdraft transfer does not create descendant',()=>assert.equal(run({...input(),transfers:[{...t,completedAt:400}]}).origins.length,0));
+test('future unresolved pick excluded',()=>assert.equal(run({...input(),selections:new Map()}).origins.length,0));
+test('wrong selecting roster rejected',()=>{const x=input();x.selections.set(t.pickKey,{...d,drafted_by_roster_id:'3'});assert.equal(run(x).exceptions.length,1);});
+test('broken pick chain rejected',()=>{const x=input();x.transfers.push({...t,transactionId:'b',completedAt:200,fromRosterId:'4'});assert.equal(run(x).exceptions.length,1);});

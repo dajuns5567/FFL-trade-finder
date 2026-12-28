@@ -23,6 +23,21 @@ for(const [i,id] of ids.entries()){
    const alternatives=first.filter(m=>m.roster_id!==r.roster_id).map(m=>({rosterId:m.roster_id,overlap:(m.players??[]).filter(x=>old.has(x)).length})).sort((a,b)=>b.overlap-a.overlap);
    return {rosterId:r.roster_id,managerChanged:p?.owner_id!==r.owner_id,priorPlayers:old.size,nextPlayers:next.size,overlap,bestAlternative:alternatives[0],uniqueBest:overlap>0&&overlap>(alternatives[0]?.overlap??0)};
   });
+  const ambiguous=evidence.filter(e=>!e.uniqueBest);
+  if(ambiguous.length){
+   const tx=await get('/league/'+id+'/transactions/1');
+   const drafts=await get('/league/'+id+'/drafts');
+   const picks=(await Promise.all(drafts.filter(d=>d.status==='complete'&&Number(d.season)===2024+i).map(d=>get('/draft/'+d.draft_id+'/picks')))).flat();
+   const details=ambiguous.map(e=>{
+    const r=e.rosterId,old=new Set(previousFinal.find(m=>m.roster_id===r)?.players??[]),next=new Set(first.find(m=>m.roster_id===r)?.players??[]);
+    const added=[...next].filter(p=>!old.has(p)),removed=[...old].filter(p=>!next.has(p));
+    const completed=tx.filter(t=>t.status==='complete');
+    const explainedAdds=added.filter(p=>completed.some(t=>t.adds?.[p]===r)||picks.some(d=>String(d.player_id)===p&&d.roster_id===r));
+    const explainedDrops=removed.filter(p=>completed.some(t=>t.drops?.[p]===r));
+    return {rosterId:r,added:added.length,removed:removed.length,explainedAdds:explainedAdds.length,explainedDrops:explainedDrops.length,unexplainedAdds:added.filter(p=>!explainedAdds.includes(p)),unexplainedDrops:removed.filter(p=>!explainedDrops.includes(p))};
+   });
+   console.log(JSON.stringify({season:2024+i,priorFinalSnapshotRows:previousFinal.length,openingSnapshotRows:first.length,offseasonEndpointTransactions:tx.length,draftSelections:picks.length,transitionEvidence:details,chronologicalReplayVerified:false}));
+  }
   console.log(JSON.stringify({from:2023+i,to:2024+i,...counts,uniqueBestRosterMatches:evidence.filter(e=>e.uniqueBest).length,changedManagerEvidence:evidence.filter(e=>e.managerChanged),ambiguousEvidence:evidence.filter(e=>!e.uniqueBest),franchiseContinuityVerified:false}));
  }
  previous=resolved;previousFinal=final;

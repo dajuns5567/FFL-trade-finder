@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {butterflyGraph} from '../fleeced-butterfly-graph-v1.mjs';
-import {butterflyProduction} from '../fleeced-butterfly-production-v1.mjs';
+import {butterflyProduction,matchStarterOwnershipWindow} from '../fleeced-butterfly-production-v1.mjs';
 const m=(asset,from='1',to='2')=>({asset,from,to});
 const t=(transactionId,completedAt,moves)=>({transactionId,completedAt,season:2026,rosterIds:['1','2'],moves});
 const graph=butterflyGraph({trades:[t('a',10,[m('x'),m('y','2','1')]),t('b',20,[m('x','2','1'),m('z')])]});
@@ -24,3 +24,11 @@ test('intermediate season wrong roster fails closed',()=>assert.throws(()=>cross
 test('intermediate season wrong date fails closed',()=>assert.throws(()=>crossCalc([{...cc,observedAt:35}]),/dated receiving roster/));
 test('exact boundary timing is ambiguous',()=>assert.throws(()=>crossCalc([{...cc,observedAt:20}]),/dated receiving roster/));
 test('same player can receive separate credits in separate seasons',()=>assert.equal(crossCalc([cc,{...cc,season:2026,rosterId:'5',observedAt:35,points:8}]).pointsGained,20));
+
+const interval=(patch={})=>({from:12,to:18,season:2026,verified:true,sourceRevision:'fixture',...patch});
+const intervalCredit=(patch={})=>({...c('x','2',1,10,15),observedAt:null,observationWindow:interval(patch)});
+test('verified interval wholly within ownership spell credits actual points',()=>assert.equal(calc([intervalCredit()]).pointsGained,10));
+test('interval touching either ownership endpoint fails closed',()=>{for(const patch of [{from:10},{to:20}])assert.throws(()=>calc([intervalCredit(patch)]),/ownership spell/);});
+test('unverified or unsourced observation interval rejected',()=>{for(const patch of [{verified:false},{sourceRevision:''},{season:2025},{from:19,to:18}])assert.throws(()=>calc([intervalCredit(patch)]),/ownership spell/);});
+test('interval cannot coexist with invented point observation time',()=>assert.throws(()=>calc([{...intervalCredit(),observedAt:15}]),/ownership spell/));
+test('window requires unique nonprovisional matching node',()=>{const n=graph.nodes.find(n=>n.asset==='x'&&n.roster==='2'),args={playerId:'x',season:2026,rosterId:'2',window:interval()};assert.equal(matchStarterOwnershipWindow({...args,graph}),n.nodeId);assert.equal(matchStarterOwnershipWindow({...args,graph:{nodes:[n,{...n,nodeId:'duplicate'}]}}),null);assert.equal(matchStarterOwnershipWindow({...args,graph:{nodes:[{...n,candidateContinuity:true}]}}),null);});

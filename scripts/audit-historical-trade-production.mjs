@@ -257,6 +257,17 @@ if(process.argv.includes('--draft-timeline')||process.argv.includes('--ownership
   const result=reconcileOwnershipObservations({seasons,timeline:merged});
   if(process.argv.includes('--timeline-details'))console.log('OWNERSHIP_OBSERVATIONS '+JSON.stringify(result));
   const {players,coverage,...summary}=result;
+  if(process.argv.includes('--ownership-conflicts')){
+   const conflicts=players.flatMap(p=>p.observations.filter(o=>o.status==='candidate-conflict').map(o=>{
+    const history=merged.players.find(x=>x.playerId===p.playerId);
+    return {playerId:p.playerId,...o,draftSelections:history?.draftSelections??[],events:history?.events.filter(e=>e.season===o.season)??[],observations:p.observations.filter(x=>x.season===o.season)};
+   }));
+   const buckets={};
+   for(const p of players)for(const o of p.observations)if(o.status==='no-event-anchor'){
+    const k=String(o.season);buckets[k]??={observations:0,players:new Set()};buckets[k].observations++;buckets[k].players.add(p.playerId);
+   }
+   console.log('OWNERSHIP_CONFLICT_EVIDENCE '+JSON.stringify({conflicts,unanchoredBySeason:Object.fromEntries(Object.entries(buckets).map(([k,v])=>[k,{observations:v.observations,players:v.players.size}]))}));
+  }
   console.log(JSON.stringify({...summary,verdict:'OWNERSHIP_OBSERVATIONS_CANDIDATE_PASS',players:players.length,weeks:coverage.length}));
  }else{
  if(process.argv.includes('--timeline-details'))console.log('DRAFT_TIMELINE '+JSON.stringify(merged));

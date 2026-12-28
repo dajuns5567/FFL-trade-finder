@@ -1,0 +1,5 @@
+# H01a chart markers and no-history player verification
+
+Owner terminal at b5856d2e82f14cc04813ff424bb9e38c8ca5f871: both Value History syntax checks passed, 12/12 regression tests passed, zero failures, 519.918642 ms. Seven chart helper tests and five no-chart branch tests; 243 cumulative unique passing tests (not a fresh full suite).
+
+Verified marker interpolation at recorded transaction time, omission of unsupported/out-of-window prices, estimated/exact marker shape distinction, parity of both script copies, availability of candidate Legacy and acquisition panels without archived chart observations, and preservation of existing empty-state message when evidence absent. Actual browser interaction, accessible marker detail, automatic historical delivery, runtime endpoint verification and archive rerun after FAAB guard change remain pending. Independent historical certification and price recovery remain outstanding. Next subsection: automatic historical data delivery, retaining candidate flags and release boundaries. No deployment; launchAllowed=false.

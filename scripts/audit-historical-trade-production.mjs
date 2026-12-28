@@ -220,3 +220,5 @@ if(process.argv.includes('--trade-details'))console.log(JSON.stringify(packages)
 const franchise=franchiseProduction({seasons,credits:allCredits});
 console.log(JSON.stringify({franchises:franchise.rows.length,games:franchise.rows.reduce((n,r)=>n+r.games,0),points:franchise.rows.reduce((n,r)=>n+r.points,0),tradeStarts:franchise.rows.reduce((n,r)=>n+r.tradeStarts,0),tradePoints:franchise.rows.reduce((n,r)=>n+r.tradePoints,0),verdict:'FRANCHISE_PRODUCTION_CANDIDATE_ONLY',franchiseContinuityVerified:false}));
 if(process.argv.includes('--franchise-details'))console.log(JSON.stringify(franchise));
+
+if(process.argv.includes('--credit-evidence'))console.log('CREDIT_EVIDENCE '+JSON.stringify(allCredits.map(c=>({season:c.season,week:c.week,playerId:c.playerId,rosterId:c.rosterId,transactionId:c.transactionId,points:c.points}))));

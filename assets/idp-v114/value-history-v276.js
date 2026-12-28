@@ -2742,6 +2742,23 @@ function recentChanges(pts){
   if(!rows.length)return'<div class="vh-empty">No value or rank changes recorded yet.</div>';
   return`<div class="vh-feed">${rows.map(r=>`<div class="vh-feed-row"><div><b>${esc(dateTime(r.t))}</b><div class="muted">Value ${fmt(r.value)} • Overall #${r.overall} • ${esc(r.pos)} #${r.posRank}</div></div><div style="text-align:right"><b class="${deltaClass(r.modelBoundary?0:r.dv)}">${r.modelBoundary?'Model change':signed(r.dv)}</b><div class="muted">${r.modelBoundary?'Separate valuation baseline':r.dr?`${r.dr>0?'+':''}${r.dr} overall`:''}${r.dr&&r.dp?' • ':''}${r.dp?`${r.dp>0?'+':''}${r.dp} pos`:''}</div></div></div>`).join('')}</div>`;
 }
+// Opt-in historical starter contribution preview, separate from NFL production and dynasty values.
+function playerLegacyPreviewMarkup(snapshot,id){
+ if(snapshot?.schema!==1||snapshot.productionTotalsVerified!==false||snapshot.franchiseContinuityVerified!==false||!Array.isArray(snapshot.players)||!Array.isArray(snapshot.coverage))return '';
+ const row=snapshot.players.find(p=>p.playerId===String(id));
+ if(!row||!Array.isArray(row.contributions)||!Number.isFinite(row.points)||!Number.isInteger(row.starts)||row.starts<1)return '';
+ const seen=new Set(),teams=new Map();
+ for(const c of row.contributions){
+  if(!/^(?:[1-9]|[12][0-9]|3[012])$/.test(c.rosterId)||!snapshot.coverage.some(s=>s.season===c.season)||!Number.isFinite(c.points)||!Number.isInteger(c.starts)||c.starts<1)return '';
+  const key=c.season+'|'+c.rosterId;if(seen.has(key))return '';seen.add(key);
+  const t=teams.get(c.rosterId)||{rosterId:c.rosterId,points:0,starts:0};t.points+=c.points;t.starts+=c.starts;teams.set(c.rosterId,t);
+ }
+ const totals=[...teams.values()].sort((a,b)=>b.points-a.points||Number(a.rosterId)-Number(b.rosterId));
+ if(totals.reduce((n,t)=>n+t.starts,0)!==row.starts||Math.abs(totals.reduce((n,t)=>n+t.points,0)-row.points)>0.0001)return '';
+ const f=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const table=(rows,season)=>`<div class="vh-table-wrap"><table class="vh-table"><thead><tr>${season?'<th>Season</th>':''}<th>Franchise</th><th>Starts</th><th>Starter points</th><th>Pts/start</th></tr></thead><tbody>${rows.map(c=>`<tr>${season?'<td>'+esc(c.season)+'</td>':''}<td>${esc(teamName(c.rosterId))}</td><td>${c.starts}</td><td>${esc(f(c.points))}</td><td>${esc(f(c.points/c.starts))}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<details class="vh-card"><summary><b>Player Legacy</b> — ${esc(f(row.points))} career starter pts</summary><div class="vh-sub">Historical candidate preview · ${esc(snapshot.coverage.map(c=>c.season+' through Week '+c.completedThrough).join(' • '))} · franchise continuity pending certification.</div><div class="vh-sub">${row.starts} recorded starts · ${esc(f(row.points/row.starts))} points per start · ${totals.length} franchises with recorded starts. Actual eligible regular-season and championship lineup production, not all NFL scoring or ownership tenure.</div><h3>Franchise contributions</h3>${table(totals,false)}<h3>Season contributions</h3>${table(row.contributions.slice().sort((a,b)=>b.season-a.season||Number(a.rosterId)-Number(b.rosterId)),true)}</details>`;
+}
 function renderPlayerProfile(id,allPts,period='ALL'){
   const box=document.getElementById('vhContent');if(!box)return;
   if(!allPts.length){const live=livePlayerMeta(id);box.innerHTML=`<div class="vh-profile-back"><button class="secondary small" data-vh-dashboard>← Market dashboard</button></div><div class="vh-card"><h2>${esc(playerName(id))}</h2><div class="vh-current"><small>Current Player Values price</small><div class="vh-big">${live.value>0?fmt(live.value):'—'}</div><span>${live.overall?'Overall #'+live.overall:'Unranked'} • ${esc(live.pos)} #${live.posRank||'—'}</span></div><div class="vh-empty">No historical observations recorded yet. The current value is live and has not been added to the archive; historical movement remains unavailable until a verified snapshot exists.</div></div>`;return}
@@ -2810,6 +2827,7 @@ function renderPlayerProfile(id,allPts,period='ALL'){
       <div class="vh-feed-row"><span class="vh-milestone-label">Observations</span><b>${fmt(allPts.length)}</b></div>
     </div><div class="tiny muted" style="margin-top:10px">Scoring milestones use Sleeper weekly regular-season stats and this league’s scoring settings. Informational only.</div></div>
   </div>
+  ${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}
   ${similarPlayersSection(id)}`;
   setTimeout(()=>fitValueHistoryCellText(box),0);
 }

@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {summarizeVerifiedRegularWeek as summarize} from '../fleeced-historical-regular-selection-v1.mjs';
+function fixture(){const rosters=Array.from({length:32},(_,i)=>({roster_id:i+1}));return {leagueId:'fixture',season:2026,sourceRevision:'fixture-v1',week:13,completedThrough:13,rosters,matchups:rosters.map(({roster_id:id})=>({roster_id:id,matchup_id:Math.ceil(id/2),points:0,starters:['p'+id],players_points:{['p'+id]:0}}))};}
+test('completed regular week includes all 32 teams and preserves zero scores',()=>{const f=fixture(),before=JSON.stringify(f),r=summarize(f);assert.equal(r.games.length,32);assert.equal(r.games.every(g=>g.phase==='regular'&&g.starterPoints===0),true);assert.equal(r.fullSeasonVerified,false);assert.equal(JSON.stringify(f),before);});
+test('rejects postseason, unsupported season and incomplete week',()=>{for(const patch of [{week:14,completedThrough:14},{season:2027},{completedThrough:12},{completedThrough:NaN}])assert.throws(()=>summarize({...fixture(),...patch}),/Unsupported/);});
+test('rejects missing, duplicate or foreign rosters',()=>{const f=fixture();f.matchups.pop();assert.throws(()=>summarize(f),/coverage/);for(const id of [1,33]){const g=fixture();g.matchups[1].roster_id=id;assert.throws(()=>summarize(g),/evidence/);}});
+test('rejects malformed pairings and unverified scores',()=>{const f=fixture();f.matchups[1].matchup_id=2;assert.throws(()=>summarize(f),/pairing/);const g=fixture();g.matchups[0].points=null;assert.throws(()=>summarize(g),/evidence/);});
+test('missing player scores remain unknown',()=>{const f=fixture();delete f.matchups[0].players_points.p1;const r=summarize(f);assert.equal(r.games[0].starterPoints,null);assert.equal(r.teams[0].completeWithinSelection,false);});

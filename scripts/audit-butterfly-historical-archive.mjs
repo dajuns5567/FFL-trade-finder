@@ -32,6 +32,9 @@ for(const season of [2024,2025,2026]){
 }
 const digest=createHash('sha256').update(JSON.stringify({seasons,starterObservations})).digest('hex');
 const a=butterflyArchive({seasons,sourceRevision:revision+':'+digest,starterObservations});
+assert.equal(a.draftReconciliation.length,a.draftOrigins.length);
+assert.equal(a.draftReconciliation.filter(d=>d.graphConverted).length,a.graph.edges.filter(e=>e.kind==='exact-draft').length);
+console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_RECONCILIATION',candidates:a.draftOrigins.length,converted:a.draftReconciliation.filter(d=>d.graphConverted).length,unresolved:a.draftReconciliation.filter(d=>!d.graphConverted).reduce((m,d)=>(m[d.reason]=(m[d.reason]??0)+1,m),{}),launchAllowed:false}));
 const sum=k=>counts.reduce((n,c)=>n+c[k],0);
 assert.equal(a.trades.length,sum('trades'));assert.equal(a.trades.length,281);
 assert.equal(a.trades.flatMap(t=>t.moves).filter(m=>!m.asset.startsWith('pick:')).length,sum('playerTransfers'));assert.equal(sum('playerTransfers'),512);

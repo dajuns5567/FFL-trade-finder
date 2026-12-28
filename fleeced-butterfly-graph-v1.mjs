@@ -2,9 +2,11 @@
 // not unique players. Shared package ancestry is non-additive, not a price allocation.
 const key=(...v)=>JSON.stringify(v);
 const id=v=>typeof v==='string'&&v.length>0;
-export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],seasonBoundaries=[]}){
- if(![trades,ownershipEvents,draftOrigins,seasonBoundaries].every(Array.isArray))throw Error('Missing lineage evidence');
+export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],seasonBoundaries=[],candidatePickChains=[]}){
+ if(![trades,ownershipEvents,draftOrigins,seasonBoundaries,candidatePickChains].every(Array.isArray))throw Error('Missing lineage evidence');
  const nodes=[],edges=[],held=new Map(),sides=[],exceptions=[],transactions=new Set();
+ // Candidate-only pick conversion: no synthetic renewal date or player spell.
+ const candidateKeys=new Set(candidatePickChains.filter(c=>c.chainMatched===true&&c.boundaryVerified===false).map(c=>key(c.pickKey,c.acquisitionTransactionId)));
  const boundarySeasons=new Set();
  for(const b of seasonBoundaries){if(boundarySeasons.has(b.fromSeason))throw Error('Duplicate season boundary');boundarySeasons.add(b.fromSeason);}
  const timeline=[...trades.map(t=>({kind:'trade',at:t.completedAt,t})),...ownershipEvents.filter(e=>e.kind!=='trade').map(e=>({kind:'ownership',at:e.completedAt,e})),...draftOrigins.map(d=>({kind:'draft',at:d.draftCompletedAt,d})),...seasonBoundaries.map(b=>({kind:'boundary',at:b.completedAt,b}))].sort((a,b)=>a.at-b.at);
@@ -45,8 +47,10 @@ export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],season
    if(x.kind==='draft'){
     const d=x.d,a='pick:'+d.pickKey,n=held.get(key(d.rosterId,a));
     if(!n)continue;
-    if(touched.get(a)>1||touched.get(d.playerId)>1||n.transactionId!==d.transactionId||(n.currentSeason??n.season)!==Number(d.pickKey.split('|')[0])||n.at>=x.at||held.has(key(d.rosterId,d.playerId))){close(n,'unresolved-draft',x.at);continue;}
-    close(n,'converted',x.at);const child=add(d.playerId,d.rosterId,Number(d.pickKey.split('|')[0]),x.at,d.transactionId,'draft');edges.push({from:n.nodeId,to:child.nodeId,kind:'exact-draft',at:x.at,transactionId:d.transactionId});continue;
+    const draftSeason=Number(d.pickKey.split('|')[0]),heldSeason=n.currentSeason??n.season;
+    const candidateCrossSeason=heldSeason<draftSeason&&candidateKeys.has(key(d.pickKey,d.transactionId));
+    if(touched.get(a)>1||touched.get(d.playerId)>1||n.transactionId!==d.transactionId||(heldSeason!==draftSeason&&!candidateCrossSeason)||n.at>=x.at||[...held.values()].some(other=>other.asset===d.playerId)){close(n,'unresolved-draft',x.at);continue;}
+    close(n,'converted',x.at);const child=add(d.playerId,d.rosterId,Number(d.pickKey.split('|')[0]),x.at,d.transactionId,'draft');edges.push({from:n.nodeId,to:child.nodeId,kind:candidateCrossSeason?'candidate-draft':'exact-draft',at:x.at,transactionId:d.transactionId});if(candidateCrossSeason){n.candidateContinuity=true;child.candidateContinuity=true;}continue;
    }
    const t=x.t;
    if(!id(t.transactionId)||transactions.has(t.transactionId)||!Number.isInteger(t.season)||!Array.isArray(t.rosterIds)||new Set(t.rosterIds).size!==t.rosterIds.length||!Array.isArray(t.moves)||new Set(t.moves.map(m=>m.asset)).size!==t.moves.length||t.moves.some(m=>!id(m.asset)||m.from===m.to||!t.rosterIds.includes(m.from)||!t.rosterIds.includes(m.to)))throw Error('Invalid trade graph transaction');
@@ -83,6 +87,6 @@ export function butterflyDescendants(graph,transactionId,rosterId){
  for(const parent of [...byId.keys()].sort((a,b)=>Number(a)-Number(b))){if(!depth.has(parent))continue;for(const e of out.get(parent)??[]){links.push(e);depth.set(e.to,Math.max(depth.get(e.to)??0,depth.get(parent)+1));}}
  const nodes=[...depth].map(([n,generation])=>({...byId.get(n),generation})).sort((a,b)=>Number(a.nodeId)-Number(b.nodeId));
  const terminal=nodes.filter(n=>!links.some(e=>e.from===n.nodeId));
- const unresolved=side.unresolved||terminal.some(n=>n.status.startsWith('unresolved')||n.status==='traded');
+ const unresolved=side.unresolved||nodes.some(n=>n.candidateContinuity===true)||terminal.some(n=>n.status.startsWith('unresolved')||n.status==='traded');
  return {transactionId,rosterId,nodes,links,terminal,unresolved,sharedAssociation:links.some(e=>e.kind==='shared-package'),completeOutcome:null,nonAdditive:true};
 }

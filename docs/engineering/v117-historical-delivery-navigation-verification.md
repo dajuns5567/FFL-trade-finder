@@ -1,0 +1,5 @@
+# Historical delivery navigation verification
+
+Owner terminal at b4a3def1d0f70dbb21f2f34d11533ff8bc2fb9e7: both syntax checks passed, 4/4 new stale-team navigation tests passed, zero failures, 216.812642 ms; 259 cumulative unique passing regression tests (not a fresh full suite).
+
+HISTORICAL_DELIVERY_NAVIGATION_CANDIDATE_PASS: pinned digest 1cf712014780b69b7c908cbea4d020c48487dd50fb7def822414aacd7829a5a3; 352926 bytes; 770 players, 32 production franchises, 9226 starts, 104440.22 rounded points, 513 assets, 31 acquisition franchises, allocated cost 56356; two Chromium contexts, two downloads, zero writes, zero deployments, fixtureApi true. Complete unmodified Value History script navigation passed in the isolated shell with controlled application globals and existing API fixtures. This is not full production application boot, actual phone acceptance, or independent historical certification. Remaining delivery work: explicit candidate-only activation boundary and staging in an assembled application candidate; no production loader or build activation authorized. Keep all release gates and H02a gained/surrendered/net production requirements. launchAllowed=false.

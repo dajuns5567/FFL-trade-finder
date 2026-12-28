@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {allocateHistoricalTrade as allocate} from '../fleeced-historical-acquisition-cost-v1.mjs';
+const asset=(id,originalValue,kind='player')=>({id,kind,originalValue,priceSource:'recorded-trade-time'});
+const fixture=()=>({transactionId:'t',completedAt:1000000000,valuationEra:'era',sides:[{rosterId:'1',assets:[asset('star',8000),asset('other',2000)]},{rosterId:'2',assets:[asset('pick',12000,'pick')]}]});
+test('proportional fallback and exact opposing package reconcile',()=>{const r=allocate(fixture());assert.equal(r.status,'allocated');assert.deepEqual(r.allocations.map(x=>x.allocatedCost),[9600,2400,10000]);assert.deepEqual(r.allocations.map(x=>x.method),['proportional','proportional','exact-package']);});
+test('missing original prices not substituted',()=>{const f=fixture();f.sides[0].assets[0].priceSource='current';assert.equal(allocate(f).status,'unallocated');});
+test('null value never converted to zero',()=>{const f=fixture();f.sides[0].assets[0].originalValue=null;assert.equal(allocate(f).status,'unallocated');});
+test('zero denominator rejected',()=>{const f=fixture();f.sides[0].assets.forEach(a=>a.originalValue=0);assert.equal(allocate(f).status,'unallocated');});
+test('multi-team not inferred',()=>{const f=fixture();f.sides.push({rosterId:'3',assets:[asset('x',100)]});assert.equal(allocate(f).status,'unallocated');});
+test('duplicate assets rejected',()=>{const f=fixture();f.sides[0].assets.push(asset('star',100));assert.equal(allocate(f).status,'unallocated');});
+const comp=i=>({transactionId:'prior'+i,completedAt:999999000-i,valuationEra:'era',kind:'player',assetId:'star',method:'exact-package',priceSource:'recorded-trade-time',paid:12000,originalValue:8000});
+test('three distinct earlier comparable trades inform bounded weight',()=>{const f=fixture();f.comparables=[1,2,3].map(comp);const r=allocate(f);assert.equal(r.allocations[0].method,'comparable-weighted');assert.equal(r.allocations[0].allocatedCost,10000);assert.equal(r.allocations[1].allocatedCost,2000);assert.equal(r.allocations[0].comparableCount,3);});
+test('future different-era and duplicate comparables cannot create sample',()=>{const f=fixture();f.comparables=[comp(1),comp(1),{...comp(2),completedAt:f.completedAt+1},{...comp(3),valuationEra:'other'}];assert.equal(allocate(f).allocations[0].method,'proportional');});
+test('rounding conserves integer package value',()=>{const f=fixture();f.sides[0].assets=[asset('c',1),asset('b',1),asset('a',1)];f.sides[1].assets[0].originalValue=10;const r=allocate(f);assert.deepEqual(r.allocations.slice(0,3).map(x=>x.allocatedCost),[3,3,4]);});
+test('missing valuation era rejected',()=>{const f=fixture();delete f.valuationEra;assert.equal(allocate(f).status,'unallocated');});

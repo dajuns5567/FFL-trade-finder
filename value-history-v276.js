@@ -2360,14 +2360,15 @@ function renderTrackMyTeam(){
 async function loadTrackedTeam(){
   currentView='team';syncSubnav();const host=document.getElementById('vhTrackedTeam');if(!host)return;
   if(!trackedTeamId){host.innerHTML='';return}
-  const historicalTeamId=String(trackedTeamId),historicalRead=loadHistoricalDeliveryCandidate();
+  const historicalTeamId=String(trackedTeamId),historicalRead=loadHistoricalDeliveryCandidate(),isCurrent=()=>currentView==='team'&&String(trackedTeamId)===historicalTeamId&&document.getElementById('vhTrackedTeam')===host;
   host.innerHTML='<div class="vh-card"><div class="vh-empty">Refreshing team market history…</div></div>';
   const ids=(state.allAssets||[]).filter(a=>a?.type==='player'&&String(a.owner)===String(trackedTeamId)).map(a=>String(a.id));
   let netData={points:[],player_count:ids.length};
-  try{const results=await Promise.all([ensureMarketCache(!marketCache),teamNetFetch(ids,trackedTeamId)]);netData=results[1]||netData}catch{try{await ensureMarketCache(!marketCache)}catch{host.innerHTML='<div class="notice">Team market history is temporarily unavailable. Current values and all trade tools are unaffected.</div>';return}}
+  try{const results=await Promise.all([ensureMarketCache(!marketCache),teamNetFetch(ids,trackedTeamId)]);netData=results[1]||netData}catch{try{await ensureMarketCache(!marketCache)}catch{if(isCurrent())host.innerHTML='<div class="notice">Team market history is temporarily unavailable. Current values and all trade tools are unaffected.</div>';return}}
+  if(!isCurrent())return;
   renderTrackedTeamTable(netData);
-  historicalRead.then(changed=>{if(changed&&currentView==='team'&&String(trackedTeamId)===historicalTeamId)renderTrackedTeamTable(netData);});
-  if(!tradeHistoryCache){const teamAtLoad=String(trackedTeamId);tradeHistoryFetch().then(()=>{if(currentView==='team'&&String(trackedTeamId)===teamAtLoad)renderTrackedTeamTable(netData)}).catch(()=>{})}
+  historicalRead.then(changed=>{if(changed&&isCurrent())renderTrackedTeamTable(netData);});
+  if(!tradeHistoryCache){const teamAtLoad=String(trackedTeamId);tradeHistoryFetch().then(()=>{if(isCurrent()&&String(trackedTeamId)===teamAtLoad)renderTrackedTeamTable(netData)}).catch(()=>{})}
 }
 function teamNetPointTradeMap(teamId,points){
   const id=String(teamId||''),auth=(points||[]).filter(p=>p?.teamSnapshot===true&&p?.t&&Number.isFinite(Number(p.value))).slice().sort((a,b)=>String(a.t).localeCompare(String(b.t))),map=new Map();

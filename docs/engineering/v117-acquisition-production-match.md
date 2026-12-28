@@ -1,0 +1,3 @@
+# Acquisition production matching foundation
+
+New pure candidate kernel joins audited trade prices and direct original receiving-side starter credits by transaction, player, roster and same season. Preserves signed observed gains/surrendered/net and positive-denominator efficiency, missing credits/prices null, duplicate scoring credits rejected, cross-season and pick descendants not assigned to same-season denominator. Complete net remains null pending coverage/ownership certification. Eight regression tests pending. Next: reconcile full audited input and expose exact observation windows, cross-season/pick paths and coverage separately. No runtime or release changes. launchAllowed=false.

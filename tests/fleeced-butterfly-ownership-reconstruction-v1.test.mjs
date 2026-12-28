@@ -54,3 +54,13 @@ test('duplicate rookie selections rejected',()=>{
  const starting=reverse({rosters:roster(['rookie']),events:[]});
  assert.throws(()=>exclude({starting,postDraft:starting,selections:[selection,selection],events:[]}),/Invalid draft selection/);
 });
+
+test('cross-season pick chain matches audited final owner without certifying boundary',async()=>{
+ const {draftPickContinuityCandidates:f}=await import('../fleeced-butterfly-ownership-reconstruction-v1.mjs');
+ const pickKey='2026|1|1',selections=[{pickKey,rosterId:'3',draftCompletedAt:300}];
+ const transfers=[{pickKey,from:'1',to:'2',completedAt:100,transactionId:'a',season:2024},{pickKey,from:'2',to:'3',completedAt:200,transactionId:'b',season:2025}];
+ assert.deepEqual(f({transfers,selections}),[{pickKey,chainMatched:true,reason:null,transferCount:2,acquisitionTransactionId:'b',boundaryVerified:false}]);
+ assert.equal(f({transfers:transfers.slice(1),selections})[0].chainMatched,false);
+ assert.equal(f({transfers:[...transfers,{...transfers[1],completedAt:300}],selections})[0].reason,'simultaneous-draft-transfer');
+ assert.equal(f({transfers,selections:[{...selections[0],rosterId:'2'}]})[0].reason,'draft-owner-mismatch');
+});

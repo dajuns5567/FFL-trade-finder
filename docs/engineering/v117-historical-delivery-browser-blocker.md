@@ -1,0 +1,3 @@
+# Historical delivery browser acceptance BLOCKED
+
+Owner terminal at 43dd5a51674c4a1177aeeda0472328a68bff490b, Node v22.23.4: ERR_MODULE_NOT_FOUND importing playwright in scripts/accept-historical-delivery-browser.mjs. Browser did not launch; no browser verdict or new passing regression tests. Previous 255 cumulative unique passing tests and pinned readback remain valid in their tested scope. Check for existing local browser/test dependency before any installation. No paid services, deployment, activation or acceptance waiver. Full navigation acceptance also remains outstanding. Preserve owner gained/surrendered/net production requirement under H02a. launchAllowed=false.

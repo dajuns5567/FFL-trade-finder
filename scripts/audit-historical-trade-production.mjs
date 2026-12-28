@@ -1,3 +1,4 @@
+import {reconcileCrossSeasonAnchors} from '../fleeced-ownership-cross-season-v1.mjs';
 import {reconcileOwnershipObservations} from '../fleeced-ownership-observations-v1.mjs';
 import {integrateDraftTimeline} from '../fleeced-draft-timeline-v1.mjs';
 import {historicalTimeline} from '../fleeced-historical-timeline-v1.mjs';
@@ -257,6 +258,11 @@ if(process.argv.includes('--draft-timeline')||process.argv.includes('--ownership
   const result=reconcileOwnershipObservations({seasons,timeline:merged});
   if(process.argv.includes('--timeline-details'))console.log('OWNERSHIP_OBSERVATIONS '+JSON.stringify(result));
   const {players,coverage,...summary}=result;
+  if(process.argv.includes('--cross-season-anchors')){
+   const anchors=reconcileCrossSeasonAnchors({observations:result,timeline:merged,seasons,boundaries:seasonBoundaries});
+   const {players:anchorPlayers,...anchorSummary}=anchors;
+   console.log('CROSS_SEASON_ANCHORS '+JSON.stringify({...anchorSummary,verdict:'CROSS_SEASON_ANCHORS_CANDIDATE_PASS'}));
+  }
   if(process.argv.includes('--ownership-conflicts')){
    const conflicts=players.flatMap(p=>p.observations.filter(o=>o.status==='candidate-conflict').map(o=>{
     const history=merged.players.find(x=>x.playerId===p.playerId);

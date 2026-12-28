@@ -1,0 +1,45 @@
+// Standalone local-only assembly; never invoked by Netlify or release workflows.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,existsSync,rmSync,renameSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {verifyHistoricalDeliveryPackage} from './verify-historical-delivery-candidate.mjs';
+assert.ok(!process.env.NETLIFY&&!process.env.CI&&!process.env.GITHUB_ACTIONS,'Local-only candidate assembly');
+assert.equal(process.argv.length,3,'Supply verified package path only');
+const raw=readFileSync(resolve(process.argv[2]),'utf8'),receipt=verifyHistoricalDeliveryPackage(raw);
+const root=resolve(new URL('..',import.meta.url).pathname),git=(cwd,...args)=>execFileSync('git',args,{cwd,encoding:'utf8',maxBuffer:32*1024*1024}).trim();
+const head=git(root,'rev-parse','HEAD');
+assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'','Clean tracked checkout required');
+assert.equal(git(root,'ls-files','--','data/historical-delivery-candidate.json'),'','Candidate data must not be tracked');
+const parent=mkdtempSync(join(tmpdir(),'ffl-historical-local-')),work=join(parent,'source'),output=join(parent,'candidate');
+const env={PATH:process.env.PATH,HOME:process.env.HOME,FFL_IDP_RUNTIME_MODEL:'idp-v114-directional-production'};
+let added=false,success=false;
+try{
+ git(root,'worktree','add','--detach','--quiet',work,head);added=true;
+ execFileSync(process.execPath,['scripts/build-public-site.mjs'],{cwd:work,env,stdio:'inherit'});
+ const publicDir=join(work,'.public-site'),dataPath='data/historical-delivery-candidate.json';
+ assert.ok(!existsSync(join(publicDir,dataPath)),'Normal build unexpectedly includes candidate data');
+ const html=execFileSync(process.execPath,['--input-type=module','-e',"globalThis.fetch=()=>{throw Error('No outbound render requests')};const {default:site}=await import('./netlify/functions/site-v29.mjs');const r=await site();if(!r.ok)throw Error('Loader failed');process.stdout.write(await r.text())"],{cwd:work,env,encoding:'utf8',maxBuffer:32*1024*1024});
+ assert.ok(!html.includes('__FFL_ENABLE_HISTORICAL_DELIVERY_CANDIDATE__'),'Normal loader already activates candidate');
+ const asset='assets/idp-v114/value-history-v276.js',bytes=readFileSync(join(publicDir,asset));
+ const tags=[...html.matchAll(/<script src="([^"]+)"[^>]*><\/script>/g)].filter(m=>m[1].split('?')[0]==='/'+asset);
+ assert.equal(tags.length,1);
+ const old=tags[0][0],integrity='sha384-'+createHash('sha384').update(bytes).digest('base64'),blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ assert.match(old,/ integrity="sha384-[^"]+"/);
+ const replacement=old.replace(/\?v=[^"]+/,'?v='+blob).replace(/integrity="[^"]+"/,'integrity="'+integrity+'"');
+ const activation='<script id="ffl-local-historical-delivery">if(location.protocol==="http:"&&location.hostname==="127.0.0.1")window.__FFL_ENABLE_HISTORICAL_DELIVERY_CANDIDATE__=true;</script>';
+ let candidate=html.replace(old,activation+replacement);
+ const rev=html.match(/<meta name="fll-client-revision" content="([a-f0-9]{64})"/)?.[1];assert.ok(rev);
+ const newRev=createHash('sha256').update(candidate).digest('hex');candidate=candidate.replace(rev,newRev);
+ assert.equal(candidate.replace(newRev,rev).replace(activation+replacement,old),html,'Only isolated activation and history asset identity may change');
+ assert.ok(!existsSync(join(publicDir,'index.html')),'Unexpected existing index');
+ mkdirSync(join(publicDir,'data'),{recursive:true});writeFileSync(join(publicDir,dataPath),raw,{flag:'wx'});
+ writeFileSync(join(publicDir,'index.html'),candidate,{flag:'wx'});
+ renameSync(publicDir,output);
+ assert.equal(git(root,'rev-parse','HEAD'),head);
+ assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
+ success=true;
+ console.log(JSON.stringify({verdict:'HISTORICAL_DELIVERY_LOCAL_ASSEMBLY_PASS',head,output,...receipt,asset,blob,integrity,normalBuildExcluded:true,loopbackActivationOnly:true,deployments:0,launchAllowed:false}));
+}finally{if(added)git(root,'worktree','remove','--force',work);if(!success)rmSync(parent,{recursive:true,force:true});}

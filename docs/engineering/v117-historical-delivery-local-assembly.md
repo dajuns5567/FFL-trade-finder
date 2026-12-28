@@ -1,0 +1,3 @@
+# Local historical delivery assembly
+
+Standalone local-only script builds existing public asset closure in detached temporary worktree, with sanitized environment and V114 directional loader. Asserts normal build excludes package and normal HTML has no activation. Only temporary static candidate receives verified package, loopback-only activation, updated candidate Value History SRI/blob and client revision; existing production pins, configuration, workflows and release builders unchanged. No hosting or deployment. Execution pending; engineering branch projection is not certified production release projection. Full application browser navigation, independent data certification and release gates remain outstanding. launchAllowed=false.

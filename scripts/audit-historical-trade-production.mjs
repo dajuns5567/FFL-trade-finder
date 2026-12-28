@@ -59,6 +59,24 @@ for(const [season,leagueId,previous] of chain){
  // Explicit exploratory assumptions only: endpoint week equals scoring week,
  // first event origin is initial owner, observed events cover ownership changes.
  const result=attributeRecordedTradeStarts({leagueId,season,games,ownershipEvents:events,initialOwners,coverageVerified:true});
+ // Reconcile exception players against actual draft selections and weekly roster snapshots.
+ const drafts=await get(prefix+'/drafts');
+ if(!Array.isArray(drafts))throw Error('Invalid draft list');
+ const exceptionIds=new Set(result.exceptions.map(e=>e.playerId)),draftEvidence=[];
+ for(const d of drafts){
+  if(d.status!=='complete'||Number(d.season)!==season)continue;
+  const picks=await get('/draft/'+d.draft_id+'/picks');
+  if(!Array.isArray(picks))throw Error('Invalid draft selections');
+  draftEvidence.push(...picks.filter(p=>exceptionIds.has(String(p.player_id))).map(p=>({playerId:String(p.player_id),rosterId:p.roster_id,pickNo:p.pick_no,draftId:d.draft_id})));
+ }
+ const exceptionEvidence=[...exceptionIds].sort().map(playerId=>({
+  playerId,draftSelections:draftEvidence.filter(p=>p.playerId===playerId),
+  events:events.filter(e=>e.playerId===playerId).map(({eventId,week,completedAt,kind,fromRosterId,toRosterId})=>({eventId,week,completedAt,kind,fromRosterId,toRosterId})),
+  weeklyRosterEvidence:Object.entries(rows).map(([week,ms])=>({week:Number(week),rosters:ms.filter(m=>Array.isArray(m.players)&&m.players.includes(playerId)).map(m=>m.roster_id),starters:ms.filter(m=>Array.isArray(m.starters)&&m.starters.includes(playerId)).map(m=>m.roster_id)})),
+  exceptions:result.exceptions.filter(e=>e.playerId===playerId)
+ }));
+ // Print compact diagnostics; optional full evidence for targeted reconciliation.
+ console.log(JSON.stringify({season,exceptionPlayers:exceptionIds.size,exceptionPlayersWithDraftEvidence:new Set(draftEvidence.map(p=>p.playerId)).size,exceptionReasons:Object.fromEntries([...new Set(result.exceptions.map(e=>e.reason))].map(reason=>[reason,result.exceptions.filter(e=>e.reason===reason).length])),exceptionEvidence:process.argv.includes('--details')?exceptionEvidence:exceptionEvidence.map(e=>({playerId:e.playerId,draftSelections:e.draftSelections,firstEvent:e.events[0],exceptionWeeks:e.exceptions.map(x=>x.week),firstRosterSnapshot:e.weeklyRosterEvidence[0]}))}));
  const tradeIds=new Set(result.credits.map(c=>c.transactionId));
  console.log(JSON.stringify({...summary,candidateTradeStarts:result.credits.length,candidateTradePoints:result.recordedPoints,tradesWithStarterCredit:tradeIds.size,ownershipExceptions:result.exceptions.length,exceptionSamples:result.exceptions.slice(0,12),invalidPlayers:invalidPlayers.size,observedOwnershipEvents:events.length,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,productionTotalsVerified:false}));total+=summary.weeksPassed;blocked+=summary.blockedWeeks.length;missing+=summary.incompleteGames;differences+=summary.officialDifferences;
 }

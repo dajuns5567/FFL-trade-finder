@@ -1464,10 +1464,35 @@ function compactTradeSide(side,trade){
   for(const p of side?.picks||[]){const projection=historicalPickProjectionEvidence(side,p,trade);assets.push(`<span class="vh-compact-asset"><b>${esc(p.season)} R${esc(p.round)}${p?.drafted_player_id?` → ${esc(playerName(p.drafted_player_id))}`:''}</b><small>${esc(originalPickProjectionText(p.round,projection.slot,projection.source))}${p?.drafted_player_id?` • ${esc(historicalDraftSlotLabel(p)||'')} • ${esc(historicalPickOutcomeLabel(p))}`:''}</small></span>`)}
   return`<div class="vh-compact-side"><div class="vh-compact-header"><b>${esc(historicalTradeTeamName(trade,side?.roster_id))}</b><small class="vh-receives-label">Receives</small></div><div class="vh-compact-assets">${assets.join('')||'<span class="vh-compact-asset">No assets</span>'}</div></div>`
 }
+// H02a: shared responsive, lazy historical lineage panel.
+function butterflyPanel(kind,id){
+ return /^[0-9]{1,32}$/.test(String(id))?`<details class="vh-card" data-vh-butterfly-kind="${kind}" data-vh-butterfly-id="${esc(id)}"><summary>Butterfly Effect</summary><div data-vh-butterfly-body aria-live="polite"></div></details>`:'';
+}
+function butterflyAssetLabel(asset){
+ const a=String(asset||'');return a.startsWith('pick:')?'Draft pick '+a.slice(5).split('|').join(' / '):playerName(a);
+}
+function butterflyTradeMarkup(view){
+ const timeline=nodes=>nodes.map(n=>`<div class="vh-feed-row" style="display:block;overflow-wrap:anywhere"><b>${esc(butterflyAssetLabel(n.asset))}</b> · Generation ${esc(n.generation)} · ${esc(n.season)} · ${esc(dateShort(n.at))}<div class="tiny muted">Last recorded status: ${esc(n.status)}${n.provisional?' · Provisional':''}</div></div>`).join('')||'<div class="vh-sub">No recorded descendants.</div>';
+ return '<div class="vh-sub">Partial historical lineage. Current ownership, net value and starter production are not established.</div>'+view.sides.map(side=>`<section><h4>${esc(teamName(side.rosterId))}</h4><div class="vh-sub">Surrendered: ${esc(side.surrendered.map(butterflyAssetLabel).join(', '))}</div><h4>Recorded lineage</h4>${timeline(side.timeline)}${side.provisional?.timeline.some(n=>n.provisional)?'<h4>Provisional draft lineage (not additional assets)</h4>'+timeline(side.provisional.timeline.filter(n=>n.provisional)):''}<div class="vh-sub">Net starter points: unavailable · Outcome: unresolved</div></section>`).join('');
+}
+document.addEventListener('toggle',async e=>{
+ const panel=e.target;if(!panel.matches?.('details[data-vh-butterfly-kind]')||!panel.open||panel.dataset.loaded)return;
+ const body=panel.querySelector('[data-vh-butterfly-body]');if(!body)return;
+ panel.dataset.loaded='pending';body.textContent='Loading historical lineage…';
+ try{
+  const kind=panel.dataset.vhButterflyKind,id=panel.dataset.vhButterflyId;
+  const response=await fetch('/.netlify/functions/butterfly-history?'+kind+'='+encodeURIComponent(id),{cache:'no-store'});
+  if(response.status===404){body.textContent='Not covered by the pinned historical archive.';panel.dataset.loaded='yes';return;}
+  if(!response.ok)throw Error('Unavailable');
+  const view=await response.json();
+  body.innerHTML=kind==='trade'?butterflyTradeMarkup(view):view.transactions.map(t=>`<div class="vh-sub">${esc(dateShort(t.at))}</div>${butterflyPanel('trade',t.transactionId)}`).join('')||'<div class="vh-sub">No recorded trade lineage in the pinned archive.</div>';
+  panel.dataset.loaded='yes';
+ }catch{body.textContent='Historical lineage unavailable. Close and reopen to retry.';delete panel.dataset.loaded;}
+},true);
 function tradeCard(trade){
   const key=tradeStateKey(trade),open=tradeDetailState.get(key)||{hindsight:false,original:false},anyOpen=open.hindsight||open.original;
   const names=(trade.roster_ids||[]).map(id=>esc(historicalTradeTeamName(trade,id))).join(' ↔ ');
-  return`<div class="vh-trade-card ${anyOpen?'vh-trade-expanded':'vh-trade-collapsed'}" data-vh-trade-card-id="${esc(key)}"><div class="vh-trade-head"><div><h4><span class="vh-trade-date">${esc(dateTime(trade.created))}</span> • ${esc(String(trade.season||''))} Trade</h4><div class="vh-sub">${names}</div></div>${trade.trade_snapshot_t?`<small>Historical snapshot: ${esc(dateTime(trade.trade_snapshot_t))}</small>`:''}</div><div class="vh-compact-trade">${(trade.sides||[]).map(side=>compactTradeSide(side,trade)).join('')}</div><div class="vh-trade-toggle-row"><button type="button" class="${open.hindsight?'vh-trade-toggle-active':'secondary'} small vh-trade-toggle" data-vh-trade-toggle="hindsight" data-vh-trade-id="${esc(key)}" aria-expanded="${open.hindsight?'true':'false'}">Hindsight</button><button type="button" class="${open.original?'vh-trade-toggle-active':'secondary'} small vh-trade-toggle" data-vh-trade-toggle="original" data-vh-trade-id="${esc(key)}" aria-expanded="${open.original?'true':'false'}">Original Trade Analysis</button></div>${open.hindsight?tradeValuePresentation(trade):''}${open.original?tradeEvaluatorSection(trade):''}${anyOpen?historicalValueComparisonSection(trade):''}</div>`
+  return`<div class="vh-trade-card ${anyOpen?'vh-trade-expanded':'vh-trade-collapsed'}" data-vh-trade-card-id="${esc(key)}"><div class="vh-trade-head"><div><h4><span class="vh-trade-date">${esc(dateTime(trade.created))}</span> • ${esc(String(trade.season||''))} Trade</h4><div class="vh-sub">${names}</div></div>${trade.trade_snapshot_t?`<small>Historical snapshot: ${esc(dateTime(trade.trade_snapshot_t))}</small>`:''}</div><div class="vh-compact-trade">${(trade.sides||[]).map(side=>compactTradeSide(side,trade)).join('')}</div><div class="vh-trade-toggle-row"><button type="button" class="${open.hindsight?'vh-trade-toggle-active':'secondary'} small vh-trade-toggle" data-vh-trade-toggle="hindsight" data-vh-trade-id="${esc(key)}" aria-expanded="${open.hindsight?'true':'false'}">Hindsight</button><button type="button" class="${open.original?'vh-trade-toggle-active':'secondary'} small vh-trade-toggle" data-vh-trade-toggle="original" data-vh-trade-id="${esc(key)}" aria-expanded="${open.original?'true':'false'}">Original Trade Analysis</button></div>${open.hindsight?tradeValuePresentation(trade):''}${open.original?tradeEvaluatorSection(trade):''}${anyOpen?historicalValueComparisonSection(trade):''}${butterflyPanel('trade',trade.transaction_id||trade.id)}</div>`
 }
 function refreshTradeHistoryCurrentValuesV533(){
   // Hindsight and the historical-comparison 'Current value' column derive
@@ -2868,7 +2893,7 @@ function playerLegacyPreviewMarkup(snapshot,id){
 }
 function renderPlayerProfile(id,allPts,period='ALL'){
   const box=document.getElementById('vhContent');if(!box)return;
-  if(!allPts.length){const live=livePlayerMeta(id);box.innerHTML=`<div class="vh-profile-back"><button class="secondary small" data-vh-dashboard>← Market dashboard</button></div><div class="vh-card"><h2>${esc(playerName(id))}</h2><div class="vh-current"><small>Current Player Values price</small><div class="vh-big">${live.value>0?fmt(live.value):'—'}</div><span>${live.overall?'Overall #'+live.overall:'Unranked'} • ${esc(live.pos)} #${live.posRank||'—'}</span></div><div class="vh-empty">No historical observations recorded yet. The current value is live and has not been added to the archive; historical movement remains unavailable until a verified snapshot exists.</div></div>${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}${acquisitionProductionCandidateMarkup(globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,id,'player')}`;return}
+  if(!allPts.length){const live=livePlayerMeta(id);box.innerHTML=`<div class="vh-profile-back"><button class="secondary small" data-vh-dashboard>← Market dashboard</button></div><div class="vh-card"><h2>${esc(playerName(id))}</h2><div class="vh-current"><small>Current Player Values price</small><div class="vh-big">${live.value>0?fmt(live.value):'—'}</div><span>${live.overall?'Overall #'+live.overall:'Unranked'} • ${esc(live.pos)} #${live.posRank||'—'}</span></div><div class="vh-empty">No historical observations recorded yet. The current value is live and has not been added to the archive; historical movement remains unavailable until a verified snapshot exists.</div></div>${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}${acquisitionProductionCandidateMarkup(globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,id,'player')}${butterflyPanel('player',id)}`;return}
   const meta=livePlayerMeta(id),pts=periodPoints(allPts,period),first=pts[0],last=pts[pts.length-1],delta=Number(last.value)-Number(first.value),pct=Number(first.value)?delta/Number(first.value)*100:0,vals=pts.map(p=>Number(p.value)),pmin=Math.min(...vals),pmax=Math.max(...vals),allVals=allPts.map(p=>Number(p.value)),allMin=Math.min(...allVals),allMax=Math.max(...allVals),bestOverall=Math.min(...allPts.map(p=>Number(p.overall))),bestPos=Math.min(...allPts.map(p=>Number(p.posRank))),lowestPos=Math.max(...allPts.map(p=>Number(p.posRank))),highPoint=allPts.find(p=>Number(p.value)===allMax),lowPoint=allPts.find(p=>Number(p.value)===allMin),bestOverallPoint=allPts.find(p=>Number(p.overall)===bestOverall),scoring=playerScoringCache.get(String(id))||null,scoringLoading=!playerScoringCompleteAt.has(String(id));
   const periodModelBoundary=pts.some((p,i)=>i>0&&chartEraChange(pts[i-1],p));
   // Keep the all-time archive intact. If ALL or a selected window crosses
@@ -2935,7 +2960,7 @@ function renderPlayerProfile(id,allPts,period='ALL'){
     </div><div class="tiny muted" style="margin-top:10px">Scoring milestones use Sleeper weekly regular-season stats and this league’s scoring settings. Informational only.</div></div>
   </div>
   ${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}
-  ${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}${acquisitionProductionCandidateMarkup(globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,id,'player')}
+  ${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}${acquisitionProductionCandidateMarkup(globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,id,'player')}${butterflyPanel('player',id)}
   ${similarPlayersSection(id)}`;
   setTimeout(()=>fitValueHistoryCellText(box),0);
 }

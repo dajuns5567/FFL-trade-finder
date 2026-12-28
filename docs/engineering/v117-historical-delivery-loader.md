@@ -1,0 +1,3 @@
+# Candidate historical delivery loader
+
+Explicit field projection strips unknown fields from generated production/acquisition snapshots. Both Value History script copies have opt-in lazy navigation loading, shared in-flight and completed cache, integrity digest verification, size ceiling, timeout and cooldown. Initial player and team render does not await candidate download; navigation guards prevent stale candidate repaint. Default disabled, no active build or hosted asset changes, no startup request. Seven new fixture tests plus three packaging tests pending. Digest detects content mismatch, not authenticity; browser acceptance and actual package generation still pending. launchAllowed=false.

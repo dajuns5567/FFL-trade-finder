@@ -2263,10 +2263,30 @@ function installPlayerWeeklyBadgeRefresh(){
  window.addEventListener('fll:canonical-values-ready',refreshVisiblePlayerWeeklyBadges);
  window.addEventListener('fll:valuation-refreshed',refreshVisiblePlayerWeeklyBadges);
 }
+function createHistoricalDeliveryLoader({enabled,fetchData,verifyDigest,install,now=()=>Date.now()}){
+ let pending=null,loaded=false,retryAt=0;
+ return function load(){
+  if(!enabled()||loaded||now()<retryAt)return Promise.resolve(false);
+  if(pending)return pending;
+  pending=Promise.resolve().then(fetchData).then(async data=>{
+   if(data?.schema!==1||data.kind!=='ffl-historical-delivery-candidate'||!/^[a-f0-9]{64}$/.test(data.digest)||data.production?.schema!==1||data.production.mode!=='expanded-candidate'||data.production.productionTotalsVerified!==false||data.production.franchiseContinuityVerified!==false||data.production.ownershipCoverageVerified!==false||data.production.transactionWeekMappingVerified!==false||data.acquisition?.schema!==1||data.acquisition.franchiseContinuityVerified!==false||!Array.isArray(data.production.players)||!Array.isArray(data.production.franchises)||data.production.franchises.length!==32||!Array.isArray(data.production.coverage)||!Array.isArray(data.acquisition.assets)||!Array.isArray(data.acquisition.franchises))throw Error('Invalid historical delivery envelope');
+   const {digest,...body}=data;if(!await verifyDigest(body,digest))throw Error('Historical digest mismatch');
+   install(data);loaded=true;return true;
+  }).catch(()=>{retryAt=now()+60000;return false;}).finally(()=>{pending=null;});
+  return pending;
+ };
+}
+const loadHistoricalDeliveryCandidate=createHistoricalDeliveryLoader({
+ enabled:()=>globalThis.__FFL_ENABLE_HISTORICAL_DELIVERY_CANDIDATE__===true&&!globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__&&!globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,
+ fetchData:async()=>{const r=await fetch('/data/historical-delivery-candidate.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Historical candidate unavailable');const raw=await r.text();if(raw.length>2000000)throw Error('Historical candidate too large');return JSON.parse(raw);},
+ verifyDigest:async(body,digest)=>{const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===digest;},
+ install:data=>{globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__=data.production;globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__=data.acquisition;}
+});
 async function loadPlayer(id){
   const key=String(id),sequence=++playerProfileLoadSequence;
   const box=document.getElementById('vhContent');if(!box)return;
   // Start the independent full scoring read at navigation time, not after the history network request.
+  const historicalRead=loadHistoricalDeliveryCandidate();
   const scoringRead=currentView==='player'&&String(currentPlayerId)===key?loadPlayerScoring(key):Promise.resolve();
   // Never leave another player's profile visible while changing selection.
   // A valid navigation cache resolves this placeholder in the next microtask.
@@ -2278,6 +2298,7 @@ async function loadPlayer(id){
     // Partial history responses must not overwrite awards already painted by either source.
     if(data.scoring_milestones&&!playerScoringCache.has(key))playerScoringCache.set(key,data.scoring_milestones);
     renderPlayerProfile(key,pts,'ALL');
+    historicalRead.then(changed=>{if(!changed||sequence!==playerProfileLoadSequence||currentView!=='player'||String(currentPlayerId)!==key)return;const period=document.querySelector('#vhContent .vh-periods button:not(.secondary)')?.dataset.vhPeriod||'ALL';renderPlayerProfile(key,pts,period);});
     await scoringRead;
   }catch{
     if(sequence===playerProfileLoadSequence&&currentView==='player'&&String(currentPlayerId)===key)
@@ -2339,11 +2360,13 @@ function renderTrackMyTeam(){
 async function loadTrackedTeam(){
   currentView='team';syncSubnav();const host=document.getElementById('vhTrackedTeam');if(!host)return;
   if(!trackedTeamId){host.innerHTML='';return}
+  const historicalTeamId=String(trackedTeamId),historicalRead=loadHistoricalDeliveryCandidate();
   host.innerHTML='<div class="vh-card"><div class="vh-empty">Refreshing team market history…</div></div>';
   const ids=(state.allAssets||[]).filter(a=>a?.type==='player'&&String(a.owner)===String(trackedTeamId)).map(a=>String(a.id));
   let netData={points:[],player_count:ids.length};
   try{const results=await Promise.all([ensureMarketCache(!marketCache),teamNetFetch(ids,trackedTeamId)]);netData=results[1]||netData}catch{try{await ensureMarketCache(!marketCache)}catch{host.innerHTML='<div class="notice">Team market history is temporarily unavailable. Current values and all trade tools are unaffected.</div>';return}}
   renderTrackedTeamTable(netData);
+  historicalRead.then(changed=>{if(changed&&currentView==='team'&&String(trackedTeamId)===historicalTeamId)renderTrackedTeamTable(netData);});
   if(!tradeHistoryCache){const teamAtLoad=String(trackedTeamId);tradeHistoryFetch().then(()=>{if(currentView==='team'&&String(trackedTeamId)===teamAtLoad)renderTrackedTeamTable(netData)}).catch(()=>{})}
 }
 function teamNetPointTradeMap(teamId,points){

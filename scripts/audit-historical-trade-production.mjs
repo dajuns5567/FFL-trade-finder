@@ -1,3 +1,4 @@
+import {reconcileOwnershipObservations} from '../fleeced-ownership-observations-v1.mjs';
 import {integrateDraftTimeline} from '../fleeced-draft-timeline-v1.mjs';
 import {historicalTimeline} from '../fleeced-historical-timeline-v1.mjs';
 import {historicalSnapshot} from '../fleeced-historical-snapshot-v1.mjs';
@@ -247,11 +248,18 @@ if(process.argv.includes('--historical-timeline')){
  console.log(JSON.stringify({verdict:'HISTORICAL_TIMELINE_CANDIDATE_PASS',sourceRevision:revision,players:timeline.players.length,rawCount:timeline.rawCount,correctedCount:timeline.correctedCount,excludedCount:timeline.excludedCount,ownershipCoverageVerified:false}));
 }
 
-if(process.argv.includes('--draft-timeline')){
+if(process.argv.includes('--draft-timeline')||process.argv.includes('--ownership-observations')){
  const {createHash}=await import('node:crypto');
  const revision=createHash('sha256').update(JSON.stringify({seasons:seasons.map(({season,leagueId,rawEvents,events})=>({season,leagueId,rawEvents,events})),drafts:observedDrafts.map(d=>({...d,audited:d.audited?[...d.audited]:null}))})).digest('hex');
  const timeline=historicalTimeline({seasons,sourceRevision:revision});
  const merged=integrateDraftTimeline(timeline,observedDrafts);
+ if(process.argv.includes('--ownership-observations')){
+  const result=reconcileOwnershipObservations({seasons,timeline:merged});
+  if(process.argv.includes('--timeline-details'))console.log('OWNERSHIP_OBSERVATIONS '+JSON.stringify(result));
+  const {players,coverage,...summary}=result;
+  console.log(JSON.stringify({...summary,verdict:'OWNERSHIP_OBSERVATIONS_CANDIDATE_PASS',players:players.length,weeks:coverage.length}));
+ }else{
  if(process.argv.includes('--timeline-details'))console.log('DRAFT_TIMELINE '+JSON.stringify(merged));
  console.log(JSON.stringify({verdict:'DRAFT_TIMELINE_CANDIDATE_PASS',sourceRevision:revision,players:merged.players.length,rawCount:merged.rawCount,draftSelections:merged.draftSelections,draftCounts:merged.draftCounts,excludedDrafts:merged.excludedDrafts,draftCorrections:merged.draftCorrections,ownershipCoverageVerified:false}));
+}
 }

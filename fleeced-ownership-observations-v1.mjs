@@ -1,0 +1,41 @@
+// Weekly roster observations are anchors, not timestamped ownership intervals.
+// Do not treat missing matchup rosters as free agency or force transaction week mapping.
+export function reconcileOwnershipObservations({seasons,timeline}){
+ if(timeline?.ownershipCoverageVerified!==false||!Array.isArray(timeline.players))throw Error('Invalid candidate timeline');
+ const byPlayer=new Map(timeline.players.map(p=>[p.playerId,p])),observations=new Map(),seen=new Set(),coverage=[];
+ let observed=0,matched=0,unanchored=0,mismatched=0,ambiguous=0,missingRosterRows=0;
+ for(const s of seasons){
+  if(seen.has(s.season))throw Error('Duplicate season');seen.add(s.season);
+  for(const [wk,rows] of Object.entries(s.rows).sort(([a],[b])=>Number(a)-Number(b))){
+   const week=Number(wk),owners=new Map(),rosters=new Set();
+   for(const r of rows){
+    const id=String(r.roster_id);
+    if(!/^(?:[1-9]|[12][0-9]|3[012])$/.test(id)||rosters.has(id))throw Error('Invalid roster observation');
+    rosters.add(id);if(!Array.isArray(r.players)){missingRosterRows++;continue;}
+    const unique=new Set(r.players.map(String).filter(p=>p!=='0'));
+    for(const playerId of unique){const list=owners.get(playerId)??[];list.push(id);owners.set(playerId,list);}
+   }
+   coverage.push({season:s.season,week,rosters:rosters.size});
+   for(const [playerId,ids] of owners){
+    const p=byPlayer.get(playerId),events=(p?.events??[]).filter(e=>e.season===s.season&&e.candidateWeek!==null&&e.candidateWeek<=week),draft=p?.draftSelections?.find(d=>d.season===s.season);
+    const last=events.at(-1);
+    // Same-week event timing is not a proven lock time; retain all plausible
+    // observed origins/destinations instead of inventing precise tenure.
+    const same=events.filter(e=>e.candidateWeek===week);
+    const prior=events.filter(e=>e.candidateWeek<week).at(-1);
+    const possibilities=new Set(same.flatMap(e=>[e.fromRosterId,e.toRosterId]));
+    if(prior)possibilities.add(prior.toRosterId);
+    else if(draft)possibilities.add(draft.rosterId);
+    const expected=last?last.toRosterId:draft?.rosterId;
+    let status;
+    if(ids.length!==1){status='ambiguous-roster-observation';ambiguous++;}
+    else if(expected===undefined){status='no-event-anchor';unanchored++;}
+    else if(possibilities.has(ids[0])||expected===ids[0]){status='candidate-consistent';matched++;}
+    else{status='candidate-conflict';mismatched++;}
+    const list=observations.get(playerId)??[];list.push({season:s.season,week,rosterIds:ids,status,expectedRosterId:expected??null,anchorEventId:last?.eventId??null});observations.set(playerId,list);observed++;
+   }
+  }
+ }
+ const players=[...new Set([...byPlayer.keys(),...observations.keys()])].sort().map(playerId=>({playerId,observations:observations.get(playerId)??[],ownershipIntervalsVerified:false}));
+ return {schema:1,sourceRevision:timeline.sourceRevision,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,scope:'positive weekly roster observations only; absence does not establish free agency',coverage,players,observed,matched,unanchored,mismatched,ambiguous,missingRosterRows};
+}

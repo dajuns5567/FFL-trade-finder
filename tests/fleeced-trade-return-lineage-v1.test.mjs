@@ -5,3 +5,6 @@ test('package ambiguity excluded',()=>assert.equal(run({trades:[a,{...b,hasPicks
 test('cross season not assumed',()=>assert.equal(run({trades:[a,{...b,season:2025}],credits:[c]}).returns.length,0));
 test('same timestamp not chained',()=>assert.equal(run({trades:[a,{...b,completedAt:1}],credits:[c]}).returns.length,0));
 test('chain output non additive',()=>assert.equal(run({trades:[a,b],credits:[c]}).nonAdditive,true));
+
+test('intervening free agent departure breaks lineage',()=>assert.equal(run({trades:[a,{...b,completedAt:4}],credits:[c],ownershipEvents:[{playerId:'p',season:2024,completedAt:2,kind:'free_agent',fromRosterId:'1',toRosterId:null}]}).returns.length,0));
+test('unrelated free agent event preserves lineage',()=>assert.equal(run({trades:[a,{...b,completedAt:4}],credits:[c],ownershipEvents:[{playerId:'z',season:2024,completedAt:2,kind:'free_agent',fromRosterId:'1',toRosterId:null}]}).returns.length,1));

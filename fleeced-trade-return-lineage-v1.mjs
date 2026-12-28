@@ -1,10 +1,12 @@
 // Trace unambiguous one-for-one exchanges only. Chain views are non-additive.
-export function traceTradeReturns({trades,credits}){
+export function traceTradeReturns({trades,credits,ownershipEvents=[]}){
  const ordered=[...trades].sort((a,b)=>a.completedAt-b.completedAt),held=new Map(),parents=new Map(),ambiguous=[];
  const key=(r,p)=>r+'|'+p;
  for(const t of ordered){
   const moves=t.moves??[];
   const updates=[];
+  for(const [k,p] of held){const [r,asset]=k.split('|');if(ownershipEvents.some(e=>e.playerId===asset&&e.season===p.season&&e.completedAt>p.completedAt&&e.completedAt<=t.completedAt&&e.kind!=='trade'&&(e.fromRosterId===r||e.toRosterId===r)))held.delete(k);}
+
   for(const r of t.rosterIds){
    const outgoing=moves.filter(m=>m.from===r),incoming=moves.filter(m=>m.to===r);
    const prior=outgoing.map(m=>held.get(key(r,m.asset))).filter(Boolean);

@@ -1,3 +1,4 @@
+import {traceTradeReturns} from '../fleeced-trade-return-lineage-v1.mjs';
 import {summarizeTradeProduction} from '../fleeced-individual-trade-production-v1.mjs';
 import {draftTradeOrigins} from '../fleeced-draft-trade-production-v1.mjs';
 import {auditedDraftResultsForLeague,tradePickKey} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
@@ -51,7 +52,7 @@ for(const [season,leagueId,previous] of chain){
    if(seen.has(t.transaction_id)){if(seen.get(t.transaction_id)!==fp)throw Error('Conflicting transaction week or contents');continue;}
    seen.set(t.transaction_id,fp);
    if(!t.transaction_id||!Number.isSafeInteger(t.status_updated)||t.status_updated<=0)throw Error('Invalid transaction identity');
-   if(t.type==='trade')tradeRecords.push({transactionId:t.transaction_id,season,rosterIds:t.roster_ids.map(String)});
+   if(t.type==='trade')tradeRecords.push({transactionId:t.transaction_id,season,rosterIds:t.roster_ids.map(String),completedAt:t.status_updated,hasPicks:!!t.draft_picks?.length,moves:Object.keys(t.adds??{}).filter(p=>t.drops?.[p]!=null).map(p=>({asset:p,from:String(t.drops[p]),to:String(t.adds[p])}))});
    if(t.type==='trade')for(const p of t.draft_picks??[]){
     const pickKey=tradePickKey(p.season,p.round,p.roster_id);
     if(!pickKey||!p.previous_owner_id||!p.owner_id)throw Error('Invalid pick ownership evidence');
@@ -200,3 +201,7 @@ console.log(JSON.stringify({draftStarts,draftTotal,verdict:'DRAFT_PRODUCTION_CAN
 const individual=summarizeTradeProduction({trades:tradeRecords,credits:allCredits});
 console.log(JSON.stringify({individualTrades:individual.trades.length,starts:individual.starts,points:individual.points,verdict:'INDIVIDUAL_TRADE_CANDIDATE_ONLY',productionTotalsVerified:false}));
 if(process.argv.includes('--trade-details'))console.log(JSON.stringify(individual));
+
+const lineage=traceTradeReturns({trades:tradeRecords,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events)});
+console.log(JSON.stringify({lineageLinks:lineage.links,ambiguousSides:lineage.ambiguous.length,ancestorSidesWithReturns:lineage.returns.length,nonAdditive:true,verdict:'TRADE_RETURN_CANDIDATE_ONLY'}));
+if(process.argv.includes('--trade-details'))console.log(JSON.stringify(lineage));

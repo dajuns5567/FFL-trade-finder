@@ -1,3 +1,5 @@
+import {draftTradeOrigins} from '../fleeced-draft-trade-production-v1.mjs';
+import {auditedDraftResultsForLeague,tradePickKey} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 import {carryTradeOrigins,carriedStarterCredits} from '../fleeced-cross-season-trade-production-v1.mjs';
 import {historicalRosterAssignments} from '../fleeced-historical-roster-assignments-v1.mjs';
 import {attributeRecordedTradeStarts} from '../fleeced-historical-trade-production-v1.mjs';
@@ -9,11 +11,12 @@ async function get(path){const r=await fetch('https://api.sleeper.app/v1'+path,{
 const nfl=await get('/state/nfl');
 if(Number(nfl.season)!==2026||!Number.isInteger(Number(nfl.week)))throw Error('Unexpected NFL season/week');
 let total=0,blocked=0,missing=0,differences=0;
-const seasons=[];
+const seasons=[],pickTransfers=[],draftSelections=new Map();
 for(const [season,leagueId,previous] of chain){
  const prefix='/league/'+leagueId;
  const league=await get(prefix);
  if(String(league.league_id)!==leagueId||Number(league.season)!==season||(league.previous_league_id??null)!==previous)throw Error('League chain mismatch');
+ const draftMap=auditedDraftResultsForLeague(league);if(draftMap)for(const [key,value] of draftMap)draftSelections.set(key,value);
  const scored=Number(league.settings?.last_scored_leg);
  if(!Number.isInteger(scored)||scored<13||scored>17)throw Error('Invalid completion boundary');
  const completedThrough=season===2026?Math.min(scored,Number(nfl.week)-1,15):Math.min(scored,17);
@@ -43,10 +46,15 @@ for(const [season,leagueId,previous] of chain){
   for(const {week,tx} of batches)for(const t of tx){
    if(t.status!=='complete')continue;
    const norm=o=>Object.entries(o??{}).sort(([a],[b])=>a.localeCompare(b));
-   const fp=JSON.stringify([week,t.type,t.status_updated,norm(t.adds),norm(t.drops)]);
+   const fp=JSON.stringify([week,t.type,t.status_updated,norm(t.adds),norm(t.drops),t.draft_picks??[]]);
    if(seen.has(t.transaction_id)){if(seen.get(t.transaction_id)!==fp)throw Error('Conflicting transaction week or contents');continue;}
    seen.set(t.transaction_id,fp);
    if(!t.transaction_id||!Number.isSafeInteger(t.status_updated)||t.status_updated<=0)throw Error('Invalid transaction identity');
+   if(t.type==='trade')for(const p of t.draft_picks??[]){
+    const pickKey=tradePickKey(p.season,p.round,p.roster_id);
+    if(!pickKey||!p.previous_owner_id||!p.owner_id)throw Error('Invalid pick ownership evidence');
+    pickTransfers.push({pickKey,transactionId:t.transaction_id,season,completedAt:t.status_updated,fromRosterId:String(p.previous_owner_id),toRosterId:String(p.owner_id)});
+   }
    for(const playerId of new Set([...Object.keys(t.adds??{}),...Object.keys(t.drops??{})])){
     const from=t.drops?.[playerId],to=t.adds?.[playerId];
     if(!['trade','waiver','free_agent','commissioner','draft'].includes(t.type)||[from,to].some(v=>v!=null&&(!Number.isInteger(v)||v<1||v>32))||from===to||t.type==='trade'&&(from==null||to==null)){invalidPlayers.add(playerId);continue;}
@@ -141,7 +149,10 @@ if(blocked||missing||differences)process.exitCode=1;
 
  // Candidate only: same unique manager and roster across adjacent seasons, plus player roster evidence.
  // These links are not certified franchise identities; changed managers remain excluded.
- let prior=null,origins=[],carryTotal=0,carryStarts=0;
+ const draftOrigins=draftTradeOrigins({transfers:pickTransfers,selections:draftSelections});
+ console.log(JSON.stringify({draftPickTransfers:pickTransfers.length,draftOrigins:draftOrigins.origins.length,draftChainExceptions:draftOrigins.exceptions.length}));
+ let prior=null,origins=[],carryTotal=0,carryStarts=0,draftTotal=0,draftStarts=0,draftCarry=[];
+
  for(const current of seasons.sort((a,b)=>a.season-b.season)){
   const {season,assignments,games,events,initialOwners,rows,result}=current;
   const snapshot=week=>{const out=Object.create(null),duplicates=new Set();for(const m of rows[week]??[])for(const p of m.players??[]){if(Object.hasOwn(out,p))duplicates.add(p);out[p]=String(m.roster_id);}for(const p of duplicates)delete out[p];return out;};
@@ -158,9 +169,25 @@ if(blocked||missing||differences)process.exitCode=1;
    const points=credits.reduce((n,c)=>n+c.points,0);carryTotal+=points;carryStarts+=credits.length;
    console.log(JSON.stringify({season,candidateManagerRosterLinks:links.length,carriedOrigins:carried.length,unresolvedOrigins:candidate.unresolved.length,carryStarts:credits.length,carryPoints:points,franchiseContinuityVerified:false}));
   }
+  const draftNew=draftOrigins.origins.filter(o=>Number(o.pickKey.split('|')[0])===season);
+  // Draft origin must match first observed roster or first postdraft transfer origin.
+  const eligibleDraft=draftNew.filter(o=>{const after=events.filter(e=>e.playerId===o.playerId&&e.completedAt>o.draftCompletedAt);return after.length?after[0].fromRosterId===o.rosterId:first[o.playerId]===o.rosterId;});
+  let inheritedDraft=[];
+  if(prior){
+   const links=prior.assignments.flatMap(a=>assignments.filter(b=>a.user_id===b.user_id&&a.roster_id===b.roster_id&&prior.assignments.filter(x=>x.user_id===a.user_id).length===1&&assignments.filter(x=>x.user_id===b.user_id).length===1).map(b=>({fromRosterId:a.roster_id,toRosterId:b.roster_id})));
+   inheritedDraft=carryTradeOrigins({priorOrigins:draftCarry,priorFinalOwners:prior.last,nextInitialOwners:startOwners,verifiedLinks:links}).origins;
+  }
+  const dc=[...carriedStarterCredits({origins:inheritedDraft,games,events}),...eligibleDraft.flatMap(o=>carriedStarterCredits({origins:[o],games,events:events.filter(e=>e.completedAt>=o.draftCompletedAt)}))];
+  const occupied=new Set([...result.credits,...carriedStarterCredits({origins:carried,games,events})].map(c=>c.week+'|'+c.playerId));
+  const unique=[];let overlap=0;for(const c of dc){const k=c.week+'|'+c.playerId;if(occupied.has(k)){overlap++;continue;}occupied.add(k);unique.push(c);}
+  const dp=unique.reduce((n,c)=>n+c.points,0);draftTotal+=dp;draftStarts+=unique.length;
+  draftCarry=[...inheritedDraft,...eligibleDraft].filter(o=>last[o.playerId]===o.rosterId&&!events.some(e=>e.playerId===o.playerId&&(inheritedDraft.includes(o)||e.completedAt>=o.draftCompletedAt)));
+  console.log(JSON.stringify({season,draftOrigins:eligibleDraft.length,inheritedDraftOrigins:inheritedDraft.length,draftStarts:unique.length,draftPoints:dp,overlapExcluded:overlap,draftProductionVerified:false}));
   const latest=new Map();for(const e of events)latest.set(e.playerId,e);
   origins=carried.filter(o=>!latest.has(o.playerId)&&last[o.playerId]===o.rosterId);
   for(const e of latest.values())if(e.kind==='trade'&&last[e.playerId]===e.toRosterId)origins.push({playerId:e.playerId,rosterId:e.toRosterId,transactionId:e.eventId,originSeason:season});
   prior={assignments,last};
  }
  console.log(JSON.stringify({carryStarts,carryTotal,verdict:'CROSS_SEASON_CANDIDATE_ONLY',franchiseContinuityVerified:false,productionTotalsVerified:false}));
+
+console.log(JSON.stringify({draftStarts,draftTotal,verdict:'DRAFT_PRODUCTION_CANDIDATE_ONLY',productionTotalsVerified:false}));

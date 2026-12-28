@@ -1,0 +1,3 @@
+# Ownership correction follow-up
+
+Owner execution at f97104e66a0e6a09dbacf1d8696bd56ffee2b994:9/9 tests passed,199.00552ms;173 cumulative unique passing tests. Actual 24527 observations,16642 matched,7883 unanchored,2 conflicts,0 ambiguous,0 missing roster arrays. Postdraft fix resolved three conflicts. Reciprocal guard still not applied; source inspection identifies potential mismatch between numeric raw identifiers and string normalized observations, or additional transaction legs. Scope guard to two proven players, normalize roster player IDs consistently, report individual evidence conditions and never remap unrelated legs. Actual reason not yet proven. Two new regression tests pending. No production attribution change or certification. launchAllowed=false.

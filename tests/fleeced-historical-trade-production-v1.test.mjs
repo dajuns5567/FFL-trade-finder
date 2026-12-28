@@ -12,3 +12,13 @@ test('duplicate starter rejected',()=>assert.throws(()=>run({...input(),games:[g
 test('missing timing or coverage rejected',()=>{assert.throws(()=>run({...input(),coverageVerified:false}));assert.throws(()=>run({...input(),games:[{...g,players:[{playerId:'p',points:12}]}]}));});
 test('ambiguous simultaneous events excluded',()=>assert.equal(run({...input(),ownershipEvents:[e,{...e,eventId:'x'}]}).credits.length,0));
 test('trade without matching event rejected',()=>assert.throws(()=>run({...input(),ownershipEvents:[]})));
+
+import {attributeRecordedTradeStarts as recorded} from '../fleeced-historical-trade-production-v1.mjs';
+const event={...e,week:2};
+const observed=()=>({leagueId:'123',season:2025,ownershipEvents:[event],initialOwners:{p:'1'},games:[g],coverageVerified:true});
+test('receiving roster proves same-week trade production',()=>assert.equal(recorded(observed()).recordedPoints,12));
+test('sending roster same-week start is not credited to trade',()=>assert.equal(recorded({...observed(),games:[{...g,rosterId:'1'}]}).credits.length,0));
+test('later free-agent reacquisition ends original trade credit',()=>{const x=observed();x.ownershipEvents.push({...event,eventId:'drop',kind:'commissioner',completedAt:150,week:3,fromRosterId:'2',toRosterId:null},{...event,eventId:'add',kind:'free_agent',completedAt:160,week:3,fromRosterId:null,toRosterId:'2'});x.games=[{...g,week:4}];assert.equal(recorded(x).credits.length,0);});
+test('same-week return to same roster is ambiguous',()=>{const x=observed();x.ownershipEvents.push({...event,eventId:'back',completedAt:150,fromRosterId:'2',toRosterId:'1'},{...event,eventId:'again',completedAt:160});assert.equal(recorded(x).exceptions.length,1);assert.equal(recorded(x).credits.length,0);});
+test('missing initial owner or broken chain isolated',()=>{for(const initialOwners of [{},{p:'3'}])assert.equal(recorded({...observed(),initialOwners}).exceptions.length,1);});
+test('duplicate starter and uncertified coverage rejected',()=>{assert.throws(()=>recorded({...observed(),games:[g,g]}));assert.throws(()=>recorded({...observed(),coverageVerified:false}));});

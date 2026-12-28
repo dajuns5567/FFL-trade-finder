@@ -1,0 +1,3 @@
+# Franchise acquisition production candidate
+
+Explicit adjacent franchise links aggregate original transaction assets once per receiving and surrendering side. Signed points conserved league-wide; paired positive-price acquisitions alone contribute to efficiency numerator and denominator. Retain per-season actual credited weeks, reject duplicate/out-of-coverage weeks, preserve null unobserved production and complete net. Observed windows are not certified complete holding periods or counterfactual lost points. Six new tests pending; actual reconciliation and UI integration outstanding. No release changes. launchAllowed=false.

@@ -19,7 +19,7 @@ export function extendAcquisitionProduction(input){
  const groups=new Map();
  function record(asset,c,category){
   const k=key(c.season,c.week,c.playerId);if(used.has(k))throw Error('Duplicate extended credit');used.add(k);
-  const sk=key(c.season,category),g=groups.get(asset)||new Map(),s=g.get(sk)||{season:c.season,category,starts:0,points:0};s.starts++;s.points+=c.points;g.set(sk,s);groups.set(asset,g);
+  const sk=key(c.season,category),g=groups.get(asset)||new Map(),s=g.get(sk)||{season:c.season,category,starts:0,points:0,weeks:[]};s.starts++;s.points+=c.points;s.weeks.push(c.week);g.set(sk,s);groups.set(asset,g);
  }
  // Establish every audited pick as a separate cost basis; only a final verified
  // pre-draft transfer can connect it to a drafted player.
@@ -55,7 +55,7 @@ export function extendAcquisitionProduction(input){
  let directStarts=0;
  for(const row of rows){
   for(const a of row.assets){
-   a.creditSeasons=[...(groups.get(a)?.values()||[])].sort((x,y)=>x.season-y.season||x.category.localeCompare(y.category));
+   a.creditSeasons=[...(groups.get(a)?.values()||[])].map(c=>({...c,weeks:c.weeks.sort((x,y)=>x-y)})).sort((x,y)=>x.season-y.season||x.category.localeCompare(y.category));
    const direct=a.creditSeasons.filter(x=>x.category==='direct'),extra=a.creditSeasons.filter(x=>x.category!=='direct');
    const count=direct.reduce((n,x)=>n+x.starts,0);directStarts+=count;
    if(count!==a.starts)throw Error('Direct baseline reconciliation failed');

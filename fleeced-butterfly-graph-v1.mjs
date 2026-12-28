@@ -7,8 +7,8 @@ export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],season
  const nodes=[],edges=[],held=new Map(),sides=[],exceptions=[],transactions=new Set();
  const timeline=[...trades.map(t=>({kind:'trade',at:t.completedAt,t})),...ownershipEvents.filter(e=>e.kind!=='trade').map(e=>({kind:'ownership',at:e.completedAt,e})),...draftOrigins.map(d=>({kind:'draft',at:d.draftCompletedAt,d})),...seasonBoundaries.map(b=>({kind:'boundary',at:b.completedAt,b}))].sort((a,b)=>a.at-b.at);
  if(timeline.some(x=>!Number.isSafeInteger(x.at)||x.at<=0))throw Error('Invalid chronology');
- const add=(asset,roster,season,at,transactionId,kind)=>{const n={nodeId:String(nodes.length),asset,roster,season,at,transactionId,kind,status:'open',closedAt:null};nodes.push(n);held.set(key(roster,asset),n);return n;};
- const close=(n,status,at)=>{n.status=status;n.closedAt=at;held.delete(key(n.currentRoster??n.roster,n.asset));};
+ const add=(asset,roster,season,at,transactionId,kind)=>{const n={nodeId:String(nodes.length),asset,roster,season,at,transactionId,kind,status:'open',closedAt:null,ownershipSpells:[{season,rosterId:roster,from:at,to:null}]};nodes.push(n);held.set(key(roster,asset),n);return n;};
+ const close=(n,status,at)=>{n.status=status;n.closedAt=at;n.ownershipSpells.at(-1).to=at;held.delete(key(n.currentRoster??n.roster,n.asset));};
  for(let i=0;i<timeline.length;){
   let j=i+1;while(j<timeline.length&&timeline[j].at===timeline[i].at)j++;
   const batch=timeline.slice(i,j);i=j;
@@ -21,11 +21,15 @@ export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],season
   for(const x of batch){
    if(x.kind==='boundary'){
     const b=x.b;if(b.toSeason!==b.fromSeason+1||!Array.isArray(b.links))throw Error('Invalid boundary');
+    if(batch.length!==1)throw Error('Ambiguous simultaneous season boundary');
     const from=new Map(),to=new Set();for(const l of b.links){if(from.has(l.fromRosterId)||to.has(l.toRosterId))throw Error('Ambiguous boundary');from.set(l.fromRosterId,l.toRosterId);to.add(l.toRosterId);}
     for(const [k,n] of [...held]){
      if(n.currentSeason!==undefined?n.currentSeason!==b.fromSeason:n.season!==b.fromSeason)continue;
      const [r,a]=JSON.parse(k),next=from.get(r);
-     if(!next||a.startsWith('pick:')||b.priorFinalOwners?.[a]!==r||b.nextInitialOwners?.[a]!==next){close(n,'unresolved-boundary',x.at);continue;}
+     const pick=a.startsWith('pick:'),pk=a.slice(5);
+     const prior=pick?b.priorFinalPickOwners?.[pk]:b.priorFinalOwners?.[a],following=pick?b.nextInitialPickOwners?.[pk]:b.nextInitialOwners?.[a];
+     if(!next||prior!==r||following!==next||n.at>=x.at||(pick&&Number(pk.split('|')[0])<b.toSeason)){close(n,'unresolved-boundary',x.at);continue;}
+     n.ownershipSpells.at(-1).to=x.at;n.ownershipSpells.push({season:b.toSeason,rosterId:next,from:x.at,to:null});
      held.delete(k);n.currentRoster=next;n.currentSeason=b.toSeason;held.set(key(next,a),n);
     }
     continue;
@@ -38,7 +42,7 @@ export function butterflyGraph({trades,ownershipEvents=[],draftOrigins=[],season
    if(x.kind==='draft'){
     const d=x.d,a='pick:'+d.pickKey,n=held.get(key(d.rosterId,a));
     if(!n)continue;
-    if(touched.get(a)>1||touched.get(d.playerId)>1||n.transactionId!==d.transactionId||n.at>=x.at||held.has(key(d.rosterId,d.playerId))){close(n,'unresolved-draft',x.at);continue;}
+    if(touched.get(a)>1||touched.get(d.playerId)>1||n.transactionId!==d.transactionId||(n.currentSeason??n.season)!==Number(d.pickKey.split('|')[0])||n.at>=x.at||held.has(key(d.rosterId,d.playerId))){close(n,'unresolved-draft',x.at);continue;}
     close(n,'converted',x.at);const child=add(d.playerId,d.rosterId,Number(d.pickKey.split('|')[0]),x.at,d.transactionId,'draft');edges.push({from:n.nodeId,to:child.nodeId,kind:'exact-draft',at:x.at,transactionId:d.transactionId});continue;
    }
    const t=x.t;

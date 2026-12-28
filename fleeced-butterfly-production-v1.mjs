@@ -21,6 +21,7 @@ export function butterflyProduction({graph,transactionId,rosterId,credits,covera
   if(c.nodeId===null){unresolved.push(k);continue;}
   const n=nodes.get(c.nodeId);
   if(!n||n.asset!==c.playerId||!Number.isSafeInteger(c.observedAt)||c.observedAt<n.at||(n.closedAt!==null&&c.observedAt>=n.closedAt)||c.ownershipVerified!==true||c.season<n.season||c.season>(n.currentSeason??n.season))throw Error('Unverified ownership spell credit');
+  if(n.ownershipSpells&&!n.ownershipSpells.some(s=>s.season===c.season&&s.rosterId===c.rosterId&&s.from<=c.observedAt&&(s.to===null||c.observedAt<s.to)))throw Error('Mismatched dated receiving roster');
   if(c.season===n.season&&c.rosterId!==n.roster)throw Error('Mismatched original receiving roster');
   if(c.season===(n.currentSeason??n.season)&&c.rosterId!==(n.currentRoster??n.roster))throw Error('Mismatched final receiving roster');
   const a=leftIds.has(c.nodeId),b=rightIds.has(c.nodeId);

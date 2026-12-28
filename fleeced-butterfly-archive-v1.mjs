@@ -58,7 +58,7 @@ export function butterflyArchive({seasons,sourceRevision,seasonBoundaries=[],sta
    if(!Number.isFinite(p.points)){exceptions.push({reason:'missing-starter-score',key:k});continue;}
    // An actual lineup alone does not establish its dated ownership spell.
    const at=o.observedAtByPlayer?.[p.playerId],verified=o.ownershipVerifiedByPlayer?.[p.playerId]===true;
-   const candidates=graph.nodes.filter(n=>n.asset===p.playerId&&n.season===o.season&&n.roster===rosterId&&time(at)&&n.at<at&&(n.closedAt===null||at<n.closedAt));
+   const candidates=graph.nodes.filter(n=>n.asset===p.playerId&&time(at)&&n.ownershipSpells.some(s=>s.season===o.season&&s.rosterId===rosterId&&s.from<at&&(s.to===null||at<s.to)));
    const nodeId=verified&&candidates.length===1?candidates[0].nodeId:null;
    credits.push({season:o.season,week:g.week,playerId:p.playerId,rosterId,points:p.points,observedAt:time(at)?at:null,ownershipVerified:nodeId!==null,nodeId});
   }

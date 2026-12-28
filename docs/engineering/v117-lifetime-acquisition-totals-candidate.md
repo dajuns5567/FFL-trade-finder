@@ -1,0 +1,3 @@
+# H01a lifetime acquisition aggregation candidate
+
+Adds audited asset lifetime turnover, price extrema/mean, original market value, premiums, coverage, exact/estimated counts and chart marker data. Season-roster acquisition/received/surrendered totals remain separate until verified franchise continuity is available; no inferred cross-season franchise merge. Missing prices stay null; duplicate trade identities excluded and invalid allocation packages rejected. Six new tests pending, plus three earlier centerpiece safeguard tests. Not wired to native UI yet; no release or deployment. launchAllowed=false.

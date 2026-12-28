@@ -6,6 +6,12 @@ export function reconcileOwnershipObservations({seasons,timeline}){
  let observed=0,matched=0,unanchored=0,mismatched=0,ambiguous=0,missingRosterRows=0;
  for(const s of seasons){
   if(seen.has(s.season))throw Error('Duplicate season');seen.add(s.season);
+  // This correction is observation-only: it does not change source event weeks
+  // or previously attributed production. Both legs and all three snapshots must match.
+  const exchangeId='1291095184414633984';
+  const legs=timeline.players.flatMap(p=>p.events.filter(e=>e.eventId===exchangeId&&e.season===2025).map(e=>({...e,playerId:p.playerId})));
+  const owns=(w,p,r)=>s.rows[w]?.filter(m=>m.players?.includes(p)).length===1&&s.rows[w].some(m=>String(m.roster_id)===r&&m.players?.includes(p));
+  const exchangeObserved=s.season===2025&&legs.length===2&&legs.every(e=>e.kind==='trade'&&e.completedAt===1762733653899&&e.sourceWeek===9&&e.candidateWeek===9&&owns(9,e.playerId,e.fromRosterId)&&owns(10,e.playerId,e.fromRosterId)&&owns(11,e.playerId,e.toRosterId))&&legs.some(e=>e.playerId==='10236'&&e.fromRosterId==='18'&&e.toRosterId==='10')&&legs.some(e=>e.playerId==='4066'&&e.fromRosterId==='10'&&e.toRosterId==='18');
   for(const [wk,rows] of Object.entries(s.rows).sort(([a],[b])=>Number(a)-Number(b))){
    const week=Number(wk),owners=new Map(),rosters=new Set();
    for(const r of rows){
@@ -17,7 +23,13 @@ export function reconcileOwnershipObservations({seasons,timeline}){
    }
    coverage.push({season:s.season,week,rosters:rosters.size});
    for(const [playerId,ids] of owners){
-    const p=byPlayer.get(playerId),events=(p?.events??[]).filter(e=>e.season===s.season&&e.candidateWeek!==null&&e.candidateWeek<=week),draft=p?.draftSelections?.find(d=>d.season===s.season);
+    const p=byPlayer.get(playerId),draft=p?.draftSelections?.find(d=>d.season===s.season);
+    const events=(p?.events??[]).filter(e=>e.season===s.season&&e.candidateWeek!==null)
+      .filter(e=>!(Number.isSafeInteger(draft?.draftCompletedAt)&&Number.isSafeInteger(e.completedAt)&&e.completedAt<draft.draftCompletedAt))
+      .map(e=>exchangeObserved&&e.eventId===exchangeId?{...e,candidateWeek:11}:e)
+      .filter(e=>e.candidateWeek<=week);
+    // Draft completion is the later ownership anchor; pre-completion events
+    // remain in raw chronology, not in the postdraft roster expectation.
     const last=events.at(-1);
     // Same-week event timing is not a proven lock time; retain all plausible
     // observed origins/destinations instead of inventing precise tenure.

@@ -1,0 +1,3 @@
+# Actual historical production audit
+
+Owner terminal execution at c8063bd9b77f383c80f8c20231c93c660e3e4a49 returned SELECTION_AND_SCORE_SUM_PASS. 2024: 17 weeks, 442 eligible team-games, 35698.97 starter points; 2025: 17, 442, 35254.62; 2026 through week 15: 15, 436, 33486.63. Total 49 weeks, 1320 team-games, 104440.22 points. All three reported zero missing scores, incomplete games, official differences (tolerance 0.0001), and blocked weeks. Kernel output fields checked against actual source. Owner-supplied execution evidence, not independent acceptance. Franchise continuity false; weekly manager ownership, transaction ledger and independent acceptance remain outstanding. No production wiring or release authorization. launchAllowed=false.

@@ -70,6 +70,19 @@ for(const s of seasons){
  assert.equal(result.boundaryVerified,false);assert.equal(result.launchAllowed,false);
  console.log(JSON.stringify({diagnostic:'BUTTERFLY_REVERSE_OWNERSHIP_CANDIDATE',season:s.season,events:events.length,candidateOwners:candidates.length,unresolvedPlayers:result.unresolvedPlayers.length,issues:result.issues.reduce((m,e)=>(m[e.reason]=(m[e.reason]??0)+1,m),{}),priorSnapshotMatches:prior?matches:null,draftAcquisitionsExcluded:excludedDraftPlayers.size,adjustedStartingCandidates:adjusted.length,adjustedPriorSnapshotMatches:prior?adjusted.filter(([p,id])=>!duplicates.has(p)&&priorOwners.get(p)===id).length:null,boundaryVerified:false,launchAllowed:false}));
 }
+// Inventory starter ownership candidates separately from certified attribution.
+const starterCandidateCounts={unique:0,ambiguous:0,noMatchingSpell:0};
+const starterCandidatePoints={unique:0,ambiguous:0,noMatchingSpell:0};
+const playerNodes=new Map();
+for(const n of a.graph.nodes){if(!playerNodes.has(n.asset))playerNodes.set(n.asset,[]);playerNodes.get(n.asset).push(n);}
+for(const c of a.credits){
+ const candidates=(playerNodes.get(c.playerId)??[]).filter(n=>n.candidateContinuity!==true&&n.ownershipSpells?.some(s=>s.season===c.season&&s.rosterId===c.rosterId));
+ const category=candidates.length===1?'unique':candidates.length>1?'ambiguous':'noMatchingSpell';
+ starterCandidateCounts[category]++;starterCandidatePoints[category]+=c.points;
+}
+assert.equal(Object.values(starterCandidateCounts).reduce((n,v)=>n+v,0),a.credits.length);
+assert.ok(Math.abs(Object.values(starterCandidatePoints).reduce((n,v)=>n+v,0)-a.credits.reduce((n,c)=>n+c.points,0))<0.0001);
+console.log(JSON.stringify({diagnostic:'BUTTERFLY_STARTER_OWNERSHIP_CANDIDATE_INVENTORY',counts:starterCandidateCounts,points:starterCandidatePoints,observationTimingVerified:false,productionTotalsVerified:false,launchAllowed:false}));
 const pickChains=draftPickContinuityCandidates({transfers:a.pickTransfers,selections:a.draftOrigins});
 const unresolvedKeys=new Set(a.draftReconciliation.filter(d=>!d.graphConverted).map(d=>d.pickKey));
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_PICK_CHAIN_RECONCILIATION',candidates:pickChains.length,matched:pickChains.filter(p=>p.chainMatched).length,unresolvedGraphMatched:pickChains.filter(p=>p.chainMatched&&unresolvedKeys.has(p.pickKey)).length,issues:pickChains.filter(p=>!p.chainMatched),boundaryVerified:false,launchAllowed:false}));

@@ -76,7 +76,16 @@ try{
   await page.locator('#vhTrackedTeam summary').filter({hasText:'Franchise acquisition costs'}).waitFor({timeout:10000});
   await page.locator('[data-vh-team-select]').selectOption(teams[1]);
   try{
-   await page.waitForFunction(id=>document.querySelector('[data-vh-team-select]')?.value===String(id)&&document.querySelector('#vhTrackedTeam .vh-net-head')?.textContent.includes('Fixture team '+id),teams[1],{timeout:10000});
+   const expected=data.acquisition.franchises.find(r=>r.seasonRosters.some(x=>x.season===2026&&x.rosterId===String(teams[1])));
+   const production=data.production.franchises.find(r=>r.rosterId===String(teams[1]));
+   assert.ok(expected&&production);
+   await page.waitForFunction(({id,cost,points})=>{
+    const host=document.querySelector('#vhTrackedTeam');
+    const selected=host?.querySelector('.vh-team-neighbor.current b')?.textContent.trim();
+    const summaries=[...host?.querySelectorAll('summary')||[]].map(e=>e.textContent.trim());
+    return document.querySelector('[data-vh-team-select]')?.value===String(id)&&selected==='Fixture team '+id&&
+     summaries.includes('Franchise acquisition costs — '+cost)&&summaries.includes('Franchise Legacy — '+points+' career starter pts');
+   },{id:teams[1],cost:expected.allocatedAcquisitionCost.toLocaleString('en-US'),points:production.points.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})},{timeout:10000});
   }catch(error){
    console.error('ASSEMBLED_TEAM_SWITCH_DIAGNOSTIC '+JSON.stringify({viewport:copy,expected:teams[1],expectedType:typeof teams[1],errors,dom:await page.evaluate(()=>({selection:document.querySelector('[data-vh-team-select]')?.value,head:document.querySelector('#vhTrackedTeam .vh-net-head')?.textContent,content:document.querySelector('#vhTrackedTeam')?.innerText.slice(0,1800)}))}));
    throw error;

@@ -44,6 +44,7 @@ const a=butterflyArchive({seasons,sourceRevision:revision+':'+digest,starterObse
 // Reconstruct candidate starting ownership without asserting snapshot timing or draft completeness.
 for(const s of seasons){
  const events=[...a.ownershipEvents.filter(e=>e.season===s.season),...a.trades.filter(t=>t.season===s.season).flatMap(t=>t.moves.filter(m=>!m.asset.startsWith('pick:')).map(m=>({transactionId:t.transactionId,completedAt:t.completedAt,playerId:m.asset,fromRosterId:m.from,toRosterId:m.to})))];
+ const excludedDraftPlayers=new Set();
  const result=reverseOwnershipCandidate({rosters:snapshots.get(s.season),events});
  // Independently check the owner at draft completion, not a fabricated selection timestamp.
  const selections=[...(auditedDraftResultsForLeague(s.league)?.values()??[])];
@@ -55,14 +56,18 @@ for(const s of seasons){
   const matched=selections.filter(d=>!unresolved.has(d.player_id)&&post.candidateOwners[d.player_id]===d.drafted_by_roster_id);
   const earlier=new Set(events.filter(e=>e.completedAt<=end).map(e=>e.playerId));
   const draftOnly=matched.filter(d=>!earlier.has(d.player_id));
+  // Exclude only rookies whose replay is consistent and has no earlier transaction.
+  // Earlier/simultaneous movements remain ambiguous; never invent a selection time.
+  for(const d of draftOnly)if(result.candidateOwners[d.player_id]===d.drafted_by_roster_id)excludedDraftPlayers.add(d.player_id);
   console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_ACQUISITION_RECONCILIATION',season:s.season,selections:selections.length,matchedAtDraftCompletion:matched.length,unresolved:selections.length-matched.length,noEarlierTransaction:draftOnly.length,boundaryVerified:false,launchAllowed:false}));
  }
  const prior=snapshots.get(s.season-1),priorOwners=new Map(),duplicates=new Set();
  for(const r of prior??[])for(const p of r.players??[]){if(priorOwners.has(p))duplicates.add(p);else priorOwners.set(p,String(r.roster_id));}
  const candidates=Object.entries(result.candidateOwners);
+ const adjusted=candidates.filter(([p])=>!excludedDraftPlayers.has(p));
  const matches=candidates.filter(([p,id])=>!duplicates.has(p)&&priorOwners.get(p)===id).length;
  assert.equal(result.boundaryVerified,false);assert.equal(result.launchAllowed,false);
- console.log(JSON.stringify({diagnostic:'BUTTERFLY_REVERSE_OWNERSHIP_CANDIDATE',season:s.season,events:events.length,candidateOwners:candidates.length,unresolvedPlayers:result.unresolvedPlayers.length,issues:result.issues.reduce((m,e)=>(m[e.reason]=(m[e.reason]??0)+1,m),{}),priorSnapshotMatches:prior?matches:null,boundaryVerified:false,launchAllowed:false}));
+ console.log(JSON.stringify({diagnostic:'BUTTERFLY_REVERSE_OWNERSHIP_CANDIDATE',season:s.season,events:events.length,candidateOwners:candidates.length,unresolvedPlayers:result.unresolvedPlayers.length,issues:result.issues.reduce((m,e)=>(m[e.reason]=(m[e.reason]??0)+1,m),{}),priorSnapshotMatches:prior?matches:null,draftAcquisitionsExcluded:excludedDraftPlayers.size,adjustedStartingCandidates:adjusted.length,adjustedPriorSnapshotMatches:prior?adjusted.filter(([p,id])=>!duplicates.has(p)&&priorOwners.get(p)===id).length:null,boundaryVerified:false,launchAllowed:false}));
 }
 assert.equal(a.draftReconciliation.length,a.draftOrigins.length);
 assert.equal(a.draftReconciliation.filter(d=>d.graphConverted).length,a.graph.edges.filter(e=>e.kind==='exact-draft').length);

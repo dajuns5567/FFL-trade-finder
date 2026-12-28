@@ -64,3 +64,16 @@ test('cross-season pick chain matches audited final owner without certifying bou
  assert.equal(f({transfers:[...transfers,{...transfers[1],completedAt:300}],selections})[0].reason,'simultaneous-draft-transfer');
  assert.equal(f({transfers,selections:[{...selections[0],rosterId:'2'}]})[0].reason,'draft-owner-mismatch');
 });
+
+test('later genuine trade retained as candidate suffix despite earlier administrative gap',()=>{
+ const a=reverse({rosters:roster([],['p']),events:[event('p',null,'1',10),event('p','1',null,20),event('p','1','2',30)]});
+ assert.deepEqual(a.unresolvedPlayers,['p']);
+ assert.deepEqual(a.matchedSuffix,[event('p','1','2',30)]);
+ assert.deepEqual(a.continuityGaps,[{playerId:'p',transactionId:'20',completedAt:20,expectedOwner:null,observedOwner:'1'}]);
+ assert.deepEqual(a.candidateOwners,{});assert.equal(a.boundaryVerified,false);
+});
+test('missing acquisition does not invent a transfer between consecutive drops',()=>{
+ const a=reverse({rosters:roster(),events:[event('p','1',null,10),event('p','2',null,20)]});
+ assert.deepEqual(a.matchedSuffix,[event('p','2',null,20)]);
+ assert.equal(a.continuityGaps[0].observedOwner,'2');assert.deepEqual(a.unresolvedPlayers,['p']);assert.equal(a.launchAllowed,false);
+});

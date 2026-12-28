@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../league-hub-v451.js',import.meta.url),'utf8');
-const a=source.indexOf('function managerWeeklyBadgesHTML('),b=source.indexOf('function playersOfWeekHTML(',a);
+const a=source.indexOf('function managerWeeklyBadgeOwner('),b=source.indexOf('function playersOfWeekHTML(',a);
 assert.ok(a>=0&&b>a);
-const context=vm.createContext({esc:String,date:String,weeklyAwardsCache:null});
+const context=vm.createContext({esc:String,date:String,weeklyAwardsCache:null,managerCache:null});
 vm.runInContext(source.slice(a,b),context);
-const render=(id,uid,records)=>context.managerWeeklyBadgesHTML(id,uid?{user_id:uid}:null,{records});
+const render=(id,uid,records,assignments=[])=>context.managerWeeklyBadgesHTML(id,uid?{user_id:uid}:null,{records},assignments);
 const badge=(title,roster_id,manager_user_id,extra={})=>({title,roster_id,manager_user_id,...extra});
 const rec=(season,week,...manager_awards)=>({season,week,manager_awards,captured_at:'2026-12-24'});
 test('explicit predecessor on the same roster never leaks onto successor profile',()=>{
@@ -45,4 +45,24 @@ test('only manager weekly badge rendering uses the new predicate',()=>{
  assert.match(awards,/rec\.manager_awards/);
  assert.doesNotMatch(awards,/manager_user_id/);
  assert.match(source,/managerWeeklyBadgesHTML\(id,mgr\)/);
+});
+
+const assign=(season,roster_id,user_id,sleeper_id,source='primary-owner')=>({season,roster_id,user_id,sleeper_id,source});
+test('legacy missing IDs retain badges only with exact name and unique verified season roster ownership',()=>{
+ const data=[rec(2026,3,badge('Legacy award','16','',{manager_name:'Karp32'})),rec(2026,4,badge('Second legacy award','22','',{manager_name:'TomKatz'}))];
+ const owners=[assign(2026,'16','old','Karp32'),assign(2026,'22','new','TomKatz'),assign(2025,'16','predecessor','Karp32'),assign(2026,'16','assistant','Co','co-owner')];
+ assert.match(render('16','old',data,owners),/Legacy award/);assert.doesNotMatch(render('16','old',data,owners),/Second legacy award/);
+ assert.match(render('22','new',data,owners),/Second legacy award/);assert.doesNotMatch(render('16','new',data,owners),/Legacy award/);
+});
+test('conflicting roster ownership, ambiguous name, mismatched season or co-owner-only evidence cannot assign',()=>{
+ const data=[rec(2026,3,badge('Legacy award','16','',{manager_name:'Karp32'}))];
+ const sole=assign(2026,'16','old','Karp32');
+ for(const owners of [[sole,assign(2026,'16','new','Other')],[sole,assign(2026,'22','new','Karp32')],[assign(2025,'16','old','Karp32')],[assign(2026,'16','old','Different')],[assign(2026,'16','old','Karp32','co-owner')],[assign(2026,'22','old','Karp32'),assign(2026,'16','old','Different')]])assert.match(render('16','old',data,owners),/No weekly manager badges yet/);
+});
+test('recorded ID overrides even corroborated legacy fallback and duplicate identical evidence is harmless',()=>{
+ const owners=[assign(2026,'16','old','Karp32'),assign(2026,'16','old','Karp32')];
+ const data=[rec(2026,3,badge('Explicit award','16','other',{manager_name:'Karp32'})),rec(2026,4,badge('Legacy award','16','',{manager_name:'Karp32'}))];
+ const html=render('16','old',data,owners);assert.match(html,/Legacy award/);assert.doesNotMatch(html,/Explicit award/);
+ assert.match(render('25','other',data,owners),/Explicit award/);
+ assert.equal((html.match(/Legacy award/g)||[]).length,1);
 });

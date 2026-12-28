@@ -111,7 +111,7 @@ try{
 
  const v117Html=render();
  assert.ok(v117Html.includes('/'+HUB+'?v='+NEW));
- const v118Head='45fc22dbff15b61f8e0a5a09fb8fe1feca7dbc69';
+ const v118Head='95b1654966517db1912145b8be4c6213289180bc';
  assert.equal(git(root,'rev-parse',head+':'+HUB),v118Head);
  git(path,'restore','--source='+head,'--staged','--worktree','--',HUB);
  writeFileSync(loaderFile,replaceOnce(readFileSync(loaderFile,'utf8'),'"'+HUB+'": "'+NEW+'"','"'+HUB+'": "'+v118Head+'"'));

@@ -1,9 +1,19 @@
 // Package ancestry is a non-additive association, never a per-asset allocation.
-export function packageReturns({trades,credits,ownershipEvents=[],draftOrigins=[]}){
+export function packageReturns({trades,credits,ownershipEvents=[],draftOrigins=[],seasonBoundaries=[]}){
  const held=new Map(),ancestry=new Map(),rows=new Map(),seen=new Set();
  const key=(r,a)=>JSON.stringify([r,a]);
- const timeline=[...trades,...draftOrigins.map(d=>({draft:d,completedAt:d.draftCompletedAt}))].sort((a,b)=>a.completedAt-b.completedAt);
+ const timeline=[...trades,...seasonBoundaries.map(b=>({boundary:b,completedAt:b.completedAt})),...draftOrigins.map(d=>({draft:d,completedAt:d.draftCompletedAt}))].sort((a,b)=>a.completedAt-b.completedAt);
  for(const t of timeline){
+  if(t.boundary){
+   const b=t.boundary;
+   for(const [k,p] of held){
+    const [r,asset]=JSON.parse(k);
+    if(asset.startsWith('pick:')||p.season!==b.fromSeason)continue;
+    const eligible=b.links.some(l=>l.fromRosterId===r&&l.toRosterId===r)&&b.priorFinalOwners[asset]===r&&b.nextInitialOwners[asset]===r&&!ownershipEvents.some(e=>e.playerId===asset&&e.season===b.fromSeason&&e.completedAt>p.at&&e.kind!=='trade');
+    if(eligible)held.set(k,{...p,season:b.toSeason});else held.delete(k);
+   }
+   continue;
+  }
   if(t.draft){const d=t.draft,r=d.rosterId,asset='pick:'+d.pickKey,p=held.get(key(r,asset));if(p&&p.at<t.completedAt&&p.ancestors.has(key(d.transactionId,r))){const own=key(d.transactionId,r);ancestry.set(key(own,d.playerId),new Set([...p.ancestors].filter(a=>a!==own)));held.set(key(r,d.playerId),{...p,season:Number(d.pickKey.split('|')[0]),at:t.completedAt});held.delete(key(r,asset));}continue;}
 
   const moves=t.moves??[],updates=[];

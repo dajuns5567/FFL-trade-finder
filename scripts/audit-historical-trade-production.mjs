@@ -155,6 +155,7 @@ if(blocked||missing||differences)process.exitCode=1;
  // These links are not certified franchise identities; changed managers remain excluded.
  const draftOrigins=draftTradeOrigins({transfers:pickTransfers,selections:draftSelections});
  console.log(JSON.stringify({draftPickTransfers:pickTransfers.length,draftOrigins:draftOrigins.origins.length,draftChainExceptions:draftOrigins.exceptions.length}));
+ const seasonBoundaries=[];
  let prior=null,origins=[],carryTotal=0,carryStarts=0,draftTotal=0,draftStarts=0,draftCarry=[];
 
  for(const current of seasons.sort((a,b)=>a.season-b.season)){
@@ -166,6 +167,7 @@ if(blocked||missing||differences)process.exitCode=1;
   let carried=[];
   if(prior){
    const links=prior.assignments.flatMap(a=>assignments.filter(b=>a.user_id===b.user_id&&a.roster_id===b.roster_id&&prior.assignments.filter(x=>x.user_id===a.user_id).length===1&&assignments.filter(x=>x.user_id===b.user_id).length===1).map(b=>({fromRosterId:a.roster_id,toRosterId:b.roster_id})));
+   seasonBoundaries.push({fromSeason:season-1,toSeason:season,completedAt:Math.min(...tradeRecords.filter(t=>t.season===season).map(t=>t.completedAt),...draftOrigins.origins.filter(o=>Number(o.pickKey.split('|')[0])===season).map(o=>o.draftCompletedAt))-1,links,priorFinalOwners:prior.last,nextInitialOwners:startOwners});
    const candidate=carryTradeOrigins({priorOrigins:origins,priorFinalOwners:prior.last,nextInitialOwners:startOwners,verifiedLinks:links});
    carried=candidate.origins;
    const credits=carriedStarterCredits({origins:carried,games,events});
@@ -208,6 +210,6 @@ console.log(JSON.stringify({lineageLinks:lineage.links,ambiguousSides:lineage.am
 if(process.argv.includes('--trade-details'))console.log(JSON.stringify(lineage));
 
 const mixedTrades=tradeRecords.map(t=>({...t,moves:[...t.moves,...pickTransfers.filter(p=>p.transactionId===t.transactionId&&(!draftSelections.has(p.pickKey)||p.completedAt<draftSelections.get(p.pickKey).draft_completed_at)).map(p=>({asset:'pick:'+p.pickKey,from:p.fromRosterId,to:p.toRosterId}))]}));
-const packages=packageReturns({trades:mixedTrades,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events),draftOrigins:draftOrigins.origins});
-console.log(JSON.stringify({packageAncestorSides:packages.rows.length,nonAdditive:true,allocationVerified:false,verdict:'MIXED_PACKAGE_ASSOCIATION_ONLY'}));
+const packages=packageReturns({trades:mixedTrades,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events),draftOrigins:draftOrigins.origins,seasonBoundaries});
+console.log(JSON.stringify({packageAncestorSides:packages.rows.length,nonAdditive:true,allocationVerified:false,verdict:'CROSS_SEASON_MIXED_PACKAGE_CANDIDATE_ONLY'}));
 if(process.argv.includes('--trade-details'))console.log(JSON.stringify(packages));

@@ -98,9 +98,13 @@ for(const [season,leagueId,previous] of chain){
   const creditKey=c=>JSON.stringify(c);
   const revisedKeys=new Set(revised.credits.map(creditKey));
   const lostCredits=result.credits.filter(c=>!revisedKeys.has(creditKey(c)));
-  console.log(JSON.stringify({season,inauguralCandidates,baselineExceptions:result.exceptions.length,revisedExceptions:revised.exceptions.length,baselinePoints:result.recordedPoints,revisedPoints:revised.recordedPoints,lostCredits:lostCredits.length,adopted:false}));
-  // Comparison only; do not replace baseline until evidence is reviewed.
+  console.log(JSON.stringify({season,inauguralCandidates,baselineExceptions:result.exceptions.length,revisedExceptions:revised.exceptions.length,baselinePoints:result.recordedPoints,revisedPoints:revised.recordedPoints,lostCredits:lostCredits.length,adopted:lostCredits.length===0&&revised.exceptions.length<result.exceptions.length}));
+  if(lostCredits.length||revised.exceptions.length>=result.exceptions.length)throw Error('Inaugural correction regression');
+  result=revised;
  }
+ // Emit only remaining exception timelines, including exact timestamps and roster snapshots.
+ const remainingIds=new Set(result.exceptions.map(e=>e.playerId));
+ console.log(JSON.stringify({season,remainingOwnershipEvidence:exceptionEvidence.filter(e=>remainingIds.has(e.playerId)).map(e=>({...e,exceptions:result.exceptions.filter(x=>x.playerId===e.playerId)}))}));
  const tradeIds=new Set(result.credits.map(c=>c.transactionId));
  console.log(JSON.stringify({...summary,candidateTradeStarts:result.credits.length,candidateTradePoints:result.recordedPoints,tradesWithStarterCredit:tradeIds.size,ownershipExceptions:result.exceptions.length,exceptionSamples:result.exceptions.slice(0,12),invalidPlayers:invalidPlayers.size,observedOwnershipEvents:events.length,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,productionTotalsVerified:false}));total+=summary.weeksPassed;blocked+=summary.blockedWeeks.length;missing+=summary.incompleteGames;differences+=summary.officialDifferences;
 }

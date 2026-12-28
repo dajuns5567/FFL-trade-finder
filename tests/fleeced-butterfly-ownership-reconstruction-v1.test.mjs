@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reverseOwnershipCandidate as reverse} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
+import {reverseOwnershipCandidate as reverse,excludeDraftAcquisitionCandidates as exclude} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
 const event=(playerId,fromRosterId,toRosterId,completedAt,transactionId=String(completedAt))=>({playerId,fromRosterId,toRosterId,completedAt,transactionId});
 const roster=(a=[],b=[])=>[{roster_id:1,players:a},{roster_id:2,players:b}];
 test('reverse transfer, acquisition and departure in chronological order',()=>{
@@ -33,4 +33,24 @@ test('postdraft reverse replay recovers selecting roster after later trade',()=>
 test('postdraft reverse replay does not conceal contradictory selecting ownership',()=>{
  const a=reverse({rosters:roster(['rookie']),events:[event('rookie','1','2',150)]});
  assert.equal(a.candidateOwners.rookie,undefined);assert.deepEqual(a.unresolvedPlayers,['rookie']);
+});
+
+const selection={player_id:'rookie',drafted_by_roster_id:'1',draft_completed_at:100};
+test('consistent rookie excluded but inherited veteran retained',()=>{
+ const events=[event('rookie','1','2',150)];
+ const starting=reverse({rosters:roster(['veteran'],['rookie']),events});
+ const a=exclude({starting,postDraft:starting,selections:[selection],events});
+ assert.deepEqual(a.candidateOwners,{veteran:'1'});assert.deepEqual(a.excludedPlayers,['rookie']);assert.equal(a.boundaryVerified,false);assert.equal(a.launchAllowed,false);
+});
+test('earlier and simultaneous rookie transactions prevent exclusion',()=>{
+ const starting=reverse({rosters:roster(['rookie']),events:[]});
+ for(const at of [90,100])assert.deepEqual(exclude({starting,postDraft:starting,selections:[selection],events:[event('rookie',null,'1',at)]}).excludedPlayers,[]);
+});
+test('contradictory or unresolved ownership prevents rookie exclusion',()=>{
+ const starting=reverse({rosters:roster(['rookie']),events:[]});
+ for(const postDraft of [{candidateOwners:{rookie:'2'},unresolvedPlayers:[]},{candidateOwners:{rookie:'1'},unresolvedPlayers:['rookie']}])assert.deepEqual(exclude({starting,postDraft,selections:[selection],events:[]}).excludedPlayers,[]);
+});
+test('duplicate rookie selections rejected',()=>{
+ const starting=reverse({rosters:roster(['rookie']),events:[]});
+ assert.throws(()=>exclude({starting,postDraft:starting,selections:[selection,selection],events:[]}),/Invalid draft selection/);
 });

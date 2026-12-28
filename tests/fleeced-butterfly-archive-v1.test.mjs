@@ -59,3 +59,21 @@ test('boundary chronology includes nontrade ownership changes',()=>{
  args.seasons[0].weeks[0].transactions.push({type:'waiver',status:'complete',transaction_id:'late-waiver',status_updated:201,drops:{p:2}});
  assert.throws(()=>butterflyArchive(args),/Boundary contradicts archived ownership chronology/);
 });
+
+const observedWindow=(patch={})=>({from:120,to:180,season:2024,verified:true,sourceRevision:'fixture-window',...patch});
+const windowObservation=(patch={},extra={})=>({season:2024,game,ownershipVerifiedByPlayer:{p:true},observationWindowByPlayer:{p:observedWindow(patch)},...extra});
+test('archive binds a sourced interval to a unique spell without inventing observedAt',()=>{
+ const a=butterflyArchive(input([trade],{starterObservations:[windowObservation()]})),c=a.credits[0];
+ assert.equal(c.nodeId,a.graph.nodes.find(n=>n.asset==='p').nodeId);assert.equal(c.observedAt,null);assert.equal(c.ownershipVerified,true);assert.equal(c.points,-2);assert.deepEqual(c.observationWindow,observedWindow());assert.equal(a.productionTotalsVerified,false);
+});
+test('archive preserves unresolved interval credits at acquisition and departure endpoints',()=>{
+ for(const patch of [{from:100},{to:200}]){
+  const a=butterflyArchive(input([trade,{type:'waiver',status:'complete',transaction_id:'exit',status_updated:200,drops:{p:2}}],{starterObservations:[windowObservation(patch)]}));
+  assert.equal(a.credits[0].nodeId,null);assert.equal(a.credits[0].points,-2);
+ }
+});
+test('archive rejects unverified ownership, unverified interval, and mixed point/interval evidence',()=>{
+ for(const o of [windowObservation({},{ownershipVerifiedByPlayer:{}}),windowObservation({verified:false}),windowObservation({},{observedAtByPlayer:{p:150}})]){
+  const a=butterflyArchive(input([trade],{starterObservations:[o]}));assert.equal(a.credits[0].nodeId,null);assert.equal(a.credits[0].ownershipVerified,false);
+ }
+});

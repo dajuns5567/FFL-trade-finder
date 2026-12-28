@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-27T23:49:53.181Z",
+  "generatedAt": "2026-12-28T06:22:05.594Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -711,6 +711,18 @@
         "NE"
       ],
       "16": [
+        "PHI",
+        "HOU",
+        "CHI",
+        "GB",
+        "DEN",
+        "BUF",
+        "SEA",
+        "LAR",
+        "IND",
+        "CIN",
+        "MIN",
+        "WSH",
         "ATL",
         "TB",
         "MIA",
@@ -723,18 +735,12 @@
         "CAR",
         "BAL",
         "CLE",
-        "PHI",
-        "HOU",
-        "CHI",
-        "GB",
-        "DEN",
-        "BUF",
-        "SEA",
-        "LAR",
-        "IND",
-        "CIN",
-        "MIN",
-        "WSH"
+        "LV",
+        "TEN",
+        "KC",
+        "SF",
+        "DAL",
+        "JAX"
       ]
     },
     "weekFinalityByWeek": {
@@ -2682,82 +2688,18 @@
       },
       "16": {
         "scheduledGames": 16,
-        "finalGames": 12,
+        "finalGames": 15,
         "ignoredGames": 0,
-        "blockingGames": 4,
+        "blockingGames": 1,
         "complete": false,
         "nullSlots": [],
         "slots": [
           {
-            "id": "401873152",
+            "id": "401873155",
             "state": "blocking",
             "teams": [
-              "LV",
-              "TEN"
-            ]
-          },
-          {
-            "id": "401873153",
-            "state": "blocking",
-            "teams": [
-              "KC",
-              "SF"
-            ]
-          },
-          {
-            "id": "401873146",
-            "state": "final",
-            "teams": [
-              "ATL",
-              "TB"
-            ]
-          },
-          {
-            "id": "401873150",
-            "state": "final",
-            "teams": [
-              "MIA",
-              "LAC"
-            ]
-          },
-          {
-            "id": "401873148",
-            "state": "final",
-            "teams": [
-              "NO",
-              "ARI"
-            ]
-          },
-          {
-            "id": "401873151",
-            "state": "final",
-            "teams": [
-              "NYJ",
-              "NE"
-            ]
-          },
-          {
-            "id": "401873144",
-            "state": "final",
-            "teams": [
-              "PIT",
-              "CAR"
-            ]
-          },
-          {
-            "id": "401873149",
-            "state": "final",
-            "teams": [
-              "BAL",
-              "CLE"
-            ]
-          },
-          {
-            "id": "401873154",
-            "state": "blocking",
-            "teams": [
-              "DAL",
-              "JAX"
+              "DET",
+              "NYG"
             ]
           },
           {
@@ -2809,20 +2751,84 @@
             ]
           },
           {
-            "id": "401873155",
-            "state": "blocking",
+            "id": "401873146",
+            "state": "final",
             "teams": [
-              "DET",
-              "NYG"
+              "ATL",
+              "TB"
+            ]
+          },
+          {
+            "id": "401873150",
+            "state": "final",
+            "teams": [
+              "MIA",
+              "LAC"
+            ]
+          },
+          {
+            "id": "401873148",
+            "state": "final",
+            "teams": [
+              "NO",
+              "ARI"
+            ]
+          },
+          {
+            "id": "401873151",
+            "state": "final",
+            "teams": [
+              "NYJ",
+              "NE"
+            ]
+          },
+          {
+            "id": "401873144",
+            "state": "final",
+            "teams": [
+              "PIT",
+              "CAR"
+            ]
+          },
+          {
+            "id": "401873149",
+            "state": "final",
+            "teams": [
+              "BAL",
+              "CLE"
+            ]
+          },
+          {
+            "id": "401873152",
+            "state": "final",
+            "teams": [
+              "LV",
+              "TEN"
+            ]
+          },
+          {
+            "id": "401873153",
+            "state": "final",
+            "teams": [
+              "KC",
+              "SF"
+            ]
+          },
+          {
+            "id": "401873154",
+            "state": "final",
+            "teams": [
+              "DAL",
+              "JAX"
             ]
           }
         ]
       }
     },
     "diagnostics": {
-      "finalGames": 236,
-      "qualifiedPlayerGames": 15275,
-      "rejectedPlayerGames": 18632,
+      "finalGames": 239,
+      "qualifiedPlayerGames": 15341,
+      "rejectedPlayerGames": 19015,
       "ignoredGames": 0
     }
   },

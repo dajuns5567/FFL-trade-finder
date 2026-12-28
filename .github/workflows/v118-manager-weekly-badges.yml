@@ -1,0 +1,45 @@
+name: V118 manager weekly badge attribution
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'league-hub-v451.js'
+      - 'tests/v118-manager-weekly-badges.test.mjs'
+      - '.github/workflows/v118-manager-weekly-badges.yml'
+      - 'scripts/build-v118-manager-weekly-badges-preview.mjs'
+      - 'scripts/test-v118-release-gate.mjs'
+      - 'netlify.toml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.head_ref == 'fix/v118-manager-weekly-badges'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact V117 source baseline and restricted diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$BASE" = '273df2d4133b2c29898f77c85c390908d14f5505'
+          test "$(git rev-parse "$BASE:league-hub-v451.js")" = 'ea766aa46bd6a7a9db6770cad17c3ec197edee00'
+          test "$(git rev-parse "$HEAD:league-hub-v451.js")" = '95b1654966517db1912145b8be4c6213289180bc'
+          diff -u <(printf '%s\n' .github/workflows/netlify-v101-one-time-release-gate-ci.yml .github/workflows/v118-manager-weekly-badges.yml league-hub-v451.js netlify.toml scripts/build-v118-manager-weekly-badges-preview.mjs scripts/test-v118-release-gate.mjs tests/v118-manager-weekly-badges.test.mjs) <(git diff --name-only "$BASE" "$HEAD" | sort)
+          test "$(git diff --unified=0 "$BASE" "$HEAD" -- league-hub-v451.js | grep -c '^@@')" = 1
+      - name: Run manager attribution regressions
+        run: |
+          node --check league-hub-v451.js
+          node --test tests/v117-manager-draft-profile.test.mjs tests/v118-manager-weekly-badges.test.mjs
+      - name: Reconstruct and validate exact V117-based deployment projection
+        run: node scripts/build-v118-manager-weekly-badges-preview.mjs --rehearse
+      - name: Verify exact fail-closed one-time production gate without publishing
+        run: node scripts/test-v118-release-gate.mjs

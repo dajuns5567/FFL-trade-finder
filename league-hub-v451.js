@@ -1067,8 +1067,21 @@ function weeklyAwardCardsHTML(data=weeklyAwardsCache){
  if(!rows.length)return'';
  return '<div class="lh-card lh-wide"><h3>🏅 Weekly Manager Awards — '+esc(rec.season+' Week '+rec.week)+'</h3><div class="lh-sub">Archived badges are locked to their completed week; provisional finalized-score Hot Seat results are labeled until the weekly award archive catches up.</div><div class="lh-grid">'+rows.map(a=>'<div class="lh-card"><h3>'+esc(a.title)+'</h3><div class="lh-story"><b>'+esc(a.manager_name||teamName(a.roster_id))+'</b><small>'+esc(a.team_name||teamName(a.roster_id))+' • '+esc(a.detail||'')+(a.provisional?' • Current verified result, pending archival':'')+'</small></div></div>').join('')+'</div></div>';
 }
-function managerWeeklyBadgesHTML(id,mgr,data=weeklyAwardsCache){
- const uid=String(mgr?.user_id||''),rid=String(id),badges=(data?.records||[]).flatMap(rec=>(rec.manager_awards||[]).filter(a=>(uid&&a.manager_user_id&&String(a.manager_user_id)===uid)||String(a.roster_id||'')===rid).map(a=>({...a,season:rec.season,week:rec.week,captured_at:rec.captured_at||''}))).sort((a,b)=>Number(b.season)-Number(a.season)||Number(b.week)-Number(a.week));
+// Explicit award recipient wins. Legacy ID-less rows need corroborated historical identity.
+function managerWeeklyBadgeOwner(a,season,assignments){
+ const uid=String(a?.manager_user_id||'');
+ if(uid)return uid;
+ const rid=String(a?.roster_id||''),name=String(a?.manager_name||''),year=Number(season);
+ if(!rid||!name||!Number.isInteger(year)||year<2024)return '';
+ const verified=(assignments||[]).filter(x=>Number(x.season)===year&&x.user_id&&['primary-owner','verified-audit-owner'].includes(x.source));
+ const rosterOwners=new Set(verified.filter(x=>String(x.roster_id)===rid).map(x=>String(x.user_id)));
+ const nameOwners=new Set(verified.filter(x=>String(x.sleeper_id||'')===name).map(x=>String(x.user_id)));
+ if(rosterOwners.size!==1||nameOwners.size!==1)return '';
+ const owner=rosterOwners.values().next().value;
+ return nameOwners.has(owner)&&verified.some(x=>String(x.roster_id)===rid&&String(x.user_id)===owner&&String(x.sleeper_id||'')===name)?owner:'';
+}
+function managerWeeklyBadgesHTML(id,mgr,data=weeklyAwardsCache,assignments=managerCache?.assignments){
+ const uid=String(mgr?.user_id||''),badges=(data?.records||[]).flatMap(rec=>(rec.manager_awards||[]).filter(a=>uid&&managerWeeklyBadgeOwner(a,rec.season,assignments)===uid).map(a=>({...a,season:rec.season,week:rec.week,captured_at:rec.captured_at||''}))).sort((a,b)=>Number(b.season)-Number(a.season)||Number(b.week)-Number(a.week));
  if(!badges.length)return'<div class="lh-sub">No weekly manager badges yet.</div>';
  return '<div class="lh-weekly-badges">'+badges.map(a=>'<span class="lh-weekly-badge">'+esc(a.title)+' • '+esc(a.season+' Week '+a.week)+(a.provisional?' • Current completed-week result, pending archival':a.captured_at?' • '+esc(date(a.captured_at)):'')+'</span>').join('')+'</div>';
 }

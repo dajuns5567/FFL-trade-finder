@@ -17,7 +17,10 @@ export function integrateDraftTimeline(timeline,drafts){
    const playerId=String(p.player_id),a=auditByPick.get(pickNo),rawRosterId=String(p.roster_id);
    if(season!==2024&&(!a||a.player_id!==playerId))throw Error('Draft player mismatch');
    const rosterId=a?.drafted_by_roster_id??rawRosterId;
-   if(!/^(?:[1-9]|[12][0-9]|3[012])$/.test(rosterId)||!/^(?:[1-9]|[12][0-9]|3[012])$/.test(rawRosterId))throw Error('Invalid selecting roster');
+   const validRoster=v=>typeof v==='string'&&/^(?:[1-9]|[12][0-9]|3[012])$/.test(v);
+   if(!validRoster(rosterId)||(!validRoster(rawRosterId)&&!a))throw Error('Invalid selecting roster: '+JSON.stringify({season,pickNo,playerId,rawRosterId,rosterId,audited:!!a}));
+   // An independently audited rookie selection may recover an invalid raw roster field.
+   // Preserve the raw field verbatim; do not infer an inaugural owner from a draft slot.
    if(rosterId!==rawRosterId)corrections.push({season,playerId,pickNo,rawRosterId,rosterId});
    const row=players.get(playerId)??{playerId,events:[],draftSelections:[],ownershipIntervalsVerified:false};
    row.draftSelections.push({season,leagueId,draftId:draft.draft_id,pickNo,playerId,rawRosterId,rosterId,pickKey:a?.pickKey??null,draftCompletedAt:draft.last_picked,selectedAt:null,source:a?.source??'observed inaugural Sleeper selection'});

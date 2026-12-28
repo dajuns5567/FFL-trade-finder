@@ -8,3 +8,6 @@ test('duplicate selection rejected',()=>{const {timeline,drafts}=fixture();draft
 test('missing audited evidence rejected',()=>{const {timeline,drafts}=fixture();drafts[1].audited.clear();assert.throws(()=>integrate(timeline,drafts));});
 test('conflicting player rejected',()=>{const {timeline,drafts}=fixture();drafts[1].picks[0].player_id='wrong';assert.throws(()=>integrate(timeline,drafts));});
 test('missing season rejected',()=>{const {timeline,drafts}=fixture();assert.throws(()=>integrate(timeline,drafts.slice(0,2)));});
+test('invalid raw rookie roster recovered only with matching audited selection',()=>{const {timeline,drafts}=fixture();drafts[1].picks[0].roster_id=null;const r=integrate(timeline,drafts),p=r.players.find(p=>p.playerId==='p2025-1').draftSelections[0];assert.equal(p.rawRosterId,'null');assert.equal(p.rosterId,'2');});
+test('invalid raw inaugural roster fails with record identity',()=>{const {timeline,drafts}=fixture();drafts[0].picks[0].roster_id=null;assert.throws(()=>integrate(timeline,drafts),/2024.*p2024-1/);});
+test('invalid audited owner never accepted',()=>{const {timeline,drafts}=fixture();drafts[1].audited.values().next().value.drafted_by_roster_id='0';assert.throws(()=>integrate(timeline,drafts),/Invalid selecting roster/);});

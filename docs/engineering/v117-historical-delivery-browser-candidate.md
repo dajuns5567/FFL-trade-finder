@@ -1,0 +1,3 @@
+# Historical delivery browser helper acceptance
+
+Local loopback-only Chromium harness uses actual pinned package and exact extracted loader/render helpers from both script copies. Verifies disabled default, no startup fetch, one coalesced request per browser context, digest validation, cached results and actual acquisition panels. Requires existing Playwright/Chromium; no installation or deployment authorized. This is helper-level browser integration, not full application navigation or actual device acceptance. Full navigation and activation boundary remain pending. Owner clarification on gained/surrendered/net production added to existing H02a canonical acceptance scope. launchAllowed=false.

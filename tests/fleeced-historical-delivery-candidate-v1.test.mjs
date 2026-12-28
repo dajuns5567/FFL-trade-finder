@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {historicalDeliveryCandidate as build} from '../scripts/build-historical-delivery-candidate.mjs';
+const p={schema:1,mode:'expanded-candidate',franchiseContinuityVerified:false,productionTotalsVerified:false,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,players:[],franchises:Array.from({length:32},(_,i)=>({rosterId:String(i+1)})),coverage:[2024,2025,2026].map(season=>({season,completedThrough:season===2026?15:17})),sourceRevision:'p'};
+const a={schema:1,franchiseContinuityVerified:false,assets:[],franchises:[],sourceRevision:'a'};
+const pl=(v=p)=>'HISTORICAL_SNAPSHOT '+JSON.stringify(v)+'\n'+JSON.stringify({verdict:'HISTORICAL_SNAPSHOT_CANDIDATE_PASS'});
+const al=(v=a)=>'ACQUISITION_PREVIEW_EVIDENCE '+JSON.stringify(v)+'\n'+JSON.stringify({verdict:'FRANCHISE_ACQUISITION_ARCHIVE_CANDIDATE_PASS'});
+test('candidate package deterministic and flags preserved',()=>{const r=build(pl(),al());assert.deepEqual(r,build(pl(),al()));assert.match(r.digest,/^[a-f0-9]{64}$/);assert.equal(r.production.productionTotalsVerified,false);assert.equal(r.acquisition.franchiseContinuityVerified,false);});
+test('missing or repeated evidence and missing pass rejected',()=>{assert.throws(()=>build(pl(),''));assert.throws(()=>build(pl()+'\n'+pl(),al()));assert.throws(()=>build(pl().split('\n')[0],al()));});
+test('unexpected coverage or certification rejected',()=>{assert.throws(()=>build(pl({...p,productionTotalsVerified:true}),al()));assert.throws(()=>build(pl({...p,coverage:[]}),al()));assert.throws(()=>build(pl(),al({...a,franchiseContinuityVerified:true})));});

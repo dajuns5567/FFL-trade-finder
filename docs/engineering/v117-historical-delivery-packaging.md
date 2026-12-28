@@ -1,0 +1,3 @@
+# Automatic historical delivery: candidate packaging stage
+
+Create a deterministic combined candidate package from existing successful production and acquisition audit output, preserving source revisions, fixed coverage and uncertified flags. Standalone local-only builder writes a new JSON file, refuses overwrite, no active build or deployment changes. Three fixture tests pending. Structural envelope checks are not independent certification or cryptographic authentication of the logs. Next: explicit public-field projection, integrity validation and lazy navigation delivery with no startup fetch. launchAllowed=false.

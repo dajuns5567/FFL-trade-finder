@@ -1,0 +1,3 @@
+# H02a descendant production foundation
+
+Root bilateral side comparisons use unique actual starter credits bound to dated ownership spells, common explicit regular-season coverage windows, signed scores and null missing evidence. Shared credits excluded from both sides, unresolved credits counted separately. No complete net certification or counterfactual claims. Eight additional tests pending, 22 new tests total. Archive adapter must establish dated ownership evidence, season-specific receiving roster and full matched observation windows; graph and ledger hardening still pending. No public runtime change. launchAllowed=false.

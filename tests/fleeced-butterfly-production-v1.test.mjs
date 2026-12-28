@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {butterflyGraph} from '../fleeced-butterfly-graph-v1.mjs';
+import {butterflyProduction} from '../fleeced-butterfly-production-v1.mjs';
+const m=(asset,from='1',to='2')=>({asset,from,to});
+const t=(transactionId,completedAt,moves)=>({transactionId,completedAt,season:2026,rosterIds:['1','2'],moves});
+const graph=butterflyGraph({trades:[t('a',10,[m('x'),m('y','2','1')]),t('b',20,[m('x','2','1'),m('z')])]});
+const c=(asset,rosterId,week,points,observedAt)=>({nodeId:graph.nodes.find(n=>n.asset===asset&&n.roster===rosterId).nodeId,playerId:asset,rosterId,season:2026,week,points,observedAt,ownershipVerified:true});
+const calc=credits=>butterflyProduction({graph,transactionId:'a',rosterId:'2',credits,coverage:[{season:2026,firstWeek:1,completedThrough:15}]});
+test('direct and descendant production counted once, signed net preserved',()=>{const r=calc([c('x','2',1,10,15),c('z','2',2,-3,25),c('y','1',1,20,15)]);assert.equal(r.pointsGained,7);assert.equal(r.pointsSurrendered,20);assert.equal(r.observedNet,-13);assert.equal(r.completeNet,null);});
+test('missing opposing credit never assumed zero',()=>{const r=calc([c('x','2',1,10,15)]);assert.equal(r.pointsSurrendered,null);assert.equal(r.observedNet,null);});
+test('duplicate player week fails closed',()=>{const a=c('x','2',1,10,15);assert.throws(()=>calc([a,a]),/Duplicate/);});
+test('out of window credit rejected',()=>assert.throws(()=>calc([c('x','2',16,10,15)]),/Invalid starter/));
+test('credit after ownership spell closed rejected',()=>assert.throws(()=>calc([c('x','2',2,10,25)]),/ownership spell/));
+test('unresolved credit remains explicit',()=>{const r=calc([{...c('x','2',1,10,15),nodeId:null}]);assert.equal(r.unresolvedCredits,1);assert.equal(r.pointsGained,null);});
+test('mismatched receiving roster rejected',()=>assert.throws(()=>calc([{...c('x','2',1,10,15),rosterId:'1'}]),/receiving roster/));
+test('both root sides reverse observed net symmetrically',()=>{const credits=[c('x','2',1,10,15),c('y','1',1,20,15)],r=calc(credits),s=butterflyProduction({graph,transactionId:'a',rosterId:'1',credits,coverage:r.observationWindows});assert.equal(s.observedNet,-r.observedNet);});

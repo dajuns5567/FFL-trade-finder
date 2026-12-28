@@ -2,7 +2,7 @@
 // No inferred boundary dates or lineup lock timestamps; unmatched evidence remains unresolved.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {reverseOwnershipCandidate} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
+import {reverseOwnershipCandidate,excludeDraftAcquisitionCandidates} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
 import {auditedDraftResultsForLeague} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 import {butterflyArchive} from '../fleeced-butterfly-archive-v1.mjs';
 import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
@@ -58,7 +58,7 @@ for(const s of seasons){
   const draftOnly=matched.filter(d=>!earlier.has(d.player_id));
   // Exclude only rookies whose replay is consistent and has no earlier transaction.
   // Earlier/simultaneous movements remain ambiguous; never invent a selection time.
-  for(const d of draftOnly)if(result.candidateOwners[d.player_id]===d.drafted_by_roster_id)excludedDraftPlayers.add(d.player_id);
+  for(const p of excludeDraftAcquisitionCandidates({starting:result,postDraft:post,selections,events}).excludedPlayers)excludedDraftPlayers.add(p);
   console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_ACQUISITION_RECONCILIATION',season:s.season,selections:selections.length,matchedAtDraftCompletion:matched.length,unresolved:selections.length-matched.length,noEarlierTransaction:draftOnly.length,boundaryVerified:false,launchAllowed:false}));
  }
  const prior=snapshots.get(s.season-1),priorOwners=new Map(),duplicates=new Set();

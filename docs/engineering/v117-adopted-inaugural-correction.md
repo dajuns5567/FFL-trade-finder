@@ -1,0 +1,3 @@
+# Adopted inaugural correction evidence
+
+Owner run be0c237c16a6371a149dbe0da3f94cf62ca48f52: adopted:true, lostCredits0, 2024 520 starts/5938.95 points/51 trades/3 exceptions; 2025 774/9647.84/78/3; 2026 572/6991.71/60/3. Total1866 starts/22578.50 points/189 trades/9 exceptions. 49 weeks, zero scoring differences. Remaining IDs 2024:2028,8116,5973; 2025:2374,3271,8917; 2026:13277,8122,7607. Evidence suggests offseason week grouping, repeated same-week spells, draft resets and endpoint-week mismatch (shared trade 1418517961118867456). Do not assume exact scoring-week mapping or silently resolve trade/nontrade ambiguity. Candidate only; launchAllowed=false.

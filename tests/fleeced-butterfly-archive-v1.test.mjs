@@ -14,3 +14,7 @@ test('actual signed points preserved but undated attribution unresolved',()=>{co
 test('explicit dated same-season evidence binds unique spell',()=>{const a=butterflyArchive(input([trade],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:150},ownershipVerifiedByPlayer:{p:true}}]}));assert.equal(a.credits[0].ownershipVerified,true);});
 test('duplicate starter credits rejected',()=>assert.throws(()=>butterflyArchive(input([trade],{starterObservations:[{season:2024,game},{season:2024,game}]})),/Duplicate/));
 test('undated boundary rejected',()=>assert.throws(()=>butterflyArchive(input([trade],{seasonBoundaries:[{fromSeason:2024,toSeason:2025}]})),/boundary/));
+
+test('starter at exact acquisition time remains unresolved',()=>{const a=butterflyArchive(input([trade],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:100},ownershipVerifiedByPlayer:{p:true}}]}));assert.equal(a.credits[0].nodeId,null);});
+test('dated starter without independent verification remains unresolved',()=>{const a=butterflyArchive(input([trade],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:150}}]}));assert.equal(a.credits[0].nodeId,null);});
+test('dated starter after nontrade exit remains unresolved',()=>{const a=butterflyArchive(input([trade,{type:'waiver',status:'complete',transaction_id:'w',status_updated:200,drops:{p:2}}],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:201},ownershipVerifiedByPlayer:{p:true}}]}));assert.equal(a.credits[0].nodeId,null);});

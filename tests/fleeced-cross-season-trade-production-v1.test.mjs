@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {carryTradeOrigins,carriedStarterCredits} from '../fleeced-cross-season-trade-production-v1.mjs';
+const origin={playerId:'p',rosterId:'1',transactionId:'t',originSeason:2024};
+const input=()=>({priorOrigins:[origin],priorFinalOwners:{p:'1'},nextInitialOwners:{p:'2'},verifiedLinks:[{fromRosterId:'1',toRosterId:'2'}]});
+test('verified continuity carries original transaction',()=>assert.deepEqual(carryTradeOrigins(input()).origins,[{...origin,rosterId:'2'}]));
+test('same roster number alone is not continuity',()=>assert.equal(carryTradeOrigins({...input(),verifiedLinks:[],nextInitialOwners:{p:'1'}}).origins.length,0));
+test('changed ownership terminates carryover',()=>assert.equal(carryTradeOrigins({...input(),nextInitialOwners:{p:'3'}}).origins.length,0));
+test('ambiguous links fail closed',()=>assert.equal(carryTradeOrigins({...input(),verifiedLinks:[...input().verifiedLinks,{fromRosterId:'1',toRosterId:'3'}]}).unresolved.length,1));
+const game={week:1,status:'complete',rosterId:'2',players:[{playerId:'p',points:10}]};
+test('carryover credits actual starter only before ownership changes',()=>{const origins=carryTradeOrigins(input()).origins;assert.equal(carriedStarterCredits({origins,games:[game],events:[]})[0].points,10);assert.equal(carriedStarterCredits({origins,games:[game],events:[{playerId:'p',week:1}]}).length,0);});
+test('duplicate starts rejected',()=>assert.throws(()=>carriedStarterCredits({origins:[],games:[game,game],events:[]})));

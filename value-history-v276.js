@@ -2282,11 +2282,52 @@ const loadHistoricalDeliveryCandidate=createHistoricalDeliveryLoader({
  verifyDigest:async(body,digest)=>{if(digest!=='1cf712014780b69b7c908cbea4d020c48487dd50fb7def822414aacd7829a5a3')return false;const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===digest;},
  install:data=>{globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__=data.production;globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__=data.acquisition;}
 });
+function createAcquisitionProductionExtensionLoader({enabled,fetchData,verifyDigest,install,now=()=>Date.now()}){
+ let pending=null,loaded=false,retryAt=0;
+ return function load(){
+  if(!enabled()||loaded||now()<retryAt)return Promise.resolve(false);
+  if(pending)return pending;
+  pending=Promise.resolve().then(fetchData).then(async data=>{
+   if(data?.schema!==1||data.kind!=='ffl-acquisition-production-extension'||data.baseDigest!=='1cf712014780b69b7c908cbea4d020c48487dd50fb7def822414aacd7829a5a3'||data.productionTotalsVerified!==false||data.franchiseContinuityVerified!==false||data.matchedStarts!==2930||data.unresolvedStarts!==230||!Array.isArray(data.assets)||data.assets.length!==1060||!Array.isArray(data.franchises)||data.franchises.length!==31||!Array.isArray(data.coverage)||JSON.stringify(data.coverage.map(c=>[c.season,c.completedThrough]))!=='[[2024,17],[2025,17],[2026,15]]')throw Error('Invalid acquisition production extension');
+   const {digest,...body}=data;if(digest!=='8e9f03ffed4ad60acbb8ab9cdef21cdca6b7b4ba31cf286511cbad77993b38a6'||!await verifyDigest(body,digest))throw Error('Extension digest mismatch');
+   install(data);loaded=true;return true;
+  }).catch(()=>{retryAt=now()+60000;return false;}).finally(()=>{pending=null;});
+  return pending;
+ };
+}
+const loadAcquisitionProductionExtension=createAcquisitionProductionExtensionLoader({
+ enabled:()=>globalThis.__FFL_ENABLE_HISTORICAL_DELIVERY_CANDIDATE__===true&&globalThis.__FFL_ENABLE_ACQUISITION_PRODUCTION_EXTENSION__===true&&!globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,
+ fetchData:async()=>{const r=await fetch('/data/acquisition-production-extension.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Extension unavailable');const raw=await r.text();if(raw.length>2000000)throw Error('Extension too large');return JSON.parse(raw);},
+ verifyDigest:async(body,digest)=>{const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===digest;},
+ install:data=>{globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__=data;}
+});
+function loadHistoricalProductionCandidates(){
+ return Promise.all([loadHistoricalDeliveryCandidate(),loadAcquisitionProductionExtension()]).then(results=>results.some(Boolean));
+}
+function acquisitionProductionCandidateMarkup(snapshot,id,kind){
+ if(snapshot?.schema!==1||snapshot.productionTotalsVerified!==false||snapshot.franchiseContinuityVerified!==false||!Array.isArray(snapshot.assets)||!Array.isArray(snapshot.franchises))return '';
+ const number=n=>n===null?'Unavailable':Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:2}):'Unavailable';
+ const sum=(rs,k)=>{const valid=rs.filter(r=>Number.isFinite(r[k]));return valid.length?valid.reduce((n,r)=>n+r[k],0):null;};
+ let title,rows,coverage;
+ if(kind==='team'){
+  const matches=snapshot.franchises.filter(r=>r.currentRosterId===String(id));if(matches.length!==1)return '';
+  const r=matches[0];title='Acquisition production — franchise';
+  rows=[['Observed points gained',r.pointsGained],['Observed points surrendered',r.pointsSurrendered],['Observed net production',r.observedNet],['Allocated acquisition cost',r.allocatedCost],['Matched acquisition cost',r.pairedCost],['Matched starter points',r.pairedPoints],['Points per 1,000 matched value',r.observedPointsPer1000]];
+  coverage=r.observedReceivedAssets+'/'+r.receivedAssets+' received assets with observed production; '+r.observedSurrenderedAssets+'/'+r.surrenderedAssets+' surrendered assets with observed production; '+r.pairedAssets+' positive-cost production pairs.';
+ }else{
+  const rs=snapshot.assets.filter(a=>a.playerId===String(id));if(!rs.length)return '';
+  const paired=rs.filter(a=>Number.isFinite(a.observedPoints)&&a.allocatedCost>0),cost=sum(paired,'allocatedCost'),points=sum(paired,'observedPoints');
+  title='Acquisition production — player';
+  rows=[['Observed starter appearances',sum(rs,'observedStarts')],['Observed starter points',sum(rs,'observedPoints')],['Allocated acquisition cost',sum(rs,'allocatedCost')],['Matched acquisition cost',cost],['Matched starter points',points],['Points per 1,000 matched value',cost>0?1000*points/cost:null]];
+  coverage=rs.filter(a=>a.observedPoints!==null).length+'/'+rs.length+' acquisitions with observed production; '+paired.length+' positive-cost production pairs. Includes final traded-pick conversions where linked.';
+ }
+ return '<details class="vh-card"><summary><b>'+esc(title)+'</b></summary><div class="vh-sub">Historical candidate · 2024–25 through Week 17; 2026 through Week 15. '+esc(coverage)+' 230 league-wide starter credits unresolved. Observed subsets only; not complete returns or hypothetical lost lineup points. Franchise continuity and production attribution pending certification.</div><div class="vh-table-wrap"><table class="vh-table"><tbody>'+rows.map(([label,value])=>'<tr><th>'+esc(label)+'</th><td>'+esc(number(value))+'</td></tr>').join('')+'</tbody></table></div></details>';
+}
 async function loadPlayer(id){
   const key=String(id),sequence=++playerProfileLoadSequence;
   const box=document.getElementById('vhContent');if(!box)return;
   // Start the independent full scoring read at navigation time, not after the history network request.
-  const historicalRead=loadHistoricalDeliveryCandidate();
+  const historicalRead=loadHistoricalProductionCandidates();
   const scoringRead=currentView==='player'&&String(currentPlayerId)===key?loadPlayerScoring(key):Promise.resolve();
   // Never leave another player's profile visible while changing selection.
   // A valid navigation cache resolves this placeholder in the next microtask.
@@ -2360,7 +2401,7 @@ function renderTrackMyTeam(){
 async function loadTrackedTeam(){
   currentView='team';syncSubnav();const host=document.getElementById('vhTrackedTeam');if(!host)return;
   if(!trackedTeamId){host.innerHTML='';return}
-  const historicalTeamId=String(trackedTeamId),historicalRead=loadHistoricalDeliveryCandidate(),isCurrent=()=>currentView==='team'&&String(trackedTeamId)===historicalTeamId&&document.getElementById('vhTrackedTeam')===host;
+  const historicalTeamId=String(trackedTeamId),historicalRead=loadHistoricalProductionCandidates(),isCurrent=()=>currentView==='team'&&String(trackedTeamId)===historicalTeamId&&document.getElementById('vhTrackedTeam')===host;
   host.innerHTML='<div class="vh-card"><div class="vh-empty">Refreshing team market history…</div></div>';
   const ids=(state.allAssets||[]).filter(a=>a?.type==='player'&&String(a.owner)===String(trackedTeamId)).map(a=>String(a.id));
   let netData={points:[],player_count:ids.length};
@@ -2602,6 +2643,7 @@ function renderTrackedTeamTable(netData={points:[]}){
     ${teamAttributionCard(owned,netData,trackedTeamId)}
     ${franchiseLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,trackedTeamId)}
     ${franchiseAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,trackedTeamId)}
+    ${acquisitionProductionCandidateMarkup(globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,trackedTeamId,'team')}
     <div class="vh-grid-2">
       <div class="vh-card vh-mover-card"><div class="vh-card-head"><div><h3>Top Value Risers — ${periodLabel(vr,marketCache)}</h3><div class="vh-sub">Largest value gains on ${esc(teamName(trackedTeamId))}</div></div>${moverCardActions('team','valueRisers',vr)}</div>${moverRows(applyMoverPool(periodRows('valueRisers',vr),'team','valueRisers'))}</div>
       <div class="vh-card vh-mover-card"><div class="vh-card-head"><div><h3>Top Value Fallers — ${periodLabel(vf,marketCache)}</h3><div class="vh-sub">Largest value declines on ${esc(teamName(trackedTeamId))}</div></div>${moverCardActions('team','valueFallers',vf)}</div>${moverRows(applyMoverPool(periodRows('valueFallers',vf),'team','valueFallers'))}</div>
@@ -2852,7 +2894,7 @@ function playerLegacyPreviewMarkup(snapshot,id){
 }
 function renderPlayerProfile(id,allPts,period='ALL'){
   const box=document.getElementById('vhContent');if(!box)return;
-  if(!allPts.length){const live=livePlayerMeta(id);box.innerHTML=`<div class="vh-profile-back"><button class="secondary small" data-vh-dashboard>← Market dashboard</button></div><div class="vh-card"><h2>${esc(playerName(id))}</h2><div class="vh-current"><small>Current Player Values price</small><div class="vh-big">${live.value>0?fmt(live.value):'—'}</div><span>${live.overall?'Overall #'+live.overall:'Unranked'} • ${esc(live.pos)} #${live.posRank||'—'}</span></div><div class="vh-empty">No historical observations recorded yet. The current value is live and has not been added to the archive; historical movement remains unavailable until a verified snapshot exists.</div></div>${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}`;return}
+  if(!allPts.length){const live=livePlayerMeta(id);box.innerHTML=`<div class="vh-profile-back"><button class="secondary small" data-vh-dashboard>← Market dashboard</button></div><div class="vh-card"><h2>${esc(playerName(id))}</h2><div class="vh-current"><small>Current Player Values price</small><div class="vh-big">${live.value>0?fmt(live.value):'—'}</div><span>${live.overall?'Overall #'+live.overall:'Unranked'} • ${esc(live.pos)} #${live.posRank||'—'}</span></div><div class="vh-empty">No historical observations recorded yet. The current value is live and has not been added to the archive; historical movement remains unavailable until a verified snapshot exists.</div></div>${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}${acquisitionProductionCandidateMarkup(globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,id,'player')}`;return}
   const meta=livePlayerMeta(id),pts=periodPoints(allPts,period),first=pts[0],last=pts[pts.length-1],delta=Number(last.value)-Number(first.value),pct=Number(first.value)?delta/Number(first.value)*100:0,vals=pts.map(p=>Number(p.value)),pmin=Math.min(...vals),pmax=Math.max(...vals),allVals=allPts.map(p=>Number(p.value)),allMin=Math.min(...allVals),allMax=Math.max(...allVals),bestOverall=Math.min(...allPts.map(p=>Number(p.overall))),bestPos=Math.min(...allPts.map(p=>Number(p.posRank))),lowestPos=Math.max(...allPts.map(p=>Number(p.posRank))),highPoint=allPts.find(p=>Number(p.value)===allMax),lowPoint=allPts.find(p=>Number(p.value)===allMin),bestOverallPoint=allPts.find(p=>Number(p.overall)===bestOverall),scoring=playerScoringCache.get(String(id))||null,scoringLoading=!playerScoringCompleteAt.has(String(id));
   const periodModelBoundary=pts.some((p,i)=>i>0&&chartEraChange(pts[i-1],p));
   // Keep the all-time archive intact. If ALL or a selected window crosses
@@ -2919,7 +2961,7 @@ function renderPlayerProfile(id,allPts,period='ALL'){
     </div><div class="tiny muted" style="margin-top:10px">Scoring milestones use Sleeper weekly regular-season stats and this league’s scoring settings. Informational only.</div></div>
   </div>
   ${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}
-  ${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}
+  ${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}${acquisitionProductionCandidateMarkup(globalThis.__FFL_LOCAL_ACQUISITION_PRODUCTION_EXTENSION__,id,'player')}
   ${similarPlayersSection(id)}`;
   setTimeout(()=>fitValueHistoryCellText(box),0);
 }

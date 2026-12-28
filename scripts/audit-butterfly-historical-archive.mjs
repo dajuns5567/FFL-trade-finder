@@ -35,6 +35,13 @@ const a=butterflyArchive({seasons,sourceRevision:revision+':'+digest,starterObse
 assert.equal(a.draftReconciliation.length,a.draftOrigins.length);
 assert.equal(a.draftReconciliation.filter(d=>d.graphConverted).length,a.graph.edges.filter(e=>e.kind==='exact-draft').length);
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_RECONCILIATION',candidates:a.draftOrigins.length,converted:a.draftReconciliation.filter(d=>d.graphConverted).length,unresolved:a.draftReconciliation.filter(d=>!d.graphConverted).reduce((m,d)=>(m[d.reason]=(m[d.reason]??0)+1,m),{}),launchAllowed:false}));
+// Distinguish missing season continuity from other unresolved draft conditions.
+const unresolvedDrafts=a.draftReconciliation.filter(d=>!d.graphConverted).map(d=>{
+ const transfer=a.pickTransfers.find(p=>p.transactionId===d.transactionId&&p.pickKey===d.pickKey);
+ const parent=a.graph.nodes.find(n=>n.asset==='pick:'+d.pickKey&&n.transactionId===d.transactionId&&n.roster===d.rosterId);
+ return {pickKey:d.pickKey,transactionId:d.transactionId,acquisitionSeason:transfer?.season??null,draftSeason:Number(d.pickKey.split('|')[0]),lastSpellSeason:parent?.ownershipSpells.at(-1)?.season??null,reason:d.reason};
+});
+console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_BOUNDARY_GAPS',crossSeason:unresolvedDrafts.filter(d=>d.lastSpellSeason!==null&&d.lastSpellSeason<d.draftSeason).length,other:unresolvedDrafts.filter(d=>d.lastSpellSeason===null||d.lastSpellSeason>=d.draftSeason).length,details:unresolvedDrafts,launchAllowed:false}));
 const sum=k=>counts.reduce((n,c)=>n+c[k],0);
 assert.equal(a.trades.length,sum('trades'));assert.equal(a.trades.length,281);
 assert.equal(a.trades.flatMap(t=>t.moves).filter(m=>!m.asset.startsWith('pick:')).length,sum('playerTransfers'));assert.equal(sum('playerTransfers'),512);

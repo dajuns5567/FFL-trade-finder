@@ -1,3 +1,4 @@
+import {historicalSnapshot} from '../fleeced-historical-snapshot-v1.mjs';
 import {franchiseProduction} from '../fleeced-franchise-production-v1.mjs';
 import {packageReturns} from '../fleeced-package-return-v1.mjs';
 import {traceTradeReturns} from '../fleeced-trade-return-lineage-v1.mjs';
@@ -224,3 +225,11 @@ if(process.argv.includes('--franchise-details'))console.log(JSON.stringify(franc
 if(process.argv.includes('--credit-evidence'))console.log('CREDIT_EVIDENCE '+JSON.stringify(allCredits.map(c=>({season:c.season,week:c.week,playerId:c.playerId,rosterId:c.rosterId,transactionId:c.transactionId,points:c.points}))));
 
 if(process.argv.includes('--franchise-preview-evidence'))console.log('FRANCHISE_PREVIEW_EVIDENCE '+JSON.stringify(franchise));
+
+if(process.argv.includes('--historical-snapshot')){
+ const {createHash}=await import('node:crypto');
+ const revision=createHash('sha256').update(JSON.stringify({seasons:seasons.map(({season,leagueId,games})=>({season,leagueId,games})),credits:allCredits})).digest('hex');
+ const snapshot=historicalSnapshot({seasons,credits:allCredits,sourceRevision:revision,mode:process.argv.includes('--candidate-franchise-links')?'expanded-candidate':'manager-only'});
+ console.log('HISTORICAL_SNAPSHOT '+JSON.stringify(snapshot));
+ console.log(JSON.stringify({verdict:'HISTORICAL_SNAPSHOT_CANDIDATE_PASS',sourceRevision:revision,franchises:snapshot.franchises.length,players:snapshot.players.length,starts:snapshot.players.reduce((n,p)=>n+p.starts,0),points:snapshot.players.reduce((n,p)=>n+p.points,0),productionTotalsVerified:false}));
+}

@@ -66,6 +66,14 @@ for(const s of seasons){
  const disputed=new Set(result.unresolvedPlayers);
  const affected=starterObservations.filter(o=>o.season===s.season).flatMap(o=>o.game.players.filter(p=>disputed.has(p.playerId)).map(p=>({playerId:p.playerId,week:o.game.week,rosterId:o.game.rosterId,points:p.points})));
  console.log(JSON.stringify({diagnostic:'BUTTERFLY_REVERSE_OWNERSHIP_CONTRADICTIONS',season:s.season,issues:result.issues,affectedStarterCredits:affected.length,affectedPoints:affected.reduce((n,p)=>n+p.points,0),affected,launchAllowed:false}));
+ // Trace each contradiction to its raw completed transaction and snapshot evidence.
+ const traces=[...disputed].sort().map(playerId=>{
+  const snapshotOwners=snapshots.get(s.season).filter(r=>(r.players??[]).includes(playerId)).map(r=>String(r.roster_id));
+  const rawEvents=s.weeks.flatMap(w=>w.transactions.filter(t=>t.status==='complete'&&(Object.hasOwn(t.adds??{},playerId)||Object.hasOwn(t.drops??{},playerId))).map(t=>({week:w.week,id:t.transaction_id,type:t.type,at:t.status_updated,add:t.adds?.[playerId]??null,drop:t.drops?.[playerId]??null})));
+  return {playerId,snapshotOwners,rawEvents,normalizedEvents:events.filter(e=>e.playerId===playerId).sort((a,b)=>b.completedAt-a.completedAt)};
+ });
+ assert.equal(traces.length,disputed.size);
+ console.log(JSON.stringify({diagnostic:'BUTTERFLY_CONTRADICTION_SOURCE_TRACE',season:s.season,traces,launchAllowed:false}));
  const prior=snapshots.get(s.season-1),priorOwners=new Map(),duplicates=new Set();
  for(const r of prior??[])for(const p of r.players??[]){if(priorOwners.has(p))duplicates.add(p);else priorOwners.set(p,String(r.roster_id));}
  const candidates=Object.entries(result.candidateOwners);

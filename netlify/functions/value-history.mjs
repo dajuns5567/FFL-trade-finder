@@ -1308,7 +1308,7 @@ function normalizeCompletedTrade(tx,week,season,teamNames,draftResults,draftSeas
       return{season:pickSeason,round,original_roster_id:original,drafted_player_id:mapped?.player_id||null,draft_slot:mapped?.draft_slot||null,pick_no:mapped?.pick_no||null,draft_id:mapped?.draft_id||null,draft_result_source:mapped?.source||null,draft_completed_at:mapped?.draft_completed_at||null,settlement_status:mapped?.settlement_status||null,received_by_roster_id:rosterId,drafted_by_roster_id:selectingRoster,drafted_by_team_name:selectingRoster?selectionNames?.[selectingRoster]||null:null};
     })
   }));
-  return{id:String(tx.transaction_id||''),created,season:Number(season)||null,week:Number(week)||null,roster_ids:rosterIds,team_names:teamNames||{},sides};
+  return{id:String(tx.transaction_id||''),created,season:Number(season)||null,week:Number(week)||null,roster_ids:rosterIds,team_names:teamNames||{},sides,...(Array.isArray(tx.waiver_budget)&&tx.waiver_budget.length?{hasWaiverBudget:true}:{})};
 }
 async function importedCompletedTrades({forceLive=false}={}){
   const now=Date.now();if(!forceLive&&tradeAuditCache&&now-tradeAuditCache.t<60000)return tradeAuditCache.value;

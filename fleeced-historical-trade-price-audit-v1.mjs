@@ -17,6 +17,7 @@ export function auditHistoricalTradePrices(entries,{maxAgeMs=36*3600000}={}){
   else if(ageMs<0)reasons.add('future-snapshot');
   else if(ageMs>maxAgeMs)reasons.add('stale-snapshot');
   if(!valuationEra)reasons.add('missing-valuation-era');
+  if(trade.hasWaiverBudget===true)reasons.add('unsupported-waiver-budget');
   const trusted=reasons.size===0;
   const rows=(kind)=>{const map=new Map();for(const row of (kind==='player'?snapshot?.rows:snapshot?.picks)||[]){const id=String(row.id);map.set(id,map.has(id)?null:row);}return map;};
   const players=rows('player'),picks=rows('pick');

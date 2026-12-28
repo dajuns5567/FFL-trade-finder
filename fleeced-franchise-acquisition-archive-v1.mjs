@@ -37,7 +37,7 @@ export function acquisitionCandidateFromArchive({seasons,snapshots,sourceRevisio
    const trade={id:t.transaction_id,season:s.season,created:new Date(at).toISOString(),sides:ids.map(r=>({roster_id:r,player_ids:adds.filter(([,v])=>String(v)===r).map(([id])=>id),picks:picks.filter(p=>String(p.owner_id)===r).map(p=>({season:p.season,round:p.round,original_roster_id:p.roster_id}))}))};
    // Preserve coverage, but do not price cash/FAAB packages with an asset-only allocator.
    const budget=Array.isArray(t.waiver_budget)&&t.waiver_budget.length>0;
-   if(budget)budgetExcluded.push(trade.id);
+   if(budget){budgetExcluded.push(trade.id);trade.hasWaiverBudget=true;}
    const reference=at>=Date.parse('2026-09-16T04:57:00Z')&&at<Date.parse('2026-09-19T19:38:00Z');
    const snapshot=budget?null:reference?snaps.find(x=>x.t.slice(0,16)==='2026-09-19T22:01')||null:snaps.filter(x=>Date.parse(x.t)<=at).at(-1)||null;
    entries.push({trade,snapshot,reference:reference?'requested-2026-09-19-1801-et':null});

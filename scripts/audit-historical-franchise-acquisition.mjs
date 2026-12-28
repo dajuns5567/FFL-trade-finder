@@ -25,3 +25,5 @@ for(const key of ['transactions','pricedTransactions','assetAcquisitions','price
 console.log(JSON.stringify({verdict:'FRANCHISE_ACQUISITION_ARCHIVE_CANDIDATE_PASS',sourceRevision:franchises.sourceRevision,counts:audit.counts,budgetExcluded:budgetExcluded.length,boundaryLinks,franchises:franchises.rows.length,leagueFranchises:32,noObservedTradeFranchises:['23'],assets:totals.assets.length,allocatedCost:sum(franchises.rows,'allocatedAcquisitionCost'),franchiseContinuityVerified:false}));
 
 if(process.argv.includes('--preview-evidence'))console.log('ACQUISITION_PREVIEW_EVIDENCE '+JSON.stringify({schema:1,sourceRevision:franchises.sourceRevision,franchiseContinuityVerified:false,assets:totals.assets,franchises:franchises.rows}));
+
+if(process.argv.includes('--acquisition-price-evidence'))console.log('ACQUISITION_PRICE_EVIDENCE '+JSON.stringify({sourceRevision:franchises.sourceRevision,audit}));

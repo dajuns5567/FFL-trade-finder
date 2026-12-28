@@ -2,15 +2,17 @@
 // No inferred boundary dates or lineup lock timestamps; unmatched evidence remains unresolved.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {reverseOwnershipCandidate} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
 import {butterflyArchive} from '../fleeced-butterfly-archive-v1.mjs';
 import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
 import {summarizeVerifiedPlayoffWeek} from '../fleeced-historical-playoff-selection-v1.mjs';
 const revision='f209bf08bec85fe9e2c61b090b4248c7673c2e88';
 const raw='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/'+revision+'/data/sleeper/league-audit/';
 async function get(url){const r=await fetch(url,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(url+' HTTP '+r.status);return r.json();}
-const seasons=[],starterObservations=[],counts=[];
+const seasons=[],starterObservations=[],counts=[],snapshots=new Map();
 for(const season of [2024,2025,2026]){
  const [league,rosters,transactions]=await Promise.all(['league','rosters','transactions'].map(n=>get(raw+season+'/'+n+'.json')));
+ snapshots.set(season,rosters);
  const weeks=Object.entries(transactions).map(([week,transactions])=>({week:Number(week),transactions}));
  const completedThrough=season===2026?15:17;
  const prefix='https://api.sleeper.app/v1/league/'+league.league_id;
@@ -38,6 +40,17 @@ for(const s of seasons){
 }
 const digest=createHash('sha256').update(JSON.stringify({seasons,starterObservations})).digest('hex');
 const a=butterflyArchive({seasons,sourceRevision:revision+':'+digest,starterObservations});
+// Reconstruct candidate starting ownership without asserting snapshot timing or draft completeness.
+for(const s of seasons){
+ const events=[...a.ownershipEvents.filter(e=>e.season===s.season),...a.trades.filter(t=>t.season===s.season).flatMap(t=>t.moves.filter(m=>!m.asset.startsWith('pick:')).map(m=>({transactionId:t.transactionId,completedAt:t.completedAt,playerId:m.asset,fromRosterId:m.from,toRosterId:m.to})))];
+ const result=reverseOwnershipCandidate({rosters:snapshots.get(s.season),events});
+ const prior=snapshots.get(s.season-1),priorOwners=new Map(),duplicates=new Set();
+ for(const r of prior??[])for(const p of r.players??[]){if(priorOwners.has(p))duplicates.add(p);else priorOwners.set(p,String(r.roster_id));}
+ const candidates=Object.entries(result.candidateOwners);
+ const matches=candidates.filter(([p,id])=>!duplicates.has(p)&&priorOwners.get(p)===id).length;
+ assert.equal(result.boundaryVerified,false);assert.equal(result.launchAllowed,false);
+ console.log(JSON.stringify({diagnostic:'BUTTERFLY_REVERSE_OWNERSHIP_CANDIDATE',season:s.season,events:events.length,candidateOwners:candidates.length,unresolvedPlayers:result.unresolvedPlayers.length,issues:result.issues.reduce((m,e)=>(m[e.reason]=(m[e.reason]??0)+1,m),{}),priorSnapshotMatches:prior?matches:null,boundaryVerified:false,launchAllowed:false}));
+}
 assert.equal(a.draftReconciliation.length,a.draftOrigins.length);
 assert.equal(a.draftReconciliation.filter(d=>d.graphConverted).length,a.graph.edges.filter(e=>e.kind==='exact-draft').length);
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_RECONCILIATION',candidates:a.draftOrigins.length,converted:a.draftReconciliation.filter(d=>d.graphConverted).length,unresolved:a.draftReconciliation.filter(d=>!d.graphConverted).reduce((m,d)=>(m[d.reason]=(m[d.reason]??0)+1,m),{}),launchAllowed:false}));

@@ -2279,7 +2279,7 @@ function createHistoricalDeliveryLoader({enabled,fetchData,verifyDigest,install,
 const loadHistoricalDeliveryCandidate=createHistoricalDeliveryLoader({
  enabled:()=>globalThis.__FFL_ENABLE_HISTORICAL_DELIVERY_CANDIDATE__===true&&!globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__&&!globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,
  fetchData:async()=>{const r=await fetch('/data/historical-delivery-candidate.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Historical candidate unavailable');const raw=await r.text();if(raw.length>2000000)throw Error('Historical candidate too large');return JSON.parse(raw);},
- verifyDigest:async(body,digest)=>{const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===digest;},
+ verifyDigest:async(body,digest)=>{if(digest!=='1cf712014780b69b7c908cbea4d020c48487dd50fb7def822414aacd7829a5a3')return false;const bytes=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')===digest;},
  install:data=>{globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__=data.production;globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__=data.acquisition;}
 });
 async function loadPlayer(id){

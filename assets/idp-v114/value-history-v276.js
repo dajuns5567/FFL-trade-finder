@@ -2516,6 +2516,15 @@ function teamAttributionCard(owned,netData,teamId){
 }
 
 // Local candidate preview only. No fetch, no new startup dependency.
+function franchiseAcquisitionPreviewMarkup(snapshot,id){
+ if(snapshot?.schema!==1||snapshot.franchiseContinuityVerified!==false||typeof snapshot.sourceRevision!=='string'||!Array.isArray(snapshot.franchises))return '';
+ const matches=snapshot.franchises.filter(r=>Array.isArray(r.seasonRosters)&&r.seasonRosters.some(s=>s.season===2026&&s.rosterId===String(id)));if(matches.length!==1)return '';
+ const r=matches[0],count=n=>Number.isSafeInteger(n)&&n>=0,fmtPrice=n=>n===null?'Unavailable':n.toLocaleString('en-US');
+ if(![r.transactions,r.pricedTransactions,r.assetAcquisitions,r.pricedAssetAcquisitions].every(count)||!r.transactions||r.pricedTransactions>r.transactions||r.pricedAssetAcquisitions>r.assetAcquisitions)return '';
+ const money=['allocatedAcquisitionCost','originalReceivedValue','originalSurrenderedValue'];
+ if(r.pricedTransactions?(!money.every(k=>count(r[k]))||r.allocatedAcquisitionCost!==r.originalSurrenderedValue):!money.every(k=>r[k]===null))return '';
+ return `<details class="vh-card"><summary><b>Franchise acquisition costs</b> — ${esc(fmtPrice(r.allocatedAcquisitionCost))}</summary><div class="vh-sub">Archived trade candidate · franchise continuity pending certification · ${r.pricedTransactions}/${r.transactions} observed trade sides priced · ${r.pricedAssetAcquisitions}/${r.assetAcquisitions} asset acquisitions priced.</div><div class="vh-table-wrap"><table class="vh-table"><tbody>${[['Allocated acquisition cost',r.allocatedAcquisitionCost],['Original received value',r.originalReceivedValue],['Original surrendered value',r.originalSurrenderedValue]].map(([label,value])=>'<tr><th>'+esc(label)+'</th><td>'+esc(fmtPrice(value))+'</td></tr>').join('')}</tbody></table></div></details>`;
+}
 function franchiseLegacyPreviewMarkup(snapshot,id){
   if(snapshot?.schema!==1||snapshot.franchiseContinuityVerified!==false||snapshot.productionTotalsVerified!==false||!Array.isArray(snapshot.franchises)||!Array.isArray(snapshot.players)||!Array.isArray(snapshot.coverage))return '';
   const row=snapshot.franchises.find(r=>r.rosterId===String(id));
@@ -2542,6 +2551,7 @@ function renderTrackedTeamTable(netData={points:[]}){
     ${overallNetValueCard(netData,teamName(trackedTeamId))}
     ${teamAttributionCard(owned,netData,trackedTeamId)}
     ${franchiseLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,trackedTeamId)}
+    ${franchiseAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,trackedTeamId)}
     <div class="vh-grid-2">
       <div class="vh-card vh-mover-card"><div class="vh-card-head"><div><h3>Top Value Risers — ${periodLabel(vr,marketCache)}</h3><div class="vh-sub">Largest value gains on ${esc(teamName(trackedTeamId))}</div></div>${moverCardActions('team','valueRisers',vr)}</div>${moverRows(applyMoverPool(periodRows('valueRisers',vr),'team','valueRisers'))}</div>
       <div class="vh-card vh-mover-card"><div class="vh-card-head"><div><h3>Top Value Fallers — ${periodLabel(vf,marketCache)}</h3><div class="vh-sub">Largest value declines on ${esc(teamName(trackedTeamId))}</div></div>${moverCardActions('team','valueFallers',vf)}</div>${moverRows(applyMoverPool(periodRows('valueFallers',vf),'team','valueFallers'))}</div>
@@ -2743,6 +2753,15 @@ function recentChanges(pts){
   return`<div class="vh-feed">${rows.map(r=>`<div class="vh-feed-row"><div><b>${esc(dateTime(r.t))}</b><div class="muted">Value ${fmt(r.value)} • Overall #${r.overall} • ${esc(r.pos)} #${r.posRank}</div></div><div style="text-align:right"><b class="${deltaClass(r.modelBoundary?0:r.dv)}">${r.modelBoundary?'Model change':signed(r.dv)}</b><div class="muted">${r.modelBoundary?'Separate valuation baseline':r.dr?`${r.dr>0?'+':''}${r.dr} overall`:''}${r.dr&&r.dp?' • ':''}${r.dp?`${r.dp>0?'+':''}${r.dp} pos`:''}</div></div></div>`).join('')}</div>`;
 }
 // Opt-in historical starter contribution preview, separate from NFL production and dynasty values.
+function playerAcquisitionPreviewMarkup(snapshot,id){
+ if(snapshot?.schema!==1||snapshot.franchiseContinuityVerified!==false||!Array.isArray(snapshot.assets)||typeof snapshot.sourceRevision!=='string')return '';
+ const matches=snapshot.assets.filter(a=>a.kind==='player'&&a.assetId===String(id));if(matches.length!==1)return '';
+ const r=matches[0],count=n=>Number.isSafeInteger(n)&&n>=0,price=n=>count(n),fmtPrice=n=>n===null?'Unavailable':n.toLocaleString('en-US',{maximumFractionDigits:2});
+ if(![r.transactions,r.pricedTransactions,r.unpricedTransactions,r.exactCount,r.estimatedCount].every(count)||!r.transactions||r.pricedTransactions+r.unpricedTransactions!==r.transactions||r.exactCount+r.estimatedCount!==r.pricedTransactions)return '';
+ const money=[r.allocatedAcquisitionCost,r.originalMarketValueExchanged,r.lowestPrice,r.highestPrice];
+ if(r.pricedTransactions?(!money.every(price)||!Number.isFinite(r.averagePrice)||r.averagePrice!==r.allocatedAcquisitionCost/r.pricedTransactions||r.lowestPrice>r.averagePrice||r.highestPrice<r.averagePrice||r.premium!==r.allocatedAcquisitionCost-r.originalMarketValueExchanged):(!money.every(n=>n===null)||r.averagePrice!==null||r.premium!==null))return '';
+ return `<details class="vh-card"><summary><b>Lifetime trade prices</b> — ${esc(fmtPrice(r.allocatedAcquisitionCost))}</summary><div class="vh-sub">Archived trade candidate · ${r.pricedTransactions}/${r.transactions} trades priced · ${r.unpricedTransactions} unpriced · ${r.exactCount} exact, ${r.estimatedCount} estimated. Partial historical coverage; no current-price substitution.</div><div class="vh-table-wrap"><table class="vh-table"><tbody>${[['Allocated acquisition cost',r.allocatedAcquisitionCost],['Original market value exchanged',r.originalMarketValueExchanged],['Net premium / discount',r.premium],['Highest acquisition price',r.highestPrice],['Lowest acquisition price',r.lowestPrice],['Average acquisition price',r.averagePrice]].map(([label,value])=>'<tr><th>'+esc(label)+'</th><td>'+esc(fmtPrice(value))+'</td></tr>').join('')}</tbody></table></div></details>`;
+}
 function playerLegacyPreviewMarkup(snapshot,id){
  if(snapshot?.schema!==1||snapshot.productionTotalsVerified!==false||snapshot.franchiseContinuityVerified!==false||!Array.isArray(snapshot.players)||!Array.isArray(snapshot.coverage))return '';
  const row=snapshot.players.find(p=>p.playerId===String(id));
@@ -2828,6 +2847,7 @@ function renderPlayerProfile(id,allPts,period='ALL'){
     </div><div class="tiny muted" style="margin-top:10px">Scoring milestones use Sleeper weekly regular-season stats and this league’s scoring settings. Informational only.</div></div>
   </div>
   ${playerLegacyPreviewMarkup(globalThis.__FFL_LOCAL_HISTORICAL_SNAPSHOT__,id)}
+  ${playerAcquisitionPreviewMarkup(globalThis.__FFL_LOCAL_ACQUISITION_SNAPSHOT__,id)}
   ${similarPlayersSection(id)}`;
   setTimeout(()=>fitValueHistoryCellText(box),0);
 }

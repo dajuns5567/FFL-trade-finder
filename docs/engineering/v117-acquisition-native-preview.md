@@ -1,0 +1,3 @@
+# Native acquisition preview candidate
+
+Extends existing Player Value History and Track My Team with opt-in local snapshot markup, same implementation in both active Value History copies. Pinned audit script emits preview evidence only with --preview-evidence after acceptance gates. No automatic fetch or delivery, no current-price substitution, nulls shown unavailable, franchise continuity candidate-only. Seven renderer tests plus two pending FAAB tests. Actual browser/device acceptance, chart marker rendering, no-history player path, production ratio and automated delivery remain outstanding. launchAllowed=false.

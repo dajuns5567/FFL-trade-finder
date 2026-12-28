@@ -23,3 +23,5 @@ if(JSON.stringify(actual)!==JSON.stringify(expected)||JSON.stringify(actualRoots
 const sum=(rows,key)=>rows.reduce((n,r)=>n+(r[key]??0),0);
 for(const key of ['transactions','pricedTransactions','assetAcquisitions','pricedAssetAcquisitions','allocatedAcquisitionCost','originalReceivedValue','originalSurrenderedValue'])if(sum(totals.seasonRosters,key)!==sum(franchises.rows,key))throw Error('Franchise reconciliation failed: '+key);
 console.log(JSON.stringify({verdict:'FRANCHISE_ACQUISITION_ARCHIVE_CANDIDATE_PASS',sourceRevision:franchises.sourceRevision,counts:audit.counts,budgetExcluded:budgetExcluded.length,boundaryLinks,franchises:franchises.rows.length,leagueFranchises:32,noObservedTradeFranchises:['23'],assets:totals.assets.length,allocatedCost:sum(franchises.rows,'allocatedAcquisitionCost'),franchiseContinuityVerified:false}));
+
+if(process.argv.includes('--preview-evidence'))console.log('ACQUISITION_PREVIEW_EVIDENCE '+JSON.stringify({schema:1,sourceRevision:franchises.sourceRevision,franchiseContinuityVerified:false,assets:totals.assets,franchises:franchises.rows}));

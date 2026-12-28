@@ -1,3 +1,4 @@
+import {auditedDraftResultsForLeague} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 import {historicalRosterAssignments} from '../fleeced-historical-roster-assignments-v1.mjs';
 // Read-only source audit: candidate continuity evidence, not certified franchise links.
 const ids=['1113982138841436160','1180251688940855296','1316867686394769408'];
@@ -28,11 +29,14 @@ for(const [i,id] of ids.entries()){
    const tx=await get('/league/'+id+'/transactions/1');
    const drafts=await get('/league/'+id+'/drafts');
    const picks=(await Promise.all(drafts.filter(d=>d.status==='complete'&&Number(d.season)===2024+i).map(d=>get('/draft/'+d.draft_id+'/picks')))).flat();
+   const audited=[...(auditedDraftResultsForLeague(league)??new Map()).values()];
+   if(audited.length!==96)throw Error('Incomplete audited draft evidence');
+   console.log(JSON.stringify({season:2024+i,auditedDraftCorrections:audited.filter(p=>picks.some(raw=>String(raw.player_id)===p.player_id&&String(raw.roster_id)!==p.drafted_by_roster_id)).map(p=>({playerId:p.player_id,selectingRoster:p.drafted_by_roster_id}))}));
    const details=ambiguous.map(e=>{
     const r=e.rosterId,old=new Set(previousFinal.find(m=>m.roster_id===r)?.players??[]),next=new Set(first.find(m=>m.roster_id===r)?.players??[]);
     const added=[...next].filter(p=>!old.has(p)),removed=[...old].filter(p=>!next.has(p));
     const completed=tx.filter(t=>t.status==='complete');
-    const explainedAdds=added.filter(p=>completed.some(t=>t.adds?.[p]===r)||picks.some(d=>String(d.player_id)===p&&d.roster_id===r));
+    const explainedAdds=added.filter(p=>completed.some(t=>t.adds?.[p]===r)||audited.some(d=>d.player_id===p&&d.drafted_by_roster_id===String(r)));
     const explainedDrops=removed.filter(p=>completed.some(t=>t.drops?.[p]===r));
     return {rosterId:r,added:added.length,removed:removed.length,explainedAdds:explainedAdds.length,explainedDrops:explainedDrops.length,unexplainedAdds:added.filter(p=>!explainedAdds.includes(p)),unexplainedDrops:removed.filter(p=>!explainedDrops.includes(p))};
    });

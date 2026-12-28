@@ -1,0 +1,3 @@
+# Acquisition production extension candidate
+
+Separate deterministic local package builder projects only explicit public fields from passing extended and franchise audit receipts, joins candidate franchise identities against the pinned existing delivery package, checks fixed coverage and reconciled counts/cost/production. Existing base package unchanged. CLI verifies original package integrity and writes exclusively to a new path. New extension digest not yet generated or pinned; browser delivery and acceptance remain disabled. Actual build and negative regression tests outstanding. launchAllowed=false.

@@ -36,6 +36,18 @@ for(const [i,id] of ids.entries()){
     const explainedDrops=removed.filter(p=>completed.some(t=>t.drops?.[p]===r));
     return {rosterId:r,added:added.length,removed:removed.length,explainedAdds:explainedAdds.length,explainedDrops:explainedDrops.length,unexplainedAdds:added.filter(p=>!explainedAdds.includes(p)),unexplainedDrops:removed.filter(p=>!explainedDrops.includes(p))};
    });
+   const unresolved=new Set(details.flatMap(d=>d.unexplainedAdds));
+   if(unresolved.size){
+    const priorId=ids[i-1],extra=[];
+    for(const [leagueId,weeks] of [[priorId,[17,18]],[id,[2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]]]){
+     for(let j=0;j<weeks.length;j+=4){
+      const batch=weeks.slice(j,j+4);
+      const lists=await Promise.all(batch.map(w=>get('/league/'+leagueId+'/transactions/'+w)));
+      for(let k=0;k<batch.length;k++)for(const t of lists[k])if(t.status==='complete'&&[...unresolved].some(p=>Object.hasOwn(t.adds??{},p)||Object.hasOwn(t.drops??{},p)))extra.push({leagueId,week:batch[k],id:t.transaction_id,at:t.status_updated,type:t.type,adds:t.adds,drops:t.drops});
+     }
+    }
+    console.log(JSON.stringify({season:2024+i,unresolvedPlayers:[...unresolved],additionalTransactionEvidence:extra,openingMembership:first.flatMap(m=>(m.players??[]).filter(p=>unresolved.has(p)).map(p=>({playerId:p,rosterId:m.roster_id}))),draftEvidence:picks.filter(p=>unresolved.has(String(p.player_id))),chronologicalReplayVerified:false}));
+   }
    console.log(JSON.stringify({season:2024+i,priorFinalSnapshotRows:previousFinal.length,openingSnapshotRows:first.length,offseasonEndpointTransactions:tx.length,draftSelections:picks.length,transitionEvidence:details,chronologicalReplayVerified:false}));
   }
   console.log(JSON.stringify({from:2023+i,to:2024+i,...counts,uniqueBestRosterMatches:evidence.filter(e=>e.uniqueBest).length,changedManagerEvidence:evidence.filter(e=>e.managerChanged),ambiguousEvidence:evidence.filter(e=>!e.uniqueBest),franchiseContinuityVerified:false}));

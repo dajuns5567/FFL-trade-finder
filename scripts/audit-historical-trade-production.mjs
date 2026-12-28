@@ -1,3 +1,4 @@
+import {historicalTimeline} from '../fleeced-historical-timeline-v1.mjs';
 import {historicalSnapshot} from '../fleeced-historical-snapshot-v1.mjs';
 import {franchiseProduction} from '../fleeced-franchise-production-v1.mjs';
 import {packageReturns} from '../fleeced-package-return-v1.mjs';
@@ -70,6 +71,7 @@ for(const [season,leagueId,previous] of chain){
  }
  // Candidate scoring-week mapping: offseason events precede all scoring weeks.
  // The 2026 exchange is pinned to the observed transaction identity and both roster transitions.
+ const rawEvents=events.map(e=>({...e}));
  const timingCorrections=[];
  const exchange=events.filter(e=>e.eventId==='1418517961118867456');
  const owns=(week,p,r)=>rows[week]?.filter(m=>m.players?.includes(p)).length===1&&rows[week].some(m=>String(m.roster_id)===r&&m.players?.includes(p));
@@ -146,7 +148,7 @@ for(const [season,leagueId,previous] of chain){
  // Emit only remaining exception timelines, including exact timestamps and roster snapshots.
  const remainingIds=new Set(result.exceptions.map(e=>e.playerId));
  console.log(JSON.stringify({season,remainingOwnershipEvidence:exceptionEvidence.filter(e=>remainingIds.has(e.playerId)).map(e=>({...e,exceptions:result.exceptions.filter(x=>x.playerId===e.playerId)}))}));
- seasons.push({season,leagueId,assignments:historicalRosterAssignments(season,rosters),games,events:effectiveEvents,initialOwners:effectiveOwners,rows,result});
+ seasons.push({season,leagueId,assignments:historicalRosterAssignments(season,rosters),games,rawEvents,events:effectiveEvents,initialOwners:effectiveOwners,rows,result});
  const tradeIds=new Set(result.credits.map(c=>c.transactionId));
  console.log(JSON.stringify({...summary,candidateTradeStarts:result.credits.length,candidateTradePoints:result.recordedPoints,tradesWithStarterCredit:tradeIds.size,ownershipExceptions:result.exceptions.length,exceptionSamples:result.exceptions.slice(0,12),invalidPlayers:invalidPlayers.size,observedOwnershipEvents:events.length,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,productionTotalsVerified:false}));total+=summary.weeksPassed;blocked+=summary.blockedWeeks.length;missing+=summary.incompleteGames;differences+=summary.officialDifferences;
 }
@@ -232,4 +234,12 @@ if(process.argv.includes('--historical-snapshot')){
  const snapshot=historicalSnapshot({seasons,credits:allCredits,sourceRevision:revision,mode:process.argv.includes('--candidate-franchise-links')?'expanded-candidate':'manager-only'});
  console.log('HISTORICAL_SNAPSHOT '+JSON.stringify(snapshot));
  console.log(JSON.stringify({verdict:'HISTORICAL_SNAPSHOT_CANDIDATE_PASS',sourceRevision:revision,franchises:snapshot.franchises.length,players:snapshot.players.length,starts:snapshot.players.reduce((n,p)=>n+p.starts,0),points:snapshot.players.reduce((n,p)=>n+p.points,0),productionTotalsVerified:false}));
+}
+
+if(process.argv.includes('--historical-timeline')){
+ const {createHash}=await import('node:crypto');
+ const revision=createHash('sha256').update(JSON.stringify(seasons.map(({season,leagueId,rawEvents,events})=>({season,leagueId,rawEvents,events})))).digest('hex');
+ const timeline=historicalTimeline({seasons,sourceRevision:revision});
+ if(process.argv.includes('--timeline-details'))console.log('HISTORICAL_TIMELINE '+JSON.stringify(timeline));
+ console.log(JSON.stringify({verdict:'HISTORICAL_TIMELINE_CANDIDATE_PASS',sourceRevision:revision,players:timeline.players.length,rawCount:timeline.rawCount,correctedCount:timeline.correctedCount,excludedCount:timeline.excludedCount,ownershipCoverageVerified:false}));
 }

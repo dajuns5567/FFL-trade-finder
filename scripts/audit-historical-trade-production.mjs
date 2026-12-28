@@ -207,6 +207,7 @@ const lineage=traceTradeReturns({trades:tradeRecords,credits:allCredits,ownershi
 console.log(JSON.stringify({lineageLinks:lineage.links,ambiguousSides:lineage.ambiguous.length,ancestorSidesWithReturns:lineage.returns.length,nonAdditive:true,verdict:'TRADE_RETURN_CANDIDATE_ONLY'}));
 if(process.argv.includes('--trade-details'))console.log(JSON.stringify(lineage));
 
-const packages=packageReturns({trades:tradeRecords,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events)});
-console.log(JSON.stringify({packageAncestorSides:packages.rows.length,nonAdditive:true,allocationVerified:false,verdict:'PLAYER_PACKAGE_ASSOCIATION_ONLY'}));
+const mixedTrades=tradeRecords.map(t=>({...t,moves:[...t.moves,...pickTransfers.filter(p=>p.transactionId===t.transactionId&&(!draftSelections.has(p.pickKey)||p.completedAt<draftSelections.get(p.pickKey).draft_completed_at)).map(p=>({asset:'pick:'+p.pickKey,from:p.fromRosterId,to:p.toRosterId}))]}));
+const packages=packageReturns({trades:mixedTrades,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events),draftOrigins:draftOrigins.origins});
+console.log(JSON.stringify({packageAncestorSides:packages.rows.length,nonAdditive:true,allocationVerified:false,verdict:'MIXED_PACKAGE_ASSOCIATION_ONLY'}));
 if(process.argv.includes('--trade-details'))console.log(JSON.stringify(packages));

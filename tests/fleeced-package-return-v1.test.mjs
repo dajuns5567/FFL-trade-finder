@@ -5,3 +5,6 @@ test('duplicate credit not inflated',()=>assert.equal(run({trades:[a,b],credits:
 test('cross season excluded',()=>assert.equal(run({trades:[a,{...b,season:2025}],credits:[c]}).rows.length,0));
 test('non additive explicit',()=>assert.equal(run({trades:[a,b],credits:[c]}).nonAdditive,true));
 test('no arbitrary allocation',()=>assert.equal(run({trades:[a,b],credits:[c]}).allocationVerified,false));
+
+test('player exchanged for pick then drafted player retains ancestor',()=>{const pick='2024|1|1',trade={...b,moves:[{asset:'p',from:'1',to:'3'},{asset:'pick:'+pick,from:'3',to:'1'}]};const d={pickKey:pick,playerId:'q',rosterId:'1',transactionId:'b',draftCompletedAt:3};assert.equal(run({trades:[a,trade],credits:[c],draftOrigins:[d]}).rows[0].associatedPoints,10);});
+test('draft selection without acquired pick creates no association',()=>assert.equal(run({trades:[],credits:[c],draftOrigins:[{pickKey:'2024|1|1',playerId:'q',rosterId:'1',transactionId:'b',draftCompletedAt:3}]}).rows.length,0));

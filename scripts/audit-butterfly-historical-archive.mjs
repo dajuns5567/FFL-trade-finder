@@ -83,6 +83,18 @@ for(const c of a.credits){
 assert.equal(Object.values(starterCandidateCounts).reduce((n,v)=>n+v,0),a.credits.length);
 assert.ok(Math.abs(Object.values(starterCandidatePoints).reduce((n,v)=>n+v,0)-a.credits.reduce((n,c)=>n+c.points,0))<0.0001);
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_STARTER_OWNERSHIP_CANDIDATE_INVENTORY',counts:starterCandidateCounts,points:starterCandidatePoints,observationTimingVerified:false,productionTotalsVerified:false,launchAllowed:false}));
+// Distinguish credits outside recorded trade lineages from continuity gaps.
+const unmatchedBreakdown={outsideRecordedLineage:0,otherSeasonOnly:0,otherRosterSameSeason:0};
+const unmatchedPoints={outsideRecordedLineage:0,otherSeasonOnly:0,otherRosterSameSeason:0};
+for(const c of a.credits){
+ const nodes=(playerNodes.get(c.playerId)??[]).filter(n=>n.candidateContinuity!==true);
+ if(nodes.some(n=>n.ownershipSpells?.some(s=>s.season===c.season&&s.rosterId===c.rosterId)))continue;
+ const category=!nodes.length?'outsideRecordedLineage':nodes.some(n=>n.ownershipSpells?.some(s=>s.season===c.season))?'otherRosterSameSeason':'otherSeasonOnly';
+ unmatchedBreakdown[category]++;unmatchedPoints[category]+=c.points;
+}
+assert.equal(Object.values(unmatchedBreakdown).reduce((n,v)=>n+v,0),starterCandidateCounts.noMatchingSpell);
+assert.ok(Math.abs(Object.values(unmatchedPoints).reduce((n,v)=>n+v,0)-starterCandidatePoints.noMatchingSpell)<0.0001);
+console.log(JSON.stringify({diagnostic:'BUTTERFLY_UNMATCHED_STARTER_LINEAGE_INVENTORY',counts:unmatchedBreakdown,points:unmatchedPoints,productionTotalsVerified:false,launchAllowed:false}));
 const pickChains=draftPickContinuityCandidates({transfers:a.pickTransfers,selections:a.draftOrigins});
 const unresolvedKeys=new Set(a.draftReconciliation.filter(d=>!d.graphConverted).map(d=>d.pickKey));
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_PICK_CHAIN_RECONCILIATION',candidates:pickChains.length,matched:pickChains.filter(p=>p.chainMatched).length,unresolvedGraphMatched:pickChains.filter(p=>p.chainMatched&&unresolvedKeys.has(p.pickKey)).length,issues:pickChains.filter(p=>!p.chainMatched),boundaryVerified:false,launchAllowed:false}));

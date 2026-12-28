@@ -2,7 +2,7 @@
 // external evidence; this helper never certifies a season boundary.
 export function reverseOwnershipCandidate({rosters,events}={}){
  if(!Array.isArray(rosters)||!Array.isArray(events))throw Error('Invalid ownership evidence');
- const owners=new Map(),invalid=new Set(),rosterIds=new Set(),issues=[];
+ const owners=new Map(),invalid=new Set(),rosterIds=new Set(),issues=[],matchedSuffix=[],continuityGaps=[];
  const flag=(playerId,reason)=>{invalid.add(playerId);owners.delete(playerId);issues.push({playerId,reason});};
  const rid=x=>typeof x==='string'&&/^(?:[1-9]|[12][0-9]|3[012])$/.test(x);
  for(const r of rosters){
@@ -26,11 +26,12 @@ export function reverseOwnershipCandidate({rosters,events}={}){
   for(const e of batch){
    const p=e.playerId;if(invalid.has(p))continue;
    if(counts.get(p)>1){flag(p,'simultaneous-ownership-events');continue;}
-   if((owners.get(p)??null)!==e.toRosterId){flag(p,'reverse-owner-mismatch');continue;}
+   if((owners.get(p)??null)!==e.toRosterId){continuityGaps.push({playerId:p,transactionId:e.transactionId,completedAt:e.completedAt,expectedOwner:e.toRosterId,observedOwner:owners.get(p)??null});flag(p,'reverse-owner-mismatch');continue;}
+   matchedSuffix.push({playerId:p,transactionId:e.transactionId,completedAt:e.completedAt,fromRosterId:e.fromRosterId,toRosterId:e.toRosterId});
    if(e.fromRosterId===null)owners.delete(p);else owners.set(p,e.fromRosterId);
   }
  }
- return {candidateOwners:Object.fromEntries(owners),unresolvedPlayers:[...invalid].sort(),issues,boundaryVerified:false,launchAllowed:false};
+ return {candidateOwners:Object.fromEntries(owners),unresolvedPlayers:[...invalid].sort(),issues,matchedSuffix,continuityGaps,boundaryVerified:false,launchAllowed:false};
 }
 
 // Exclude reconciled draft acquisitions from inherited ownership candidates.

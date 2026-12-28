@@ -36,3 +36,26 @@ test('audited draft candidate requires dated cross-season continuity before conv
  assert.equal(b.graph.edges.filter(e=>e.kind==='exact-draft').length,1);
  assert.equal(b.launchAllowed,false);
 });
+
+const boundaryFixture=completedAt=>{
+ const nextLeague={league_id:'1180251688940855296',previous_league_id:league.league_id,season:'2025'};
+ const nextTrade={...trade,transaction_id:'next',status_updated:300,adds:{q:2},drops:{q:1},draft_picks:[]};
+ return {sourceRevision:'fixture',seasons:[{season:2024,league,weeks:[{week:1,transactions:[trade]}]},{season:2025,league:nextLeague,weeks:[{week:1,transactions:[nextTrade]}]}],seasonBoundaries:[{fromSeason:2024,toSeason:2025,completedAt,links:[{fromRosterId:'2',toRosterId:'2'}],priorFinalOwners:{p:'2'},nextInitialOwners:{p:'2'}}]};
+};
+test('boundary before or simultaneous with prior-season transaction is rejected',()=>{
+ for(const at of [99,100])assert.throws(()=>butterflyArchive(boundaryFixture(at)),/Boundary contradicts archived ownership chronology/);
+});
+test('boundary after or simultaneous with next-season transaction is rejected',()=>{
+ for(const at of [300,301])assert.throws(()=>butterflyArchive(boundaryFixture(at)),/Boundary contradicts archived ownership chronology/);
+});
+test('boundary strictly between adjacent season transactions preserves documented spell',()=>{
+ const a=butterflyArchive(boundaryFixture(200));
+ const p=a.graph.nodes.find(n=>n.asset==='p');
+ assert.deepEqual(p.ownershipSpells,[{season:2024,rosterId:'2',from:100,to:200},{season:2025,rosterId:'2',from:200,to:null}]);
+ assert.equal(a.launchAllowed,false);
+});
+test('boundary chronology includes nontrade ownership changes',()=>{
+ const args=boundaryFixture(200);
+ args.seasons[0].weeks[0].transactions.push({type:'waiver',status:'complete',transaction_id:'late-waiver',status_updated:201,drops:{p:2}});
+ assert.throws(()=>butterflyArchive(args),/Boundary contradicts archived ownership chronology/);
+});

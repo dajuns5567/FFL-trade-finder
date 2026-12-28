@@ -58,15 +58,28 @@ for(const [season,leagueId,previous] of chain){
  if(summary.blockedWeeks.length||summary.incompleteGames||summary.officialDifferences)throw Error('Incomplete scoring evidence');
  // Explicit exploratory assumptions only: endpoint week equals scoring week,
  // first event origin is initial owner, observed events cover ownership changes.
- const result=attributeRecordedTradeStarts({leagueId,season,games,ownershipEvents:events,initialOwners,coverageVerified:true});
+ let result=attributeRecordedTradeStarts({leagueId,season,games,ownershipEvents:events,initialOwners,coverageVerified:true});
  // Reconcile exception players against actual draft selections and weekly roster snapshots.
  const drafts=await get(prefix+'/drafts');
  if(!Array.isArray(drafts))throw Error('Invalid draft list');
+ const inauguralCandidates=[];
  const exceptionIds=new Set(result.exceptions.map(e=>e.playerId)),draftEvidence=[];
  for(const d of drafts){
   if(d.status!=='complete'||Number(d.season)!==season)continue;
   const picks=await get('/draft/'+d.draft_id+'/picks');
   if(!Array.isArray(picks))throw Error('Invalid draft selections');
+  if(season===2024&&d.draft_id==='1118967740322250752'){
+   const at=d.last_picked;
+   console.log(JSON.stringify({season,inauguralDraft:{draftId:d.draft_id,startTime:d.start_time,lastPicked:at,status:d.status,picks:picks.length}}));
+   if(Number.isSafeInteger(at)&&at>0&&Number.isSafeInteger(d.start_time)&&d.start_time>0&&at>=d.start_time){
+    for(const p of picks){
+     const playerId=String(p.player_id),owner=String(p.roster_id),list=events.filter(e=>e.playerId===playerId),pre=list.filter(e=>e.completedAt<d.start_time),during=list.filter(e=>e.completedAt>=d.start_time&&e.completedAt<=at);
+     const weekOne=rows[1].filter(m=>Array.isArray(m.players)&&m.players.includes(playerId));
+     if(!exceptionIds.has(playerId)||!pre.length||during.length||pre.some(e=>e.kind!=='commissioner')||weekOne.length!==1||String(weekOne[0].roster_id)!==owner||picks.filter(x=>String(x.player_id)===playerId).length!==1||!/^(?:[1-9]|[12][0-9]|3[012])$/.test(owner))continue;
+     inauguralCandidates.push({playerId,owner,removedEvents:pre.map(e=>e.eventId),draftCompletedAt:at});
+    }
+   }
+  }
   draftEvidence.push(...picks.filter(p=>exceptionIds.has(String(p.player_id))).map(p=>({playerId:String(p.player_id),rosterId:p.roster_id,pickNo:p.pick_no,draftId:d.draft_id})));
  }
  const exceptionEvidence=[...exceptionIds].sort().map(playerId=>({
@@ -77,6 +90,17 @@ for(const [season,leagueId,previous] of chain){
  }));
  // Print compact diagnostics; optional full evidence for targeted reconciliation.
  console.log(JSON.stringify({season,exceptionPlayers:exceptionIds.size,exceptionPlayersWithDraftEvidence:new Set(draftEvidence.map(p=>p.playerId)).size,exceptionReasons:Object.fromEntries([...new Set(result.exceptions.map(e=>e.reason))].map(reason=>[reason,result.exceptions.filter(e=>e.reason===reason).length])),exceptionEvidence:process.argv.includes('--details')?exceptionEvidence:exceptionEvidence.map(e=>({playerId:e.playerId,draftSelections:e.draftSelections,firstEvent:e.events[0],exceptionWeeks:e.exceptions.map(x=>x.week),firstRosterSnapshot:e.weeklyRosterEvidence[0]}))}));
+ if(inauguralCandidates.length){
+  const removed=new Set(inauguralCandidates.flatMap(c=>c.removedEvents.map(id=>id+'|'+c.playerId)));
+  const revisedOwners=Object.assign(Object.create(null),initialOwners);
+  for(const c of inauguralCandidates)revisedOwners[c.playerId]=c.owner;
+  const revised=attributeRecordedTradeStarts({leagueId,season,games,ownershipEvents:events.filter(e=>!removed.has(e.eventId+'|'+e.playerId)),initialOwners:revisedOwners,coverageVerified:true});
+  const creditKey=c=>JSON.stringify(c);
+  const revisedKeys=new Set(revised.credits.map(creditKey));
+  const lostCredits=result.credits.filter(c=>!revisedKeys.has(creditKey(c)));
+  console.log(JSON.stringify({season,inauguralCandidates,baselineExceptions:result.exceptions.length,revisedExceptions:revised.exceptions.length,baselinePoints:result.recordedPoints,revisedPoints:revised.recordedPoints,lostCredits:lostCredits.length,adopted:false}));
+  // Comparison only; do not replace baseline until evidence is reviewed.
+ }
  const tradeIds=new Set(result.credits.map(c=>c.transactionId));
  console.log(JSON.stringify({...summary,candidateTradeStarts:result.credits.length,candidateTradePoints:result.recordedPoints,tradesWithStarterCredit:tradeIds.size,ownershipExceptions:result.exceptions.length,exceptionSamples:result.exceptions.slice(0,12),invalidPlayers:invalidPlayers.size,observedOwnershipEvents:events.length,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,productionTotalsVerified:false}));total+=summary.weeksPassed;blocked+=summary.blockedWeeks.length;missing+=summary.incompleteGames;differences+=summary.officialDifferences;
 }

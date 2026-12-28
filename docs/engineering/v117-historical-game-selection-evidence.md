@@ -1,0 +1,3 @@
+# Historical game selection fixture evidence
+
+Owner terminal transcript confirms fast-forward to 78e811a6fe3fe2eb0e47a87a644514f0b5ede17f, 12/12 tests passed in 390.180795 ms, zero failures, skips, cancellations or todos. Seven playoff and five regular-season tests; cumulative 47 unique tests across checkpoints (three playoff tests rerun). Fixture coverage includes weeks 1–13 selection boundary and positive week 13, positive rounds 14–17, placement exclusion, incomplete and contradictory evidence rejection. Actual historical source identity, authoritative completion, franchise lineage, scoring reconciliation and independent integration acceptance remain open. No release authorization; launchAllowed=false.

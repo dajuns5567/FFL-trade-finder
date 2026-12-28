@@ -32,3 +32,16 @@ export function reverseOwnershipCandidate({rosters,events}={}){
  }
  return {candidateOwners:Object.fromEntries(owners),unresolvedPlayers:[...invalid].sort(),issues,boundaryVerified:false,launchAllowed:false};
 }
+
+// Exclude reconciled draft acquisitions from inherited ownership candidates.
+// This is a candidate filter, not proof of an exact draft or renewal timestamp.
+export function excludeDraftAcquisitionCandidates({starting,postDraft,selections,events}){
+ if(!starting?.candidateOwners||!postDraft?.candidateOwners||!Array.isArray(postDraft.unresolvedPlayers)||!Array.isArray(starting.unresolvedPlayers)||!Array.isArray(selections)||!Array.isArray(events))throw Error('Invalid draft exclusion evidence');
+ const excluded=new Set(),seen=new Set(),blocked=new Set([...starting.unresolvedPlayers,...postDraft.unresolvedPlayers]);
+ for(const d of selections){
+  if(typeof d.player_id!=='string'||!d.player_id||seen.has(d.player_id)||!Number.isSafeInteger(d.draft_completed_at)||d.draft_completed_at<=0||typeof d.drafted_by_roster_id!=='string')throw Error('Invalid draft selection');
+  seen.add(d.player_id);
+  if(!blocked.has(d.player_id)&&Object.hasOwn(starting.candidateOwners,d.player_id)&&Object.hasOwn(postDraft.candidateOwners,d.player_id)&&starting.candidateOwners[d.player_id]===d.drafted_by_roster_id&&postDraft.candidateOwners[d.player_id]===d.drafted_by_roster_id&&!events.some(e=>e.playerId===d.player_id&&e.completedAt<=d.draft_completed_at))excluded.add(d.player_id);
+ }
+ return {candidateOwners:Object.fromEntries(Object.entries(starting.candidateOwners).filter(([p])=>!excluded.has(p))),excludedPlayers:[...excluded].sort(),boundaryVerified:false,launchAllowed:false};
+}

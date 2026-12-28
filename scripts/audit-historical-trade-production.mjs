@@ -233,7 +233,7 @@ if(process.argv.includes('--acquisition-production-evidence')){
  if(blocked||missing||differences)throw Error('Incomplete scoring evidence');
  const coverage=seasons.map(s=>({season:s.season,completedThrough:Math.max(...Object.keys(s.rows).map(Number))}));
  if(JSON.stringify(coverage)!==JSON.stringify([{season:2024,completedThrough:17},{season:2025,completedThrough:17},{season:2026,completedThrough:15}]))throw Error('Unexpected fixed candidate coverage');
- console.log('ACQUISITION_PRODUCTION_EVIDENCE '+JSON.stringify({coverage,trades:tradeRecords,credits:allCredits.map(c=>({season:c.season,week:c.week,playerId:c.playerId,rosterId:c.rosterId,transactionId:c.transactionId,points:c.points})),productionTotalsVerified:false}));
+ console.log('ACQUISITION_PRODUCTION_EVIDENCE '+JSON.stringify({coverage,trades:tradeRecords,credits:allCredits.map(c=>({season:c.season,week:c.week,playerId:c.playerId,rosterId:c.rosterId,transactionId:c.transactionId,points:c.points,...(c.pickKey?{pickKey:c.pickKey,draftCompletedAt:c.draftCompletedAt}:{}),...(Number.isInteger(c.originSeason)?{originSeason:c.originSeason}:{})})),boundaries:seasonBoundaries.map(({fromSeason,toSeason,links})=>({fromSeason,toSeason,links})),draftOrigins:draftOrigins.origins,pickTransfers,productionTotalsVerified:false}));
 }
 if(process.argv.includes('--credit-evidence'))console.log('CREDIT_EVIDENCE '+JSON.stringify(allCredits.map(c=>({season:c.season,week:c.week,playerId:c.playerId,rosterId:c.rosterId,transactionId:c.transactionId,points:c.points}))));
 

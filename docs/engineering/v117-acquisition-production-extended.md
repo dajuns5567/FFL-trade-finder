@@ -1,0 +1,3 @@
+# Extended acquisition production candidate
+
+Separate kernel retains direct baseline and joins later-season player credits through explicit adjacent roster links and origin season; final draft-conversion credits require matching pick transfer, draft origin, player and receiving roster continuity. Preserves signed points, null missing data, original cost basis and distinct per-season credit classes. Opt-in evidence export adds provenance without modifying canonical snapshot credits or existing delivery digest. Six new tests pending; actual audit, matched observation-window detail and franchise aggregation remain outstanding. No deployment. launchAllowed=false.

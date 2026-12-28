@@ -1,0 +1,3 @@
+# Corrected historical season ownership audit
+
+Owner terminal execution at e969a278d5687fd2be947eff3684631cd1a9eb42: 32/32 season assignments each in 2024, 2025, 2026; 2025 audit fallbacks 8,14,26; zero unresolved rosters. 2024→2025: 29 retained, 3 changed; 2025→2026: 28 retained, 4 changed. Both zero missing owners, moved owners, missing prior roster positions. Total 96 season assignments, 64 transitions (57 retained, 7 changed). FRANCHISE_CANDIDATE_EVIDENCE_ONLY; franchiseContinuityVerified=false. Season ownership is not weekly ownership. Owner execution evidence, independent acceptance outstanding. launchAllowed=false.

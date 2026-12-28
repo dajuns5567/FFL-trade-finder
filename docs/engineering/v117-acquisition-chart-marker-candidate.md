@@ -1,0 +1,3 @@
+# H01a acquisition chart marker candidate
+
+Both Value History copies extend existing chart with separately identified exact circle and estimated diamond markers. Use actual completion time interpolated on existing observation-index axis, require matching archived source timestamp, model and original value within visible observations. Expand plot range only for eligible marker prices; leave market series and movement metrics unchanged. Missing, unmatched or out-of-window evidence omitted, duplicate trade IDs fail closed. Seven extracted helper tests pending; actual browser interaction, accessible trade details, automatic delivery and no-history player path remain pending. launchAllowed=false.

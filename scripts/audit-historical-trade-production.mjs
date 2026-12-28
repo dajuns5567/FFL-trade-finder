@@ -253,5 +253,5 @@ if(process.argv.includes('--draft-timeline')){
  const timeline=historicalTimeline({seasons,sourceRevision:revision});
  const merged=integrateDraftTimeline(timeline,observedDrafts);
  if(process.argv.includes('--timeline-details'))console.log('DRAFT_TIMELINE '+JSON.stringify(merged));
- console.log(JSON.stringify({verdict:'DRAFT_TIMELINE_CANDIDATE_PASS',sourceRevision:revision,players:merged.players.length,rawCount:merged.rawCount,draftSelections:merged.draftSelections,draftCounts:merged.draftCounts,draftCorrections:merged.draftCorrections,ownershipCoverageVerified:false}));
+ console.log(JSON.stringify({verdict:'DRAFT_TIMELINE_CANDIDATE_PASS',sourceRevision:revision,players:merged.players.length,rawCount:merged.rawCount,draftSelections:merged.draftSelections,draftCounts:merged.draftCounts,excludedDrafts:merged.excludedDrafts,draftCorrections:merged.draftCorrections,ownershipCoverageVerified:false}));
 }

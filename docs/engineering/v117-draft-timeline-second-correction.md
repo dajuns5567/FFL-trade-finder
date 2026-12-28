@@ -1,0 +1,2 @@
+# Canonical draft selection correction
+Owner execution at 3e88b7b083af4f5c05244fc88be57362552a690c: 9/9 tests passed,226.828451ms,161 cumulative unique; actual audit blocked at Invalid completed draft. Existing production totals unchanged. Source audit confirms canonical rookie draft identity is pinned in audited map. Select only matching canonical draft; report noncanonical records, reject duplicate/missing/incomplete canonical draft with detailed diagnostic. Actual cause remains unconfirmed until execution. Three additional tests pending. launchAllowed=false.

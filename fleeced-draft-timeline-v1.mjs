@@ -2,10 +2,14 @@
 export function integrateDraftTimeline(timeline,drafts){
  if(timeline?.schema!==1||timeline.ownershipCoverageVerified!==false||!Array.isArray(drafts))throw Error('Invalid draft timeline input');
  const players=new Map(timeline.players.map(p=>[p.playerId,{...p,events:p.events.slice(),draftSelections:[]}]));
- const seen=new Set(),counts={},corrections=[];
+ const seen=new Set(),counts={},corrections=[],excludedDrafts=[];
  for(const {season,leagueId,draft,picks,audited} of drafts){
+  // Canonical draft identity comes from the audited selection map, never from array order.
+  const canonicalIds=season===2024?new Set(['1118967740322250752']):new Set(audited instanceof Map?[...audited.values()].map(a=>a.draft_id):[]);
+  if(canonicalIds.size!==1)throw Error('Missing canonical draft identity: '+season);
+  if(!canonicalIds.has(draft.draft_id)){excludedDrafts.push({season,draftId:draft.draft_id,picks:picks.length});continue;}
   const expected=season===2024?416:96;
-  if(![2024,2025,2026].includes(season)||seen.has(season)||draft.status!=='complete'||String(draft.season)!==String(season)||!Number.isSafeInteger(draft.last_picked)||draft.last_picked<=0||picks.length!==expected)throw Error('Invalid completed draft');
+  if(![2024,2025,2026].includes(season)||seen.has(season)||draft.status!=='complete'||String(draft.season)!==String(season)||!Number.isSafeInteger(draft.last_picked)||draft.last_picked<=0||picks.length!==expected)throw Error('Invalid completed draft: '+JSON.stringify({season,draftId:draft.draft_id,status:draft.status,draftSeason:draft.season,lastPicked:draft.last_picked,picks:picks.length,expected,duplicate:seen.has(season)}));
   seen.add(season);const byPick=new Map(),ids=new Set();
   for(const p of picks){if(!Number.isInteger(p.pick_no)||p.pick_no<1||p.pick_no>expected||byPick.has(p.pick_no)||!p.player_id||ids.has(String(p.player_id)))throw Error('Duplicate or invalid selection');byPick.set(p.pick_no,p);ids.add(String(p.player_id));}
   const auditByPick=new Map();
@@ -29,5 +33,5 @@ export function integrateDraftTimeline(timeline,drafts){
   counts[season]=expected;
  }
  if(seen.size!==3)throw Error('Incomplete draft chain');
- return {...timeline,scope:'observed transactions and completed draft selections; uninterrupted ownership not certified',players:[...players.values()].sort((a,b)=>a.playerId.localeCompare(b.playerId)),draftCounts:counts,draftCorrections:corrections,draftSelections: Object.values(counts).reduce((n,c)=>n+c,0)};
+ return {...timeline,scope:'observed transactions and completed draft selections; uninterrupted ownership not certified',players:[...players.values()].sort((a,b)=>a.playerId.localeCompare(b.playerId)),draftCounts:counts,excludedDrafts,draftCorrections:corrections,draftSelections: Object.values(counts).reduce((n,c)=>n+c,0)};
 }

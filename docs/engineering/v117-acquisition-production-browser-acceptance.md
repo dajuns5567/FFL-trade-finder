@@ -1,0 +1,3 @@
+# Local acquisition production browser acceptance
+
+Optional pinned extension is staged only in isolated loopback assembly; base-only mode retained. Normal public build excludes both data files and normal loader activates neither. Updated browser harness checks zero startup downloads, one download per package per viewport, original player/team checks, exact player starts and selected franchise gained/surrendered/net/efficiency values. Existing SRI receipt and read-only network constraints preserved. Execution pending; 280 cumulative previously passing regression tests. No production release or deployment. launchAllowed=false.

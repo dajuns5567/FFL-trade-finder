@@ -222,3 +222,5 @@ console.log(JSON.stringify({franchises:franchise.rows.length,games:franchise.row
 if(process.argv.includes('--franchise-details'))console.log(JSON.stringify(franchise));
 
 if(process.argv.includes('--credit-evidence'))console.log('CREDIT_EVIDENCE '+JSON.stringify(allCredits.map(c=>({season:c.season,week:c.week,playerId:c.playerId,rosterId:c.rosterId,transactionId:c.transactionId,points:c.points}))));
+
+if(process.argv.includes('--franchise-preview-evidence'))console.log('FRANCHISE_PREVIEW_EVIDENCE '+JSON.stringify(franchise));

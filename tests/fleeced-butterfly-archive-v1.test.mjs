@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {butterflyArchive} from '../fleeced-butterfly-archive-v1.mjs';
+const league={league_id:'1113982138841436160',season:'2024'};
+const trade={type:'trade',status:'complete',transaction_id:'t',status_updated:100,roster_ids:[1,2],adds:{p:2},drops:{p:1},draft_picks:[{season:'2027',round:1,roster_id:2,previous_owner_id:2,owner_id:1}]};
+const input=(transactions=[trade],extra={})=>({sourceRevision:'fixture',seasons:[{season:2024,league,weeks:[{week:1,transactions}],coverage:{firstWeek:1,completedThrough:1}}],...extra});
+test('preserves player and future pick transfers without certification',()=>{const a=butterflyArchive(input());assert.equal(a.trades[0].moves.length,2);assert.equal(a.pickTransfers[0].pickKey,'2027|1|2');assert.equal(a.launchAllowed,false);});
+test('identical archive duplicates collapse',()=>assert.equal(butterflyArchive(input([trade,trade])).trades.length,1));
+test('conflicting duplicates rejected',()=>assert.throws(()=>butterflyArchive(input([trade,{...trade,status_updated:101}])),/Conflicting/));
+test('nontrade exit retained and closes spell',()=>{const a=butterflyArchive(input([trade,{type:'waiver',status:'complete',transaction_id:'w',status_updated:200,drops:{p:2}}]));assert.equal(a.ownershipEvents.length,1);assert.equal(a.graph.nodes.find(n=>n.asset==='p').status,'nontrade-exit');});
+test('missing completion time rejected',()=>assert.throws(()=>butterflyArchive(input([{...trade,status_updated:null}]))));
+const game={week:1,phase:'regular',rosterId:'2',players:[{playerId:'p',points:-2}]};
+test('actual signed points preserved but undated attribution unresolved',()=>{const a=butterflyArchive(input([trade],{starterObservations:[{season:2024,game}]}));assert.equal(a.credits[0].points,-2);assert.equal(a.credits[0].nodeId,null);});
+test('explicit dated same-season evidence binds unique spell',()=>{const a=butterflyArchive(input([trade],{starterObservations:[{season:2024,game,observedAtByPlayer:{p:150},ownershipVerifiedByPlayer:{p:true}}]}));assert.equal(a.credits[0].ownershipVerified,true);});
+test('duplicate starter credits rejected',()=>assert.throws(()=>butterflyArchive(input([trade],{starterObservations:[{season:2024,game},{season:2024,game}]})),/Duplicate/));
+test('undated boundary rejected',()=>assert.throws(()=>butterflyArchive(input([trade],{seasonBoundaries:[{fromSeason:2024,toSeason:2025}]})),/boundary/));

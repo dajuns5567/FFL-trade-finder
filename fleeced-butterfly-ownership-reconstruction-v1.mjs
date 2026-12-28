@@ -45,3 +45,25 @@ export function excludeDraftAcquisitionCandidates({starting,postDraft,selections
  }
  return {candidateOwners:Object.fromEntries(Object.entries(starting.candidateOwners).filter(([p])=>!excluded.has(p))),excludedPlayers:[...excluded].sort(),boundaryVerified:false,launchAllowed:false};
 }
+
+// Compare independently audited final draft ownership with the complete observed
+// pre-draft transfer chain. This is candidate evidence, not a dated renewal.
+export function draftPickContinuityCandidates({transfers,selections}){
+ if(!Array.isArray(transfers)||!Array.isArray(selections))throw Error('Invalid pick evidence');
+ const seen=new Set(),out=[];
+ for(const d of selections){
+  const k=d.pickKey;
+  if(typeof k!=='string'||!/^\d{4}\|[1-9]\d*\|(?:[1-9]|[12][0-9]|3[012])$/.test(k)||seen.has(k)||!Number.isSafeInteger(d.draftCompletedAt)||d.draftCompletedAt<=0)throw Error('Invalid pick selection');
+  seen.add(k);
+  const rows=transfers.filter(t=>t.pickKey===k&&t.completedAt<d.draftCompletedAt).sort((a,b)=>a.completedAt-b.completedAt);
+  const original=k.split('|')[2];let owner=original,reason=null,last=0;
+  for(const t of rows){
+   if(!Number.isSafeInteger(t.completedAt)||t.completedAt<=last||t.from!==owner||t.from===t.to||! /^(?:[1-9]|[12][0-9]|3[012])$/.test(t.to)){reason='broken-or-ambiguous-chain';break;}
+   owner=t.to;last=t.completedAt;
+  }
+  if(transfers.some(t=>t.pickKey===k&&t.completedAt===d.draftCompletedAt))reason='simultaneous-draft-transfer';
+  if(!reason&&owner!==d.rosterId)reason='draft-owner-mismatch';
+  out.push({pickKey:k,chainMatched:reason===null,reason,transferCount:rows.length,acquisitionTransactionId:rows.at(-1)?.transactionId??null,boundaryVerified:false});
+ }
+ return out;
+}

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {reverseOwnershipCandidate} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
+import {auditedDraftResultsForLeague} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
 import {butterflyArchive} from '../fleeced-butterfly-archive-v1.mjs';
 import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
 import {summarizeVerifiedPlayoffWeek} from '../fleeced-historical-playoff-selection-v1.mjs';
@@ -44,6 +45,18 @@ const a=butterflyArchive({seasons,sourceRevision:revision+':'+digest,starterObse
 for(const s of seasons){
  const events=[...a.ownershipEvents.filter(e=>e.season===s.season),...a.trades.filter(t=>t.season===s.season).flatMap(t=>t.moves.filter(m=>!m.asset.startsWith('pick:')).map(m=>({transactionId:t.transactionId,completedAt:t.completedAt,playerId:m.asset,fromRosterId:m.from,toRosterId:m.to})))];
  const result=reverseOwnershipCandidate({rosters:snapshots.get(s.season),events});
+ // Independently check the owner at draft completion, not a fabricated selection timestamp.
+ const selections=[...(auditedDraftResultsForLeague(s.league)?.values()??[])];
+ if(selections.length){
+  const ends=new Set(selections.map(d=>d.draft_completed_at));
+  assert.equal(ends.size,1);const end=selections[0].draft_completed_at;assert.ok(Number.isSafeInteger(end)&&end>0);
+  const post=reverseOwnershipCandidate({rosters:snapshots.get(s.season),events:events.filter(e=>e.completedAt>end)});
+  const unresolved=new Set(post.unresolvedPlayers);
+  const matched=selections.filter(d=>!unresolved.has(d.player_id)&&post.candidateOwners[d.player_id]===d.drafted_by_roster_id);
+  const earlier=new Set(events.filter(e=>e.completedAt<=end).map(e=>e.playerId));
+  const draftOnly=matched.filter(d=>!earlier.has(d.player_id));
+  console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_ACQUISITION_RECONCILIATION',season:s.season,selections:selections.length,matchedAtDraftCompletion:matched.length,unresolved:selections.length-matched.length,noEarlierTransaction:draftOnly.length,boundaryVerified:false,launchAllowed:false}));
+ }
  const prior=snapshots.get(s.season-1),priorOwners=new Map(),duplicates=new Set();
  for(const r of prior??[])for(const p of r.players??[]){if(priorOwners.has(p))duplicates.add(p);else priorOwners.set(p,String(r.roster_id));}
  const candidates=Object.entries(result.candidateOwners);

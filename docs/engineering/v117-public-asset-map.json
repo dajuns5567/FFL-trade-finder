@@ -1,0 +1,470 @@
+{
+  "run": 52181558494,
+  "job": 161360019026,
+  "projection": "a415f2e7a424b4b630dda3fb069c86e173e4b548",
+  "manifest": {
+    "count": 122,
+    "paths": [
+      "assets/idp-v114/modeled-player-values-v319.js",
+      "assets/idp-v114/sleeper-history-client-v22.js",
+      "assets/idp-v114/valuation-idp-v21.js",
+      "assets/idp-v114/valuation-idp-v25-perf.js",
+      "assets/idp-v114/valuation-offense-v31.js",
+      "assets/idp-v114/value-history-v276.js",
+      "combined-market-precision-v386.js",
+      "data/idp-draft-2026.js",
+      "draft-pick-context-v92.js",
+      "draft-pick-rankings-v527.js",
+      "draft-pick-v86.js",
+      "finder-pagination-read-batch-v662.js",
+      "fleeced-header-v512.js",
+      "fleeced-home-v424.js",
+      "fleeced-mobile-align-v649.css",
+      "fleeced-mobile-align-v649.js",
+      "fleeced-mobile-clean-v648.css",
+      "fleeced-mobile-compact-v647.css",
+      "fleeced-mobile-density-v645.css",
+      "fleeced-mobile-home-v650.css",
+      "fleeced-mobile-home-v650.js",
+      "fleeced-mobile-pairs-v646.css",
+      "fleeced-mobile-uniform-v655.css",
+      "fleeced-mobile-v631.css",
+      "fleeced-presentation-copy-v655.js",
+      "fleeced-presentation-v413.js",
+      "fleeced-theme-v274.css",
+      "fleeced-view-mode-v631.js",
+      "header-scrollbar-v538.css",
+      "idp-market-allocation-audit-v387.js",
+      "league-hub-v451.js",
+      "methodology-v264.js",
+      "modeled-player-values-v319.js",
+      "nonblocking-consensus-v277.js",
+      "offense-consensus-coverage-gate-v384.js",
+      "offense-source-audit-v51.js",
+      "pick-display-sync-v279.js",
+      "rank-lookup-v58.js",
+      "sleeper-history-client-v22.js",
+      "state-bridge-v141.js",
+      "team-context-owner-map-v368.js",
+      "team-context-ui-v90.js",
+      "team-context-v90.js",
+      "team-net-choice-v540.css",
+      "theme-sleeper-v83.css",
+      "trade-add-assets-complement-v1.js",
+      "trade-asset-selection-v534.css",
+      "trade-blank-cache-v167.js",
+      "trade-controls-v116.js",
+      "trade-engine-v94.js",
+      "trade-engine-v95.js",
+      "trade-engine-v96.js",
+      "trade-engine-v97.js",
+      "trade-engine-v98.js",
+      "trade-engine-v99.js",
+      "trade-evaluator-any-team-v184.js",
+      "trade-fairness-v93.js",
+      "trade-finder-candidate-guard-v223.js",
+      "trade-finder-v18.js",
+      "trade-finder-v256-compiled.js",
+      "trade-logo-v116.js",
+      "trade-partner-fit-v184.js",
+      "trade-presentation-v169.js",
+      "trade-recommended-pick-ownership-v662.js",
+      "trade-runtime-v256-compiled.js",
+      "trade-select-all-v165.js",
+      "trade-selected-positions-only-v262.js",
+      "trade-selection-sync-v534.js",
+      "trade-specific-add-assets-v282.js",
+      "trade-specific-blank-router-v325.js",
+      "trade-specific-max-tier-add-v300.js",
+      "trade-specific-max-value-v279.js",
+      "trade-specific-player-v232.js",
+      "trade-specific-tier-up-v282.js",
+      "trade-style-preferences-v221.js",
+      "trade-te-scoring-adjustment-v259.js",
+      "trade-ui-canonical-v136.js",
+      "trade-ui-v94.css",
+      "trade-ui-v95.css",
+      "trade-ui-v97.css",
+      "trade-ui-v98.css",
+      "trade-ui-v99.css",
+      "trade-value-normalization-v139.js",
+      "trade-win-now-preferences-v226.js",
+      "ui-pick-display-v87.js",
+      "ui-pick-display-v90.js",
+      "ui-player-display-v89.js",
+      "ui-player-values-v139.js",
+      "ui-runtime-values-v140.js",
+      "ui-v18.js",
+      "valuation-idp-v21.js",
+      "valuation-idp-v25-perf.js",
+      "valuation-idp-v26.js",
+      "valuation-idp-v27-perf.js",
+      "valuation-idp-v28-perf.js",
+      "valuation-idp-v29.js",
+      "valuation-idp-v32.js",
+      "valuation-idp-v33.js",
+      "valuation-idp-v35.js",
+      "valuation-idp-v36.js",
+      "valuation-idp-v43.js",
+      "valuation-idp-v44.js",
+      "valuation-idp-v45.js",
+      "valuation-idp-v46.js",
+      "valuation-idp-v47.js",
+      "valuation-idp-v48.js",
+      "valuation-offense-v26.js",
+      "valuation-offense-v27.js",
+      "valuation-offense-v29.js",
+      "valuation-offense-v30.js",
+      "valuation-offense-v31.js",
+      "valuation-offense-v32.js",
+      "valuation-offense-v33.js",
+      "valuation-offense-v34.js",
+      "valuation-offense-v36.js",
+      "valuation-offense-v37.js",
+      "valuation-offense-v38.js",
+      "valuation-offense-v39.js",
+      "valuation-offense-v40.js",
+      "valuation-v17.js",
+      "valuation-v28.js",
+      "value-history-ui-defaults-v386.js"
+    ],
+    "excludedTrackedFiles": 746,
+    "referencedFunctionEndpoints": [
+      "inquirer-preview-background",
+      "inquirer-preview-diagnostic",
+      "league-hub",
+      "pick-order-v527",
+      "player-signals",
+      "sleeper-production",
+      "team-context-v90",
+      "update",
+      "value-history",
+      "value-history-observability"
+    ]
+  },
+  "families": [
+    {
+      "family": "draft-pick-context.js",
+      "publicAssets": [
+        "draft-pick-context-v92.js"
+      ],
+      "notInPublicManifest": [
+        "draft-pick-context-v90.js",
+        "draft-pick-context-v91.js"
+      ]
+    },
+    {
+      "family": "draft-pick.js",
+      "publicAssets": [
+        "draft-pick-v86.js"
+      ],
+      "notInPublicManifest": [
+        "draft-pick-v84.js"
+      ]
+    },
+    {
+      "family": "draft-pick-values.js",
+      "publicAssets": [],
+      "notInPublicManifest": [
+        "draft-pick-values-v137.js",
+        "draft-pick-values-v138.js"
+      ]
+    },
+    {
+      "family": "ffl-preview-audit.js",
+      "publicAssets": [],
+      "notInPublicManifest": [
+        "ffl-preview-audit-v1.js",
+        "ffl-preview-audit-v2.js"
+      ]
+    },
+    {
+      "family": "fleeced-theme.css",
+      "publicAssets": [
+        "fleeced-theme-v274.css"
+      ],
+      "notInPublicManifest": [
+        "fleeced-theme-v271.css",
+        "fleeced-theme-v272.css",
+        "fleeced-theme-v273.css"
+      ]
+    },
+    {
+      "family": "trade-engine.js",
+      "publicAssets": [
+        "trade-engine-v94.js",
+        "trade-engine-v95.js",
+        "trade-engine-v96.js",
+        "trade-engine-v97.js",
+        "trade-engine-v98.js",
+        "trade-engine-v99.js"
+      ],
+      "notInPublicManifest": []
+    },
+    {
+      "family": "trade-evaluator-any-team.js",
+      "publicAssets": [
+        "trade-evaluator-any-team-v184.js"
+      ],
+      "notInPublicManifest": [
+        "trade-evaluator-any-team-v179.js",
+        "trade-evaluator-any-team-v183.js"
+      ]
+    },
+    {
+      "family": "trade-finder-candidate-guard.js",
+      "publicAssets": [
+        "trade-finder-candidate-guard-v223.js"
+      ],
+      "notInPublicManifest": [
+        "trade-finder-candidate-guard-v222.js"
+      ]
+    },
+    {
+      "family": "trade-finder-style-loader.js",
+      "publicAssets": [],
+      "notInPublicManifest": [
+        "trade-finder-style-loader-v188.js",
+        "trade-finder-style-loader-v197.js",
+        "trade-finder-style-loader-v198.js",
+        "trade-finder-style-loader-v200.js",
+        "trade-finder-style-loader-v202.js",
+        "trade-finder-style-loader-v206.js",
+        "trade-finder-style-loader-v207.js",
+        "trade-finder-style-loader-v209.js"
+      ]
+    },
+    {
+      "family": "trade-finder.js",
+      "publicAssets": [
+        "trade-finder-v18.js",
+        "trade-finder-v256-compiled.js"
+      ],
+      "notInPublicManifest": [
+        "trade-finder-v142.js",
+        "trade-finder-v143.js",
+        "trade-finder-v146.js",
+        "trade-finder-v147.js",
+        "trade-finder-v148.js",
+        "trade-finder-v149.js",
+        "trade-finder-v150.js",
+        "trade-finder-v19.js"
+      ]
+    },
+    {
+      "family": "trade-recommended-pick-ownership.js",
+      "publicAssets": [
+        "trade-recommended-pick-ownership-v662.js"
+      ],
+      "notInPublicManifest": [
+        "trade-recommended-pick-ownership-v301.js"
+      ]
+    },
+    {
+      "family": "trade-runtime.js",
+      "publicAssets": [
+        "trade-runtime-v256-compiled.js"
+      ],
+      "notInPublicManifest": [
+        "trade-runtime-v124.js",
+        "trade-runtime-v125.js",
+        "trade-runtime-v126.js",
+        "trade-runtime-v127.js",
+        "trade-runtime-v128.js",
+        "trade-runtime-v129.js",
+        "trade-runtime-v130.js",
+        "trade-runtime-v187-loader.js"
+      ]
+    },
+    {
+      "family": "trade-section1.css",
+      "publicAssets": [],
+      "notInPublicManifest": [
+        "trade-section1-v100.css",
+        "trade-section1-v106.css"
+      ]
+    },
+    {
+      "family": "trade-section1.js",
+      "publicAssets": [],
+      "notInPublicManifest": [
+        "trade-section1-v100.js",
+        "trade-section1-v106.js",
+        "trade-section1-v110.js",
+        "trade-section1-v111.js",
+        "trade-section1-v113.js",
+        "trade-section1-v114.js",
+        "trade-section1-v115.js",
+        "trade-section1-v116.js",
+        "trade-section1-v117.js",
+        "trade-section1-v118.js",
+        "trade-section1-v119.js",
+        "trade-section1-v120.js",
+        "trade-section1-v121.js",
+        "trade-section1-v122.js",
+        "trade-section1-v123.js"
+      ]
+    },
+    {
+      "family": "trade-specific-max-tier-add.js",
+      "publicAssets": [
+        "trade-specific-max-tier-add-v300.js"
+      ],
+      "notInPublicManifest": [
+        "trade-specific-max-tier-add-v299.js"
+      ]
+    },
+    {
+      "family": "trade-specific-tier-up.js",
+      "publicAssets": [
+        "trade-specific-tier-up-v282.js"
+      ],
+      "notInPublicManifest": [
+        "trade-specific-tier-up-v280.js"
+      ]
+    },
+    {
+      "family": "trade-style-preferences.js",
+      "publicAssets": [
+        "trade-style-preferences-v221.js"
+      ],
+      "notInPublicManifest": [
+        "trade-style-preferences-v218.js",
+        "trade-style-preferences-v220.js"
+      ]
+    },
+    {
+      "family": "trade-ui.css",
+      "publicAssets": [
+        "trade-ui-v94.css",
+        "trade-ui-v95.css",
+        "trade-ui-v97.css",
+        "trade-ui-v98.css",
+        "trade-ui-v99.css"
+      ],
+      "notInPublicManifest": []
+    },
+    {
+      "family": "trade-value-normalization.js",
+      "publicAssets": [
+        "trade-value-normalization-v139.js"
+      ],
+      "notInPublicManifest": [
+        "trade-value-normalization-v122.js",
+        "trade-value-normalization-v123.js",
+        "trade-value-normalization-v124.js",
+        "trade-value-normalization-v125.js",
+        "trade-value-normalization-v126.js",
+        "trade-value-normalization-v127.js",
+        "trade-value-normalization-v128.js",
+        "trade-value-normalization-v130.js",
+        "trade-value-normalization-v138.js"
+      ]
+    },
+    {
+      "family": "trade-win-now-preferences.js",
+      "publicAssets": [
+        "trade-win-now-preferences-v226.js"
+      ],
+      "notInPublicManifest": [
+        "trade-win-now-preferences-v224.js",
+        "trade-win-now-preferences-v225.js"
+      ]
+    },
+    {
+      "family": "ui-pick-display.js",
+      "publicAssets": [
+        "ui-pick-display-v87.js",
+        "ui-pick-display-v90.js"
+      ],
+      "notInPublicManifest": []
+    },
+    {
+      "family": "ui.js",
+      "publicAssets": [
+        "ui-v18.js"
+      ],
+      "notInPublicManifest": [
+        "ui-v19.js",
+        "ui-v20.js",
+        "ui-v21.js",
+        "ui-v22.js",
+        "ui-v23.js",
+        "ui-v24.js"
+      ]
+    },
+    {
+      "family": "valuation-idp.js",
+      "publicAssets": [
+        "valuation-idp-v21.js",
+        "valuation-idp-v25-perf.js",
+        "valuation-idp-v26.js",
+        "valuation-idp-v27-perf.js",
+        "valuation-idp-v28-perf.js",
+        "valuation-idp-v29.js",
+        "valuation-idp-v32.js",
+        "valuation-idp-v33.js",
+        "valuation-idp-v35.js",
+        "valuation-idp-v36.js",
+        "valuation-idp-v43.js",
+        "valuation-idp-v44.js",
+        "valuation-idp-v45.js",
+        "valuation-idp-v46.js",
+        "valuation-idp-v47.js",
+        "valuation-idp-v48.js"
+      ],
+      "notInPublicManifest": [
+        "valuation-idp-v25.js",
+        "valuation-idp-v27.js",
+        "valuation-idp-v28.js",
+        "valuation-idp-v30.js",
+        "valuation-idp-v31.js",
+        "valuation-idp-v34.js",
+        "valuation-idp-v37.js",
+        "valuation-idp-v38.js",
+        "valuation-idp-v39.js",
+        "valuation-idp-v40.js",
+        "valuation-idp-v41.js",
+        "valuation-idp-v42.js"
+      ]
+    },
+    {
+      "family": "valuation-offense.js",
+      "publicAssets": [
+        "valuation-offense-v26.js",
+        "valuation-offense-v27.js",
+        "valuation-offense-v29.js",
+        "valuation-offense-v30.js",
+        "valuation-offense-v31.js",
+        "valuation-offense-v32.js",
+        "valuation-offense-v33.js",
+        "valuation-offense-v34.js",
+        "valuation-offense-v36.js",
+        "valuation-offense-v37.js",
+        "valuation-offense-v38.js",
+        "valuation-offense-v39.js",
+        "valuation-offense-v40.js"
+      ],
+      "notInPublicManifest": [
+        "valuation-offense-v35.js"
+      ]
+    },
+    {
+      "family": "valuation.js",
+      "publicAssets": [
+        "valuation-v17.js",
+        "valuation-v28.js"
+      ],
+      "notInPublicManifest": []
+    },
+    {
+      "family": "value-history.js",
+      "publicAssets": [],
+      "notInPublicManifest": [
+        "value-history-v269.js",
+        "value-history-v276.js"
+      ]
+    }
+  ],
+  "limitations": "Existing accepted hosted builder output, not fresh runtime execution. Public asset membership is not proof of actual browser execution or safe deletion."
+}

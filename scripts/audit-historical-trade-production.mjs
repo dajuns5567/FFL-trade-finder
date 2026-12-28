@@ -1,3 +1,4 @@
+import {franchiseProduction} from '../fleeced-franchise-production-v1.mjs';
 import {packageReturns} from '../fleeced-package-return-v1.mjs';
 import {traceTradeReturns} from '../fleeced-trade-return-lineage-v1.mjs';
 import {summarizeTradeProduction} from '../fleeced-individual-trade-production-v1.mjs';
@@ -213,3 +214,7 @@ const mixedTrades=tradeRecords.map(t=>({...t,moves:[...t.moves,...pickTransfers.
 const packages=packageReturns({trades:mixedTrades,credits:allCredits,ownershipEvents:seasons.flatMap(s=>s.events),draftOrigins:draftOrigins.origins,seasonBoundaries});
 console.log(JSON.stringify({packageAncestorSides:packages.rows.length,nonAdditive:true,allocationVerified:false,verdict:'CROSS_SEASON_MIXED_PACKAGE_CANDIDATE_ONLY'}));
 if(process.argv.includes('--trade-details'))console.log(JSON.stringify(packages));
+
+const franchise=franchiseProduction({seasons,credits:allCredits});
+console.log(JSON.stringify({franchises:franchise.rows.length,games:franchise.rows.reduce((n,r)=>n+r.games,0),points:franchise.rows.reduce((n,r)=>n+r.points,0),tradeStarts:franchise.rows.reduce((n,r)=>n+r.tradeStarts,0),tradePoints:franchise.rows.reduce((n,r)=>n+r.tradePoints,0),verdict:'FRANCHISE_PRODUCTION_CANDIDATE_ONLY',franchiseContinuityVerified:false}));
+if(process.argv.includes('--franchise-details'))console.log(JSON.stringify(franchise));

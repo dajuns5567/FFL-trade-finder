@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {franchiseProduction as f} from '../fleeced-franchise-production-v1.mjs';
+const game={rosterId:'1',week:1,status:'complete',starterPoints:10,officialPoints:10,players:[{playerId:'p',points:10}]};
+const seasons=[{season:2024,games:[game]},{season:2025,games:[game]}];
+const credit={season:2024,week:1,playerId:'p',rosterId:'1',points:10};
+test('career candidate sums across seasons',()=>{const r=f({seasons,credits:[credit]});assert.equal(r.rows[0].points,20);assert.equal(r.rows[0].tradePoints,10);assert.equal(r.franchiseContinuityVerified,false);});
+test('duplicate games rejected',()=>assert.throws(()=>f({seasons:[{season:2024,games:[game,game]}],credits:[]})));
+test('duplicate credits rejected',()=>assert.throws(()=>f({seasons,credits:[credit,credit]})));
+test('wrong roster rejected',()=>assert.throws(()=>f({seasons,credits:[{...credit,rosterId:'2'}]})));
+test('score discrepancy rejected',()=>assert.throws(()=>f({seasons,credits:[{...credit,points:11}]})));
+test('incomplete game rejected',()=>assert.throws(()=>f({seasons:[{season:2024,games:[{...game,status:'missing'}]}],credits:[]})));

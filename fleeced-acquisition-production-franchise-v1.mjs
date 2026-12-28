@@ -4,7 +4,7 @@ const key=(s,r)=>JSON.stringify([s,r]);
 const sum=(xs,f)=>xs.length?xs.reduce((n,x)=>n+f(x),0):null;
 export function aggregateAcquisitionProduction(result,boundaries){
  if(result?.productionTotalsVerified!==false||!Array.isArray(result.rows)||!Array.isArray(result.coverage)||!Array.isArray(boundaries))throw Error('Invalid candidate evidence');
- const incoming=new Map(),outgoing=new Set(),groups=new Map(),seen=new Set(),windows=new Map(result.coverage.map(c=>[c.season,c.completedThrough]));
+ const incoming=new Map(),outgoing=new Set(),groups=new Map(),seen=new Set(),globalCredits=new Set(),windows=new Map(result.coverage.map(c=>[c.season,c.completedThrough]));
  for(const b of boundaries){
   if(b.toSeason!==b.fromSeason+1||!windows.has(b.fromSeason)||!windows.has(b.toSeason))throw Error('Invalid boundary');
   for(const l of b.links){const a=key(b.fromSeason,l.fromRosterId),z=key(b.toSeason,l.toRosterId);if(incoming.has(z)||outgoing.has(a))throw Error('Ambiguous franchise link');incoming.set(z,a);outgoing.add(a);}
@@ -21,7 +21,7 @@ export function aggregateAcquisitionProduction(result,boundaries){
    const creditWeeks=new Set();let starts=0,points=0;
    for(const c of a.creditSeasons){
     if(c.season<t.season||!windows.has(c.season)||!Array.isArray(c.weeks)||c.weeks.length!==c.starts||!Number.isFinite(c.points))throw Error('Invalid observation window');
-    for(const w of c.weeks){const wk=key(c.season,w);if(!Number.isInteger(w)||w<1||w>windows.get(c.season)||creditWeeks.has(wk))throw Error('Duplicate or out-of-window observation');creditWeeks.add(wk);}
+    for(const w of c.weeks){const wk=key(c.season,w);if(!Number.isInteger(w)||w<1||w>windows.get(c.season)||creditWeeks.has(wk))throw Error('Duplicate or out-of-window observation');creditWeeks.add(wk);const playerId=a.kind==='player'?a.assetId:a.playerId;if(typeof playerId!=='string'||!playerId)throw Error('Missing credited player identity');const globalKey=JSON.stringify([c.season,w,playerId]);if(globalCredits.has(globalKey))throw Error('Duplicate player credit across acquisitions');globalCredits.add(globalKey);}
     starts+=c.starts;points+=c.points;
    }
    if(starts!==a.observedStarts||(starts&&Math.abs(points-a.observedPoints)>0.0001))throw Error('Observation totals mismatch');

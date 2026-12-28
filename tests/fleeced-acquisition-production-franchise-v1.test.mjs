@@ -8,3 +8,5 @@ test('out of window credit rejected',()=>{const f=fixture();f.rows[0].assets[1].
 test('duplicate week rejected',()=>{const f=fixture();const a=f.rows[0].assets[0];a.creditSeasons.push({...a.creditSeasons[0]});assert.throws(()=>aggregate(f,[]),/Duplicate/);});
 test('explicit continuity joins roots without assuming roster number',()=>{const f=fixture();f.rows.push({transactionId:'u',season:2026,assets:[{kind:'pick',assetId:'q',fromRosterId:'3',toRosterId:'4',observedStarts:0,observedPoints:null,allocatedCost:100,creditSeasons:[]}]});const b=[{fromSeason:2025,toSeason:2026,links:[{fromRosterId:'1',toRosterId:'3'},{fromRosterId:'2',toRosterId:'4'}]}];assert.equal(aggregate(f,b).rows.length,2);assert.equal(aggregate(f,[]).rows.length,4);});
 test('duplicate transaction rejected',()=>{const f=fixture();f.rows.push(f.rows[0]);assert.throws(()=>aggregate(f,[]),/Duplicate/);});
+
+test('duplicate player production across different acquisitions rejected',()=>{const f=fixture();f.rows.push({transactionId:'u',season:2025,assets:[{...f.rows[0].assets[0]}]});f.extendedMatchedStarts=3;assert.throws(()=>aggregate(f,[]),/Duplicate player credit across acquisitions/);});

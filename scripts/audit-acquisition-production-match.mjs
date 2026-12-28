@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {aggregateAcquisitionProduction} from '../fleeced-acquisition-production-franchise-v1.mjs';
 import {extendAcquisitionProduction} from '../fleeced-acquisition-production-extended-v1.mjs';
 import {matchAcquisitionProduction} from '../fleeced-acquisition-production-match-v1.mjs';
 const [productionPath,pricePath]=process.argv.slice(2);assert.ok(productionPath&&pricePath);
@@ -36,4 +37,20 @@ if(process.argv.includes('--extended')){
  assert.ok(Math.abs(Object.values(categories).reduce((n,c)=>n+c.points,0)+extended.unresolved.reduce((n,c)=>n+c.points,0)-p.credits.reduce((n,c)=>n+c.points,0))<0.0001);
  console.log(JSON.stringify({verdict:'ACQUISITION_PRODUCTION_EXTENDED_CANDIDATE_PASS',directMatchedStarts:extended.directMatchedStarts,extendedMatchedStarts:extended.extendedMatchedStarts,extendedUnmatchedStarts:extended.extendedUnmatchedStarts,categories,assets:assets.length,pricedAssets:assets.filter(x=>x.allocatedCost!==null).length,positiveCostPairs:paired.length,pairedPoints:paired.reduce((n,x)=>n+x.observedPoints,0),pairedCost:paired.reduce((n,x)=>n+x.allocatedCost,0),unresolvedReasons:extended.unresolved.reduce((o,x)=>(o[x.reason]=(o[x.reason]||0)+1,o),{}),productionTotalsVerified:false}));
  if(process.argv.includes('--details'))console.log('EXTENDED_ACQUISITION_PRODUCTION_EVIDENCE '+JSON.stringify(extended));
+ if(process.argv.includes('--franchise')){
+  const franchise=aggregateAcquisitionProduction(extended,p.boundaries);
+  const totals=f=>franchise.rows.reduce((n,r)=>n+(r[f]??0),0);
+  assert.equal(totals('startsGained'),extended.extendedMatchedStarts);
+  assert.equal(totals('startsSurrendered'),extended.extendedMatchedStarts);
+  assert.equal(totals('receivedAssets'),assets.length);
+  assert.equal(totals('surrenderedAssets'),assets.length);
+  assert.equal(totals('allocatedCost'),assets.reduce((n,x)=>n+(x.allocatedCost??0),0));
+  assert.equal(totals('pairedCost'),paired.reduce((n,x)=>n+x.allocatedCost,0));
+  assert.ok(Math.abs(totals('pairedPoints')-paired.reduce((n,x)=>n+x.observedPoints,0))<0.0001);
+  assert.ok(Math.abs(totals('pointsGained')-assets.reduce((n,x)=>n+(x.observedPoints??0),0))<0.0001);
+  assert.ok(franchise.rows.every(r=>r.completeNet===null));
+  console.log(JSON.stringify({verdict:'ACQUISITION_PRODUCTION_FRANCHISE_CANDIDATE_PASS',franchises:franchise.rows.length,startsGained:totals('startsGained'),startsSurrendered:totals('startsSurrendered'),pointsGained:totals('pointsGained'),pointsSurrendered:totals('pointsSurrendered'),receivedAssets:totals('receivedAssets'),pricedAssets:totals('pricedAssets'),allocatedCost:totals('allocatedCost'),pairedAssets:totals('pairedAssets'),pairedPoints:totals('pairedPoints'),pairedCost:totals('pairedCost'),franchisesWithPairedEfficiency:franchise.rows.filter(r=>r.observedPointsPer1000!==null).length,franchisesWithObservedNet:franchise.rows.filter(r=>r.observedNet!==null).length,productionTotalsVerified:false,franchiseContinuityVerified:false}));
+  if(process.argv.includes('--details'))console.log('FRANCHISE_ACQUISITION_PRODUCTION_EVIDENCE '+JSON.stringify(franchise));
+ }
+
 }

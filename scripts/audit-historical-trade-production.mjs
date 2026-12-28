@@ -51,6 +51,19 @@ for(const [season,leagueId,previous] of chain){
    }
   }
  }
+ // Candidate scoring-week mapping: offseason events precede all scoring weeks.
+ // The 2026 exchange is pinned to the observed transaction identity and both roster transitions.
+ const timingCorrections=[];
+ const exchange=events.filter(e=>e.eventId==='1418517961118867456');
+ const owns=(week,p,r)=>rows[week]?.filter(m=>m.players?.includes(p)).length===1&&rows[week].some(m=>String(m.roster_id)===r&&m.players?.includes(p));
+ const exchangeVerified=season===2026&&exchange.length===2&&exchange.every(e=>e.kind==='trade'&&e.week===6&&e.completedAt===1793306038773&&owns(7,e.playerId,e.fromRosterId)&&(owns(8,e.playerId,e.toRosterId)||events.some(n=>n.playerId===e.playerId&&n.completedAt>e.completedAt&&n.week===8&&n.fromRosterId===e.toRosterId)))&&exchange.some(e=>e.playerId==='13277'&&e.fromRosterId==='7'&&e.toRosterId==='31')&&exchange.some(e=>e.playerId==='8122'&&e.fromRosterId==='31'&&e.toRosterId==='7');
+ for(const e of events){
+  const old=e.week;
+  if(season===2024&&e.week===1&&e.completedAt<Date.parse('2024-09-05T00:00:00Z'))e.week=0;
+  if(exchangeVerified&&e.eventId==='1418517961118867456')e.week=8;
+  if(old!==e.week)timingCorrections.push({eventId:e.eventId,playerId:e.playerId,fromWeek:old,toWeek:e.week});
+ }
+ console.log(JSON.stringify({season,timingCorrectionCount:timingCorrections.length,exchangeVerified,transactionWeekMappingVerified:false}));
  events.sort((a,b)=>a.completedAt-b.completedAt);
  // Candidate initial ownership inferred from first observed event, not certified.
  for(const e of events)if(!Object.hasOwn(initialOwners,e.playerId))initialOwners[e.playerId]=e.fromRosterId;

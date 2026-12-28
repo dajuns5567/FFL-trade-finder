@@ -3,10 +3,11 @@ import {readFileSync,mkdtempSync,writeFileSync,rmSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {V114_ASSETS,directionalHtml} from '../netlify/functions/lib/idp-v114-assets.mjs';
+import {V114_ASSETS,V114_MODEL} from '../netlify/functions/lib/idp-v114-assets.mjs';
 import site from '../netlify/functions/site-v29.mjs';
 const root=mkdtempSync(join(tmpdir(),'ffl-butterfly-'));
 try{
+ process.env.VALUE_HISTORY_CANDIDATE_MODEL=V114_MODEL;
  const response=await site();assert.ok(response.ok);
  const html=await response.text();
  const asset=V114_ASSETS['value-history-v276.js'];

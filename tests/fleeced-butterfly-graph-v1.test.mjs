@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {butterflyGraph as graph,butterflyDescendants as descendants} from '../fleeced-butterfly-graph-v1.mjs';
+const t=(transactionId,completedAt,moves,season=2026)=>({transactionId,completedAt,season,rosterIds:['1','2'],moves});
+const m=(asset,from='1',to='2')=>({asset,from,to});
+test('chronological exact exchange excludes recycled intermediate from terminals',()=>{const g=graph({trades:[t('a',10,[m('x'),m('y','2','1')]),t('b',20,[m('x','2','1'),m('z')])]});const r=descendants(g,'a','2');assert.deepEqual(r.nodes.map(n=>n.asset),['x','z']);assert.deepEqual(r.terminal.map(n=>n.asset),['z']);assert.equal(r.links[0].kind,'exact-exchange');assert.equal(r.completeOutcome,null);});
+test('package splits retain shared nonadditive association',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',20,[m('x','2','1'),m('y','2','1'),m('z'),m('w')])]});const r=descendants(g,'a','2');assert.equal(r.sharedAssociation,true);assert.equal(r.terminal.length,2);assert.deepEqual(g.sides.find(s=>s.transactionId==='b'&&s.rosterId==='2').additionalUntrackedAssets,['y']);});
+test('nontrade exit stops descendant tracing',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',30,[m('x','2','1'),m('z')])],ownershipEvents:[{kind:'waiver',completedAt:20,playerId:'x',fromRosterId:'2'}]});assert.equal(descendants(g,'a','2').terminal[0].status,'nontrade-exit');});
+test('final draft converts pick into player node',()=>{const g=graph({trades:[t('a',10,[m('pick:2026|1|1')])],draftOrigins:[{transactionId:'a',pickKey:'2026|1|1',playerId:'x',rosterId:'2',draftCompletedAt:20}]});const r=descendants(g,'a','2');assert.equal(r.links[0].kind,'exact-draft');assert.equal(r.terminal[0].asset,'x');});
+test('unverified boundary does not assume continuity',()=>{const g=graph({trades:[t('a',10,[m('x')],2025),t('b',30,[m('x','2','1'),m('z')])],seasonBoundaries:[{fromSeason:2025,toSeason:2026,completedAt:20,links:[],priorFinalOwners:{x:'2'},nextInitialOwners:{x:'2'}}]});assert.equal(descendants(g,'a','2').unresolved,true);});
+test('simultaneous conflicting transfers fail closed',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',10,[m('x','2','1')])]});assert.equal(g.edges.length,0);assert.equal(g.exceptions.length,2);});

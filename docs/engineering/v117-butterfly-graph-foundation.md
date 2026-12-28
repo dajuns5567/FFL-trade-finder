@@ -1,0 +1,3 @@
+# H02a Butterfly Effect graph foundation
+
+Separate ownership-spell graph retains existing lineage engines. Chronological trade, nontrade exit, explicit boundary and final draft conversion nodes; exact exchanges distinguished from shared non-additive package links; simultaneous conflicts and missing boundary evidence unresolved. Terminal nodes exclude recycled intermediates. Picks crossing season boundaries conservatively unresolved until explicit pick continuity implemented. Additional capital identities retained but no financial outcome calculated yet. Six new tests pending; real archive adapter, capital accounting, production differential, presentation and acceptance outstanding. launchAllowed=false.

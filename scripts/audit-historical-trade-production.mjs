@@ -153,7 +153,7 @@ console.log(JSON.stringify({weeksPassed:total,blockedWeeks:blocked,incompleteGam
 if(blocked||missing||differences)process.exitCode=1;
 
  // Candidate only: same unique manager and roster across adjacent seasons, plus player roster evidence.
- // These links are not certified franchise identities; changed managers remain excluded.
+ // Default excludes changed managers. Explicit comparison includes seven corroborated transitions; neither mode certifies franchise identity.
  const draftOrigins=draftTradeOrigins({transfers:pickTransfers,selections:draftSelections});
  console.log(JSON.stringify({draftPickTransfers:pickTransfers.length,draftOrigins:draftOrigins.origins.length,draftChainExceptions:draftOrigins.exceptions.length}));
  const seasonBoundaries=[];
@@ -168,6 +168,7 @@ if(blocked||missing||differences)process.exitCode=1;
   let carried=[];
   if(prior){
    const links=prior.assignments.flatMap(a=>assignments.filter(b=>a.user_id===b.user_id&&a.roster_id===b.roster_id&&prior.assignments.filter(x=>x.user_id===a.user_id).length===1&&assignments.filter(x=>x.user_id===b.user_id).length===1).map(b=>({fromRosterId:a.roster_id,toRosterId:b.roster_id})));
+   if(process.argv.includes('--candidate-franchise-links')){const existing=new Set(links.map(l=>l.fromRosterId));const corroborated=season===2025?['15','18','20']:season===2026?['8','14','18','26']:[];for(const r of corroborated){if(existing.has(r)||prior.assignments.filter(a=>a.roster_id===r).length!==1||assignments.filter(a=>a.roster_id===r).length!==1)throw Error('Unexpected candidate franchise identity');links.push({fromRosterId:r,toRosterId:r});}}
    seasonBoundaries.push({fromSeason:season-1,toSeason:season,completedAt:Math.min(...tradeRecords.filter(t=>t.season===season).map(t=>t.completedAt),...draftOrigins.origins.filter(o=>Number(o.pickKey.split('|')[0])===season).map(o=>o.draftCompletedAt))-1,links,priorFinalOwners:prior.last,nextInitialOwners:startOwners});
    const candidate=carryTradeOrigins({priorOrigins:origins,priorFinalOwners:prior.last,nextInitialOwners:startOwners,verifiedLinks:links});
    carried=candidate.origins;
@@ -176,7 +177,7 @@ if(blocked||missing||differences)process.exitCode=1;
    const direct=new Set(result.credits.map(c=>c.week+'|'+c.playerId));
    if(credits.some(c=>direct.has(c.week+'|'+c.playerId)))throw Error('Duplicate cross-season credit');
    const points=credits.reduce((n,c)=>n+c.points,0);carryTotal+=points;carryStarts+=credits.length;
-   console.log(JSON.stringify({season,candidateManagerRosterLinks:links.length,carriedOrigins:carried.length,unresolvedOrigins:candidate.unresolved.length,carryStarts:credits.length,carryPoints:points,franchiseContinuityVerified:false}));
+   console.log(JSON.stringify({season,candidateRosterLinks:links.length,managerChangeComparison:process.argv.includes('--candidate-franchise-links'),carriedOrigins:carried.length,unresolvedOrigins:candidate.unresolved.length,carryStarts:credits.length,carryPoints:points,franchiseContinuityVerified:false}));
   }
   const draftNew=draftOrigins.origins.filter(o=>Number(o.pickKey.split('|')[0])===season);
   // Draft origin must match first observed roster or first postdraft transfer origin.
@@ -184,6 +185,7 @@ if(blocked||missing||differences)process.exitCode=1;
   let inheritedDraft=[];
   if(prior){
    const links=prior.assignments.flatMap(a=>assignments.filter(b=>a.user_id===b.user_id&&a.roster_id===b.roster_id&&prior.assignments.filter(x=>x.user_id===a.user_id).length===1&&assignments.filter(x=>x.user_id===b.user_id).length===1).map(b=>({fromRosterId:a.roster_id,toRosterId:b.roster_id})));
+   if(process.argv.includes('--candidate-franchise-links')){const existing=new Set(links.map(l=>l.fromRosterId));const corroborated=season===2025?['15','18','20']:season===2026?['8','14','18','26']:[];for(const r of corroborated){if(existing.has(r)||prior.assignments.filter(a=>a.roster_id===r).length!==1||assignments.filter(a=>a.roster_id===r).length!==1)throw Error('Unexpected candidate franchise identity');links.push({fromRosterId:r,toRosterId:r});}}
    inheritedDraft=carryTradeOrigins({priorOrigins:draftCarry,priorFinalOwners:prior.last,nextInitialOwners:startOwners,verifiedLinks:links}).origins;
   }
   const dc=[...carriedStarterCredits({origins:inheritedDraft,games,events}),...eligibleDraft.flatMap(o=>carriedStarterCredits({origins:[o],games,events:events.filter(e=>e.completedAt>=o.draftCompletedAt)}))];

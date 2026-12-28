@@ -1,0 +1,3 @@
+# Expanded candidate franchise carryover
+
+Owner terminal at cc84f8ffa61655c1bad2a663f18276c5839b4cb6 with --candidate-franchise-links:32 links each boundary,0 unresolved origins (previous6+10),2025 251 carry starts2860.25 points,2026 586 carry starts8010.03 points. Total837 carry starts10870.28 points;455 draft starts4390 points;281 trades3160 starts37859.48 points;332 package ancestor sides. 32 franchises1320 games104440.22 points unchanged. Increase80 starts880.13 points. No draft overlaps. Default unchanged; candidate only, no independent certification or credit identity comparison.123 cumulative unique tests previously passed. launchAllowed=false.

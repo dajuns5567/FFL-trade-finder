@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {butterflyGraph} from '../fleeced-butterfly-graph-v1.mjs';
+import {butterflyCapital} from '../fleeced-butterfly-capital-v1.mjs';
+const m=(asset,from='1',to='2')=>({asset,from,to});
+const t=(transactionId,completedAt,moves)=>({transactionId,completedAt,season:2026,rosterIds:['1','2'],moves});
+const p=(transactionId,asset,value,at)=>({transactionId,rosterId:'2',asset,value,at,transactionAt:at,basis:'era',source:'archive',verified:true});
+const g=(moves=[m('x','2','1'),m('z')])=>butterflyGraph({trades:[t('a',10,[m('x'),m('y','2','1')]),t('b',20,moves)]});
+const calc=(graph,prices=[p('a','y',100,10)],terminalEvidence=[])=>butterflyCapital({graph,transactionId:'a',rosterId:'2',prices,terminalEvidence,asOf:30,basis:'era'});
+const end=(graph,value)=>{const n=graph.nodes.find(n=>n.asset==='z'&&n.roster==='2');return {nodeId:n.nodeId,asset:'z',rosterId:'2',kind:'remaining',value,at:30,basis:'era',source:'snapshot',verified:true};};
+test('recycled intermediate not counted as an exit or new capital',()=>{const graph=g(),r=calc(graph,[p('a','y',100,10)],[end(graph,150)]);assert.equal(r.net,50);assert.equal(r.additionalCapital,0);assert.equal(r.realizedExits,0);assert.equal(r.remaining.length,1);});
+test('negative outcome preserved',()=>{const graph=g();assert.equal(calc(graph,[p('a','y',100,10)],[end(graph,30)]).net,-70);});
+test('additional capital is relative to the root, shared package stays unknown',()=>{const graph=g([m('x','2','1'),m('w','2','1'),m('z')]),r=calc(graph,[p('a','y',100,10),p('b','w',40,20)],[end(graph,150)]);assert.equal(r.additionalCapital,40);assert.equal(r.net,null);assert.ok(r.unresolved.includes('shared-package-allocation-unverified'));});
+test('missing original or terminal evidence stays unknown',()=>{const graph=g();assert.equal(calc(graph,[],[end(graph,150)]).net,null);assert.equal(calc(graph).remainingValue,null);});
+test('incompatible valuation basis is rejected',()=>{const graph=g();assert.equal(calc(graph,[p('a','y',100,10)],[{...end(graph,150),basis:'other'}]).net,null);});
+test('duplicate price evidence rejected',()=>{const graph=g(),price=p('a','y',100,10);assert.throws(()=>calc(graph,[price,price]),/Duplicate/);});
+test('nontrade exit is not assumed worthless',()=>{const graph=butterflyGraph({trades:[t('a',10,[m('x'),m('y','2','1')])],ownershipEvents:[{kind:'waiver',completedAt:20,playerId:'x',fromRosterId:'2'}]});assert.equal(calc(graph).realizedExits,null);});
+test('future graph events cannot leak into historical outcome',()=>{const graph=g();assert.throws(()=>butterflyCapital({graph,transactionId:'a',rosterId:'2',asOf:15,basis:'era'}),/observation end/);});

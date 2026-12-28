@@ -1,0 +1,3 @@
+# Cross-season candidate source evidence
+
+Owner execution faafaa4b50c939fcca5a1860aa7c564d801980df: 2025 29 candidate links,68 origins,6 unresolved,231 starts,2682.40 points; 2026 28 links,133 origins,10 unresolved,538 starts,7423.35 points. Total769 starts/10105.75 carry points; combined2637 starts/32704.95 points with same-season baseline1868/22599.20. Zero observed same-season exceptions and scoring differences. Candidate only: manager-roster links not certified franchise identities, initial ownership and timing incomplete, 16 unresolved origin instances, same-week changes excluded. 88 previously passing unique tests not rerun. launchAllowed=false.

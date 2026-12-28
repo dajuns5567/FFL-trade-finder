@@ -14,7 +14,7 @@ const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:
 export default async function(req){
  if(req.method!=='GET')return json({error:'Method not allowed'},405);
  const q=new URL(req.url).searchParams,trade=q.get('trade'),player=q.get('player');
- if(Boolean(trade)===Boolean(player)||!/^\\d{1,32}$/.test(trade||player||''))return json({error:'Specify one valid trade or player ID'},400);
+ if(Boolean(trade)===Boolean(player)||!/^[0-9]{1,32}$/.test(trade||player||''))return json({error:'Specify one valid trade or player ID'},400);
  try{
   pending??=load().catch(e=>{pending=undefined;throw e;});
   const reader=await pending;

@@ -33,7 +33,7 @@ jobs:
           test "$BASE" = '273df2d4133b2c29898f77c85c390908d14f5505'
           test "$(git rev-parse "$BASE:league-hub-v451.js")" = 'ea766aa46bd6a7a9db6770cad17c3ec197edee00'
           test "$(git rev-parse "$HEAD:league-hub-v451.js")" = '95b1654966517db1912145b8be4c6213289180bc'
-          diff -u <(printf '%s\n' .github/workflows/v118-manager-weekly-badges.yml league-hub-v451.js netlify.toml scripts/build-v118-manager-weekly-badges-preview.mjs scripts/test-v118-release-gate.mjs tests/v118-manager-weekly-badges.test.mjs) <(git diff --name-only "$BASE" "$HEAD" | sort)
+          diff -u <(printf '%s\n' .github/workflows/netlify-v101-one-time-release-gate-ci.yml .github/workflows/v118-manager-weekly-badges.yml league-hub-v451.js netlify.toml scripts/build-v118-manager-weekly-badges-preview.mjs scripts/test-v118-release-gate.mjs tests/v118-manager-weekly-badges.test.mjs) <(git diff --name-only "$BASE" "$HEAD" | sort)
           test "$(git diff --unified=0 "$BASE" "$HEAD" -- league-hub-v451.js | grep -c '^@@')" = 1
       - name: Run manager attribution regressions
         run: |

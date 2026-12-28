@@ -54,7 +54,7 @@ function expectedConfig(tree){
 have(MAIN);have(V117_MAIN);
 assert.equal(git(root,'status','--porcelain','--untracked-files=no'),'');
 assert.equal(git(root,'merge-base',V117_MAIN,head),V117_MAIN);
-assert.deepEqual(git(root,'diff','--name-only',V117_MAIN,head).split('\n').filter(Boolean).sort(),['league-hub-v451.js','tests/v118-manager-weekly-badges.test.mjs','.github/workflows/v118-manager-weekly-badges.yml',builder,'scripts/test-v118-release-gate.mjs','netlify.toml'].sort());
+assert.deepEqual(git(root,'diff','--name-only',V117_MAIN,head).split('\n').filter(Boolean).sort(),['league-hub-v451.js','tests/v118-manager-weekly-badges.test.mjs','.github/workflows/netlify-v101-one-time-release-gate-ci.yml','.github/workflows/v118-manager-weekly-badges.yml',builder,'scripts/test-v118-release-gate.mjs','netlify.toml'].sort());
 const inputTree=mask(root,head);
 assert.equal(raw(root,'show',head+':netlify.toml'),expectedConfig(inputTree),'Exact approved gate configuration');
 if(release){

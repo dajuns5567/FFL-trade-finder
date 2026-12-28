@@ -1,6 +1,7 @@
 // H02a offline archive normalization. No fetching, persistence or certification.
 import {historicalPlayerTransfers} from './fleeced-historical-player-transfers-v1.mjs';
 import {tradePickKey,auditedDraftResultsForLeague,resolveHistoricalTradePick} from './netlify/functions/lib/trade-history-draft-lineage.mjs';
+import {matchStarterOwnershipWindow} from './fleeced-butterfly-production-v1.mjs';
 import {butterflyGraph} from './fleeced-butterfly-graph-v1.mjs';
 const chain=['1113982138841436160','1180251688940855296','1316867686394769408'];
 const time=t=>Number.isSafeInteger(t)&&t>0;
@@ -72,8 +73,9 @@ export function butterflyArchive({seasons,sourceRevision,seasonBoundaries=[],sta
    // An actual lineup alone does not establish its dated ownership spell.
    const at=o.observedAtByPlayer?.[p.playerId],verified=o.ownershipVerifiedByPlayer?.[p.playerId]===true;
    const candidates=graph.nodes.filter(n=>n.asset===p.playerId&&time(at)&&n.ownershipSpells.some(s=>s.season===o.season&&s.rosterId===rosterId&&s.from<at&&(s.to===null||at<s.to)));
-   const nodeId=verified&&candidates.length===1?candidates[0].nodeId:null;
-   credits.push({season:o.season,week:g.week,playerId:p.playerId,rosterId,points:p.points,observedAt:time(at)?at:null,ownershipVerified:nodeId!==null,nodeId});
+   const window=o.observationWindowByPlayer?.[p.playerId];
+   const nodeId=window!=null?(verified&&at==null?matchStarterOwnershipWindow({graph,playerId:p.playerId,season:o.season,rosterId,window}):null):verified&&candidates.length===1?candidates[0].nodeId:null;
+   credits.push({season:o.season,week:g.week,playerId:p.playerId,rosterId,points:p.points,observedAt:time(at)?at:null,ownershipVerified:nodeId!==null,nodeId,...(window!=null?{observationWindow:window}:{})});
   }
  }
  return {schema:1,sourceRevision,trades,ownershipEvents,pickTransfers,draftOrigins:origins,draftReconciliation,seasonBoundaries,graph,coverage,credits,exceptions,archiveCoverageVerified:false,productionTotalsVerified:false,launchAllowed:false};

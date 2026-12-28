@@ -1,0 +1,66 @@
+import {attributeRecordedTradeStarts} from '../fleeced-historical-trade-production-v1.mjs';
+// Explicit read-only Sleeper audit. No storage, deployment or production function calls.
+import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
+import {summarizeVerifiedPlayoffWeek} from '../fleeced-historical-playoff-selection-v1.mjs';
+const chain=[[2026,'1316867686394769408','1180251688940855296'],[2025,'1180251688940855296','1113982138841436160'],[2024,'1113982138841436160',null]];
+async function get(path){const r=await fetch('https://api.sleeper.app/v1'+path,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(path+' HTTP '+r.status);return r.json();}
+const nfl=await get('/state/nfl');
+if(Number(nfl.season)!==2026||!Number.isInteger(Number(nfl.week)))throw Error('Unexpected NFL season/week');
+let total=0,blocked=0,missing=0,differences=0;
+for(const [season,leagueId,previous] of chain){
+ const prefix='/league/'+leagueId;
+ const league=await get(prefix);
+ if(String(league.league_id)!==leagueId||Number(league.season)!==season||(league.previous_league_id??null)!==previous)throw Error('League chain mismatch');
+ const scored=Number(league.settings?.last_scored_leg);
+ if(!Number.isInteger(scored)||scored<13||scored>17)throw Error('Invalid completion boundary');
+ const completedThrough=season===2026?Math.min(scored,Number(nfl.week)-1,15):Math.min(scored,17);
+ const [rosters,bracket]=await Promise.all([get(prefix+'/rosters'),get(prefix+'/winners_bracket')]);
+ const rows={};
+ for(let w=1;w<=completedThrough;w+=4)await Promise.all(Array.from({length:Math.min(4,completedThrough-w+1)},(_,i)=>w+i).map(async week=>{rows[week]=await get(prefix+'/matchups/'+week)}));
+ const regular=Object.fromEntries(rosters.map(r=>[String(r.roster_id),{record:{wins:0,losses:0,ties:0}}]));
+ const conferenceById=Object.fromEntries(rosters.map(r=>{const name=String(league.metadata?.['division_'+r.settings?.division]||'').trim().toUpperCase();return [String(r.roster_id),name.startsWith('AFC')?'AFC':name.startsWith('NFC')?'NFC':''];}));
+ const games=[];
+ let regularValid=true;
+ const summary={season,completedThrough,weeksPassed:0,games:0,missingScores:0,incompleteGames:0,officialDifferences:0,recordedStarterPoints:0,blockedWeeks:[]};
+ for(let week=1;week<=completedThrough;week++){
+  try{
+   const matchups=rows[week],common={leagueId,season,sourceRevision:'sleeper-readonly-audit',week,completedThrough,rosters,matchups};
+   if(week>13&&!regularValid)throw Error('Regular season evidence incomplete');
+   const result=week<=13?summarizeVerifiedRegularWeek(common):summarizeVerifiedPlayoffWeek({...common,regular,conferenceById,bracket,wildcardMatchups:rows[14]});
+   if(week<=13)for(const m of matchups){const o=matchups.find(x=>x.matchup_id===m.matchup_id&&x.roster_id!==m.roster_id);regular[String(m.roster_id)].record[m.points>o.points?'wins':m.points<o.points?'losses':'ties']++;}
+   games.push(...result.games);
+   summary.weeksPassed++;summary.games+=result.games.length;
+   for(const g of result.games){summary.missingScores+=g.missingScores??0;if(g.status!=='complete')summary.incompleteGames++;if(g.officialMinusStarter!==null&&Math.abs(g.officialMinusStarter)>0.0001)summary.officialDifferences++;if(g.starterPoints!==null)summary.recordedStarterPoints+=g.starterPoints;}
+  }catch(e){if(week<=13)regularValid=false;summary.blockedWeeks.push({week,reason:String(e.message).slice(0,300)});}
+ }
+ const events=[],seen=new Map(),initialOwners=Object.create(null),invalidPlayers=new Set();
+ const limit=season===2026?Math.min(18,Number(nfl.week)):18;
+ for(let w=1;w<=limit;w+=4){
+  const batches=await Promise.all(Array.from({length:Math.min(4,limit-w+1)},async(_,j)=>({week:w+j,tx:await get(prefix+'/transactions/'+(w+j))})));
+  for(const {week,tx} of batches)for(const t of tx){
+   if(t.status!=='complete')continue;
+   const norm=o=>Object.entries(o??{}).sort(([a],[b])=>a.localeCompare(b));
+   const fp=JSON.stringify([week,t.type,t.status_updated,norm(t.adds),norm(t.drops)]);
+   if(seen.has(t.transaction_id)){if(seen.get(t.transaction_id)!==fp)throw Error('Conflicting transaction week or contents');continue;}
+   seen.set(t.transaction_id,fp);
+   if(!t.transaction_id||!Number.isSafeInteger(t.status_updated)||t.status_updated<=0)throw Error('Invalid transaction identity');
+   for(const playerId of new Set([...Object.keys(t.adds??{}),...Object.keys(t.drops??{})])){
+    const from=t.drops?.[playerId],to=t.adds?.[playerId];
+    if(!['trade','waiver','free_agent','commissioner','draft'].includes(t.type)||[from,to].some(v=>v!=null&&(!Number.isInteger(v)||v<1||v>32))||from===to||t.type==='trade'&&(from==null||to==null)){invalidPlayers.add(playerId);continue;}
+    events.push({leagueId,season,eventId:t.transaction_id,playerId,completedAt:t.status_updated,week,kind:t.type,fromRosterId:from==null?null:String(from),toRosterId:to==null?null:String(to)});
+   }
+  }
+ }
+ events.sort((a,b)=>a.completedAt-b.completedAt);
+ // Candidate initial ownership inferred from first observed event, not certified.
+ for(const e of events)if(!Object.hasOwn(initialOwners,e.playerId))initialOwners[e.playerId]=e.fromRosterId;
+ for(const p of invalidPlayers)delete initialOwners[p];
+ if(summary.blockedWeeks.length||summary.incompleteGames||summary.officialDifferences)throw Error('Incomplete scoring evidence');
+ // Explicit exploratory assumptions only: endpoint week equals scoring week,
+ // first event origin is initial owner, observed events cover ownership changes.
+ const result=attributeRecordedTradeStarts({leagueId,season,games,ownershipEvents:events,initialOwners,coverageVerified:true});
+ const tradeIds=new Set(result.credits.map(c=>c.transactionId));
+ console.log(JSON.stringify({...summary,candidateTradeStarts:result.credits.length,candidateTradePoints:result.recordedPoints,tradesWithStarterCredit:tradeIds.size,ownershipExceptions:result.exceptions.length,exceptionSamples:result.exceptions.slice(0,12),invalidPlayers:invalidPlayers.size,observedOwnershipEvents:events.length,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,productionTotalsVerified:false}));total+=summary.weeksPassed;blocked+=summary.blockedWeeks.length;missing+=summary.incompleteGames;differences+=summary.officialDifferences;
+}
+console.log(JSON.stringify({weeksPassed:total,blockedWeeks:blocked,incompleteGames:missing,officialDifferences:differences,verdict:blocked||missing||differences?'RECONCILIATION_REQUIRED':'CANDIDATE_TRADE_PRODUCTION_ONLY',franchiseContinuityVerified:false}));
+if(blocked||missing||differences)process.exitCode=1;

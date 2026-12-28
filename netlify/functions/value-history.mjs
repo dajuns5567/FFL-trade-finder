@@ -5,6 +5,7 @@ import {verifiedSleeperCompletedAwardWeek} from './lib/league-award-completion-f
 import {liveTradeWeekLimit,mergeCompletedTradeAuditWeeks} from './lib/trade-history-live-source.mjs';
 import {auditedDraftResultsForLeague,resolveCompletedDraftResults,resolveHistoricalTradePick} from './lib/trade-history-draft-lineage.mjs';
 import {getPickOrder5050,postCutoverTrade} from './lib/pick-order-5050.mjs';
+import {auditHistoricalTradePrices} from '../../fleeced-historical-trade-price-audit-v1.mjs';
 import { getStore } from '@netlify/blobs';
 
 const LEAGUE='1316867686394769408';
@@ -1399,7 +1400,7 @@ function pickValuesFromSide(side,map){
   }
   return{values,missing,complete:missing.length===0,total:values.reduce((n,x)=>n+x.value,0)};
 }
-async function completedTradeHistory(s,{forceLive=false}={}){
+async function completedTradeHistory(s,{forceLive=false,priceAudit=false}={}){
   const {trades,live_trade_feed}=await importedCompletedTrades({forceLive});
   // The dated trade snapshot's VALUE remains immutable. The displayed
   // projected pick order only changes for trades completed after Sep 24, 2026.
@@ -1429,12 +1430,14 @@ async function completedTradeHistory(s,{forceLive=false}={}){
   }
   const snaps=mergeSnapshots(archiveSnaps,localSnaps);
   const emptyTrade=t=>({...t,trade_snapshot_t:null,current_snapshot_t:null,sides:t.sides.map(side=>({...side,then_players:[],then_players_complete:false,then_picks:[],then_picks_complete:false,current_players:[],current_players_complete:false}))});
-  if(!snaps.length)return{source:'Sleeper audited transactions (2024–2026) + live current-season Sleeper trades + exact Sleeper draft results',live_trade_feed,history_source:localState,tracking_since:null,latest:null,trades:trades.map(emptyTrade)};
+  if(!snaps.length)return{source:'Sleeper audited transactions (2024–2026) + live current-season Sleeper trades + exact Sleeper draft results',live_trade_feed,history_source:localState,tracking_since:null,latest:null,trades:trades.map(emptyTrade),...(priceAudit?{historical_price_audit:auditHistoricalTradePrices(trades.map(trade=>({trade,snapshot:null})))}:{})};
   const latestSnap=snaps[snaps.length-1],latestMap=rowMap(latestSnap||{rows:[]});
   const closestSnap=ms=>{let best=null;for(const snap of snaps){const sm=new Date(snap?.t||'').getTime();if(!Number.isFinite(sm))continue;if(sm<=ms)best=snap;else break}return best};
   const requestedTradeReference=snaps.find(snap=>String(snap?.t||'').slice(0,16)===V494_TRADE_REFERENCE_MINUTE)||null;
+  const priceEntries=[];
   const out=trades.map(trade=>{
     const ms=new Date(trade.created).getTime(),inRequestedWindow=Number.isFinite(ms)&&ms>=V494_BAD_FROM_MS&&ms<V494_BAD_UNTIL_MS,histSnap=inRequestedWindow?requestedTradeReference:(Number.isFinite(ms)?closestSnap(ms):null),histMap=rowMap(histSnap||{rows:[]}),histPickMap=pickMap(histSnap||{picks:[]});
+    if(priceAudit)priceEntries.push({trade,snapshot:histSnap,reference:inRequestedWindow?'requested-2026-09-19-1801-et':null});
     const sides=trade.sides.map(side=>{
       const then=histSnap?playerValuesFromMap(side,histMap):{values:[],missing:[...(side.player_ids||[])],complete:false,total:null},thenPicks=histSnap?pickValuesFromSide(side,histPickMap):{values:[],missing:(side.picks||[]).map(p=>`pick-${p.season}-${p.round}-${p.original_roster_id}`),complete:false,total:null},current=playerValuesFromMap(side,latestMap);
       return{...side,then_players:then.values,then_players_complete:Boolean(histSnap&&then.complete),then_player_total:histSnap&&then.complete?then.total:null,then_picks:thenPicks.values,then_picks_complete:Boolean(histSnap&&thenPicks.complete),then_pick_total:histSnap&&thenPicks.complete?thenPicks.total:null,current_players:current.values,current_players_complete:current.complete,current_player_total:current.complete?current.total:null};
@@ -1442,7 +1445,7 @@ async function completedTradeHistory(s,{forceLive=false}={}){
     return{...trade,trade_snapshot_t:histSnap?.t||null,trade_snapshot_reference:inRequestedWindow?'requested-2026-09-19-1801-et':null,current_snapshot_t:latestSnap?.t||null,sides};
   });
   const historySource=archiveSnaps.length?(localSnaps.length?'github-archive+netlify-live':'github-archive'):'netlify-live';
-  return{source:'Sleeper audited transactions (2024–2026) + live current-season Sleeper trades + exact Sleeper draft results',live_trade_feed,history_source:historySource,tracking_since:snaps[0]?.t||null,latest:latestSnap?.t||null,trades:out};
+  return{source:'Sleeper audited transactions (2024–2026) + live current-season Sleeper trades + exact Sleeper draft results',live_trade_feed,history_source:historySource,tracking_since:snaps[0]?.t||null,latest:latestSnap?.t||null,trades:out,...(priceAudit?{historical_price_audit:auditHistoricalTradePrices(priceEntries)}:{})};
 }
 async function health(s){
   const arch=await archiveIndex();
@@ -1516,7 +1519,7 @@ export default async (req,context)=>{
         return json({market,history_state:'ok'});
       }
       if(url.searchParams.get('trades')==='1'){
-        const result=await retry(()=>completedTradeHistory(s,{forceLive:url.searchParams.get('trades_fresh')==='1'}),180);
+        const result=await retry(()=>completedTradeHistory(s,{forceLive:url.searchParams.get('trades_fresh')==='1',priceAudit:url.searchParams.get('historical_price_audit')==='1'}),180);
         return json(result);
       }
       if(url.searchParams.get('player_scoring')==='1'){

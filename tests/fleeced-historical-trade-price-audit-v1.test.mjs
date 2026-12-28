@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {auditHistoricalTradePrices as audit} from '../fleeced-historical-trade-price-audit-v1.mjs';
+const fixture=()=>({trade:{id:'t',created:'2026-12-01T12:00:00Z',sides:[{roster_id:'1',player_ids:['a']},{roster_id:'2',picks:[{season:2027,round:1,original_roster_id:2}]}]},snapshot:{t:'2026-12-01T11:00:00Z',valuation_model:'era-1',rows:[{id:'a',value:100}],picks:[{id:'pick-2027-1-2',value:200}]}});
+test('verified original snapshot integrates exact acquisition prices',()=>{const r=audit([fixture()]);assert.equal(r.counts.allocated,1);assert.equal(r.counts.verifiedPrices,2);assert.deepEqual(r.results[0].allocations.map(a=>a.allocatedCost),[200,100]);});
+test('null original price is not zero or current value',()=>{const f=fixture();f.snapshot.rows[0].value=null;f.trade.sides[0].current_players=[{id:'a',value:999}];assert.equal(audit([f]).counts.allocated,0);});
+test('missing, stale and future snapshots rejected',()=>{for(const t of [null,'2026-11-01T00:00:00Z','2026-12-01T13:00:00Z']){const f=fixture();if(t)f.snapshot.t=t;else f.snapshot=null;assert.equal(audit([f]).counts.allocated,0);}});
+test('collector contract does not establish valuation era',()=>{const f=fixture();delete f.snapshot.valuation_model;f.snapshot.valuation_contract='era-1';assert.equal(audit([f]).counts.allocated,0);});
+test('duplicate trade and duplicate price rows rejected',()=>{const f=fixture();assert.equal(audit([f,f]).counts.allocated,0);f.snapshot.rows.push({id:'a',value:100});assert.equal(audit([f]).counts.allocated,0);});
+test('explicit reference retained',()=>{const f=fixture();f.reference='requested';assert.equal(audit([f]).results[0].reference,'requested');});
+test('numeric strings rejected',()=>{const f=fixture();f.snapshot.rows[0].value='100';assert.equal(audit([f]).counts.allocated,0);});
+test('three prior exact acquisitions support later package weighting',()=>{const entries=[1,2,3].map(i=>{const f=fixture();f.trade.id='t'+i;f.trade.created='2026-11-2'+i+'T12:00:00Z';f.snapshot.t='2026-11-2'+i+'T11:00:00Z';return f;});const f=fixture();f.trade.sides[0].player_ids.push('b');f.snapshot.rows.push({id:'b',value:100});const r=audit([f,...entries]);assert.equal(r.results.at(-1).allocations[0].method,'comparable-weighted');});

@@ -47,6 +47,12 @@ export function butterflyArchive({seasons,sourceRevision,seasonBoundaries=[],sta
  // Only the latest documented transfer may produce a draft conversion.
  const origins=draftOrigins.filter(d=>{const latest=pickTransfers.filter(p=>p.pickKey===d.pickKey&&p.completedAt<d.draftCompletedAt).sort((a,b)=>b.completedAt-a.completedAt);return latest[0]?.transactionId===d.transactionId&&latest[1]?.completedAt!==latest[0]?.completedAt;});
  for(const b of seasonBoundaries)if(!time(b.completedAt)||!ordered.some(s=>s.season===b.fromSeason)||!ordered.some(s=>s.season===b.toSeason)||!b.priorFinalOwners||!b.nextInitialOwners)throw Error('Invalid dated boundary evidence');
+ // Boundary timestamps must separate completed transactions in adjacent league seasons.
+ for(const b of seasonBoundaries){
+  const before=trades.filter(t=>t.season===b.fromSeason).map(t=>t.completedAt).concat(ownershipEvents.filter(e=>e.season===b.fromSeason).map(e=>e.completedAt));
+  const after=trades.filter(t=>t.season===b.toSeason).map(t=>t.completedAt).concat(ownershipEvents.filter(e=>e.season===b.toSeason).map(e=>e.completedAt));
+  if(before.some(at=>at>=b.completedAt)||after.some(at=>at<=b.completedAt))throw Error('Boundary contradicts archived ownership chronology');
+ }
  const graph=butterflyGraph({trades,ownershipEvents,draftOrigins:origins,seasonBoundaries});
  // A candidate selection is not a completed graph conversion.
  const draftReconciliation=origins.map(d=>{

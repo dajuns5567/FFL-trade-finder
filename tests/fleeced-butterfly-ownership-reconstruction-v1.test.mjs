@@ -23,3 +23,14 @@ test('simultaneous independent players reverse safely',()=>{
 test('duplicate and malformed events rejected',()=>{
  const e=event('p','1','2',20);assert.throws(()=>reverse({rosters:roster([],['p']),events:[e,e]}),/Duplicate/);assert.throws(()=>reverse({rosters:roster([],['p']),events:[event('p','3','2',20)]}),/Invalid/);
 });
+
+test('postdraft reverse replay recovers selecting roster after later trade',()=>{
+ const end=100;
+ const events=[event('rookie','1','2',150),event('rookie',null,'1',90)];
+ const a=reverse({rosters:roster([],['rookie']),events:events.filter(e=>e.completedAt>end)});
+ assert.equal(a.candidateOwners.rookie,'1');assert.equal(a.boundaryVerified,false);
+});
+test('postdraft reverse replay does not conceal contradictory selecting ownership',()=>{
+ const a=reverse({rosters:roster(['rookie']),events:[event('rookie','1','2',150)]});
+ assert.equal(a.candidateOwners.rookie,undefined);assert.deepEqual(a.unresolvedPlayers,['rookie']);
+});

@@ -21,3 +21,22 @@ test('contradictory sender closes old spell instead of creating concurrent open 
 test('duplicate season boundaries rejected',()=>assert.throws(()=>graph({trades:[],seasonBoundaries:[boundary(),boundary({completedAt:30})]}),/Duplicate season boundary/));
 test('corrupted edge chronology rejected',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',20,[m('x','2','1'),m('z')])]});g.edges[0].at=19;assert.throws(()=>descendants(g,'a','2'),/Invalid graph edge/);});
 test('duplicate graph edge rejected',()=>{const g=graph({trades:[t('a',10,[m('x')]),t('b',20,[m('x','2','1'),m('z')])]});g.edges.push({...g.edges[0]});assert.throws(()=>descendants(g,'a','2'),/Invalid graph edge/);});
+
+const candidateFixture=()=>{const pickKey='2026|1|1';return {trades:[t('a',10,[m('pick:'+pickKey)],2025)],draftOrigins:[{transactionId:'a',pickKey,playerId:'x',rosterId:'2',draftCompletedAt:30}],candidatePickChains:[{pickKey,acquisitionTransactionId:'a',chainMatched:true,boundaryVerified:false}]};};
+test('candidate draft conversion remains provisional and creates no synthetic renewal spell',()=>{
+ const g=graph(candidateFixture()),d=descendants(g,'a','2');
+ assert.equal(d.links[0].kind,'candidate-draft');assert.equal(d.unresolved,true);
+ assert.deepEqual(g.nodes[0].ownershipSpells,[{season:2025,rosterId:'2',from:10,to:30}]);
+ assert.equal(g.nodes[1].candidateContinuity,true);assert.equal(g.franchiseContinuityVerified,false);
+});
+test('candidate conversion requires matching transaction and reconciled chain',()=>{
+ for(const patch of [{acquisitionTransactionId:'wrong'},{chainMatched:false}]){
+  const f=candidateFixture();Object.assign(f.candidatePickChains[0],patch);assert.equal(graph(f).edges.length,0);
+ }
+});
+test('candidate chain never bypasses a contradictory dated boundary',()=>{
+ const f=candidateFixture();f.seasonBoundaries=[boundary()];assert.equal(graph(f).edges.length,0);
+});
+test('draft conversion rejects an already held player at another roster',()=>{
+ const f=candidateFixture();f.trades.push(t('b',15,[m('x','2','1')],2025));assert.equal(graph(f).edges.length,0);
+});

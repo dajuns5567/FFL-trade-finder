@@ -1,0 +1,43 @@
+// Read-only H02a audit against the pinned transaction archive and existing eligible-game selectors.
+// No inferred boundary dates or lineup lock timestamps; unmatched evidence remains unresolved.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {butterflyArchive} from '../fleeced-butterfly-archive-v1.mjs';
+import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
+import {summarizeVerifiedPlayoffWeek} from '../fleeced-historical-playoff-selection-v1.mjs';
+const revision='f209bf08bec85fe9e2c61b090b4248c7673c2e88';
+const raw='https://raw.githubusercontent.com/dajuns5567/FFL-trade-finder/'+revision+'/data/sleeper/league-audit/';
+async function get(url){const r=await fetch(url,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(url+' HTTP '+r.status);return r.json();}
+const seasons=[],starterObservations=[],counts=[];
+for(const season of [2024,2025,2026]){
+ const [league,rosters,transactions]=await Promise.all(['league','rosters','transactions'].map(n=>get(raw+season+'/'+n+'.json')));
+ const weeks=Object.entries(transactions).map(([week,transactions])=>({week:Number(week),transactions}));
+ const completedThrough=season===2026?15:17;
+ const prefix='https://api.sleeper.app/v1/league/'+league.league_id;
+ const bracket=await get(prefix+'/winners_bracket'),rows={};
+ for(let w=1;w<=completedThrough;w+=4)await Promise.all(Array.from({length:Math.min(4,completedThrough-w+1)},(_,i)=>w+i).map(async week=>{rows[week]=await get(prefix+'/matchups/'+week);}));
+ const regular=Object.fromEntries(rosters.map(r=>[String(r.roster_id),{record:{wins:0,losses:0,ties:0}}]));
+ const conferenceById=Object.fromEntries(rosters.map(r=>{const name=String(league.metadata?.['division_'+r.settings?.division]||'').trim().toUpperCase();return [String(r.roster_id),name.startsWith('AFC')?'AFC':name.startsWith('NFC')?'NFC':''];}));
+ let games=0,points=0,starts=0;
+ for(let week=1;week<=completedThrough;week++){
+  const matchups=rows[week],common={leagueId:league.league_id,season,sourceRevision:revision,week,completedThrough,rosters,matchups};
+  const result=week<=13?summarizeVerifiedRegularWeek(common):summarizeVerifiedPlayoffWeek({...common,regular,conferenceById,bracket,wildcardMatchups:rows[14]});
+  if(week<=13)for(const m of matchups){const o=matchups.find(x=>x.matchup_id===m.matchup_id&&x.roster_id!==m.roster_id);regular[String(m.roster_id)].record[m.points>o.points?'wins':m.points<o.points?'losses':'ties']++;}
+  for(const game of result.games){assert.equal(game.status,'complete');assert.equal(game.missingScores,0);assert.ok(Number.isFinite(game.officialMinusStarter)&&Math.abs(game.officialMinusStarter)<0.0001);games++;points+=game.starterPoints;starts+=game.players.length;starterObservations.push({season,game});}
+ }
+ const unique=new Map();for(const w of weeks)for(const t of w.transactions)if(t.status==='complete')unique.set(t.transaction_id,t);
+ const trades=[...unique.values()].filter(t=>t.type==='trade');
+ counts.push({season,transactions:unique.size,trades:trades.length,playerTransfers:trades.reduce((n,t)=>n+Object.keys(t.adds??{}).length,0),pickTransfers:trades.reduce((n,t)=>n+(t.draft_picks??[]).length,0),games,points,starts});
+ seasons.push({season,league,weeks,coverage:{firstWeek:1,completedThrough}});
+}
+const digest=createHash('sha256').update(JSON.stringify({seasons,starterObservations})).digest('hex');
+const a=butterflyArchive({seasons,sourceRevision:revision+':'+digest,starterObservations});
+const sum=k=>counts.reduce((n,c)=>n+c[k],0);
+assert.equal(a.trades.length,sum('trades'));assert.equal(a.trades.length,281);
+assert.equal(a.trades.flatMap(t=>t.moves).filter(m=>!m.asset.startsWith('pick:')).length,sum('playerTransfers'));assert.equal(sum('playerTransfers'),512);
+assert.equal(a.pickTransfers.length,sum('pickTransfers'));assert.equal(a.pickTransfers.length,640);
+assert.equal(a.credits.length,sum('starts'));assert.ok(Math.abs(a.credits.reduce((n,c)=>n+c.points,0)-sum('points'))<0.0001);
+assert.equal(sum('games'),1320);assert.ok(Math.abs(sum('points')-104440.22)<0.0001);
+assert.ok(a.credits.every(c=>c.nodeId===null&&!c.ownershipVerified));
+assert.equal(a.archiveCoverageVerified,false);assert.equal(a.productionTotalsVerified,false);assert.equal(a.launchAllowed,false);
+console.log(JSON.stringify({verdict:'BUTTERFLY_ARCHIVE_RECONCILIATION_CANDIDATE_PASS',revision,digest,counts,trades:a.trades.length,ownershipEvents:a.ownershipEvents.length,pickTransfers:a.pickTransfers.length,draftOrigins:a.draftOrigins.length,nodes:a.graph.nodes.length,edges:a.graph.edges.length,graphExceptions:a.graph.exceptions.length,archiveExceptions:a.exceptions.length,starterCredits:a.credits.length,unresolvedStarterCredits:a.credits.filter(c=>c.nodeId===null).length,points:sum('points'),datedBoundaries:0,archiveCoverageVerified:false,productionTotalsVerified:false,launchAllowed:false}));

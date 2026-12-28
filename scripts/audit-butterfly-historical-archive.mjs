@@ -62,6 +62,12 @@ for(const s of seasons){
   for(const p of excludeDraftAcquisitionCandidates({starting:result,postDraft:post,selections,events}).excludedPlayers)excludedDraftPlayers.add(p);
   console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_ACQUISITION_RECONCILIATION',season:s.season,selections:selections.length,matchedAtDraftCompletion:matched.length,unresolved:selections.length-matched.length,noEarlierTransaction:draftOnly.length,boundaryVerified:false,launchAllowed:false}));
  }
+ // Retain candidate suffix evidence independently of unresolved starting ownership.
+ const disputedSuffix=result.matchedSuffix.filter(e=>result.unresolvedPlayers.includes(e.playerId));
+ assert.ok(result.continuityGaps.every(g=>result.unresolvedPlayers.includes(g.playerId)));
+ assert.ok(disputedSuffix.every(e=>result.continuityGaps.some(g=>g.playerId===e.playerId&&g.completedAt<e.completedAt)||result.issues.some(i=>i.playerId===e.playerId&&i.reason==='simultaneous-ownership-events')));
+ const suffixTrades=disputedSuffix.filter(e=>a.trades.some(t=>t.season===s.season&&t.transactionId===e.transactionId&&t.moves.some(m=>m.asset===e.playerId)));
+ console.log(JSON.stringify({diagnostic:'BUTTERFLY_DISPUTED_SUFFIX_RECONCILIATION',season:s.season,gaps:result.continuityGaps,retainedEvents:disputedSuffix.length,retainedTrades:suffixTrades,certifiedCredits:0,boundaryVerified:false,launchAllowed:false}));
  // Preserve exact contradiction evidence for targeted reconciliation.
  const disputed=new Set(result.unresolvedPlayers);
  const affected=starterObservations.filter(o=>o.season===s.season).flatMap(o=>o.game.players.filter(p=>disputed.has(p.playerId)).map(p=>({playerId:p.playerId,week:o.game.week,rosterId:o.game.rosterId,points:p.points})));

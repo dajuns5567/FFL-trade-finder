@@ -1,3 +1,5 @@
+import {carryTradeOrigins,carriedStarterCredits} from '../fleeced-cross-season-trade-production-v1.mjs';
+import {historicalRosterAssignments} from '../fleeced-historical-roster-assignments-v1.mjs';
 import {attributeRecordedTradeStarts} from '../fleeced-historical-trade-production-v1.mjs';
 // Explicit read-only Sleeper audit. No storage, deployment or production function calls.
 import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
@@ -7,6 +9,7 @@ async function get(path){const r=await fetch('https://api.sleeper.app/v1'+path,{
 const nfl=await get('/state/nfl');
 if(Number(nfl.season)!==2026||!Number.isInteger(Number(nfl.week)))throw Error('Unexpected NFL season/week');
 let total=0,blocked=0,missing=0,differences=0;
+const seasons=[];
 for(const [season,leagueId,previous] of chain){
  const prefix='/league/'+leagueId;
  const league=await get(prefix);
@@ -71,6 +74,7 @@ for(const [season,leagueId,previous] of chain){
  if(summary.blockedWeeks.length||summary.incompleteGames||summary.officialDifferences)throw Error('Incomplete scoring evidence');
  // Explicit exploratory assumptions only: endpoint week equals scoring week,
  // first event origin is initial owner, observed events cover ownership changes.
+ let effectiveEvents=events,effectiveOwners=initialOwners;
  let result=attributeRecordedTradeStarts({leagueId,season,games,ownershipEvents:events,initialOwners,coverageVerified:true});
  // Reconcile exception players against actual draft selections and weekly roster snapshots.
  const drafts=await get(prefix+'/drafts');
@@ -122,13 +126,41 @@ for(const [season,leagueId,previous] of chain){
   const lostCredits=result.credits.filter(c=>!revisedKeys.has(creditKey(c)));
   console.log(JSON.stringify({season,inauguralCandidates,draftResets,baselineExceptions:result.exceptions.length,revisedExceptions:revised.exceptions.length,baselinePoints:result.recordedPoints,revisedPoints:revised.recordedPoints,lostCredits:lostCredits.length,adopted:lostCredits.length===0&&revised.exceptions.length<result.exceptions.length}));
   if(lostCredits.length||revised.exceptions.length>=result.exceptions.length)throw Error('Inaugural correction regression');
+  effectiveEvents=events.filter(e=>!removed.has(e.eventId+'|'+e.playerId));effectiveOwners=revisedOwners;
   result=revised;
  }
  // Emit only remaining exception timelines, including exact timestamps and roster snapshots.
  const remainingIds=new Set(result.exceptions.map(e=>e.playerId));
  console.log(JSON.stringify({season,remainingOwnershipEvidence:exceptionEvidence.filter(e=>remainingIds.has(e.playerId)).map(e=>({...e,exceptions:result.exceptions.filter(x=>x.playerId===e.playerId)}))}));
+ seasons.push({season,leagueId,assignments:historicalRosterAssignments(season,rosters),games,events:effectiveEvents,initialOwners:effectiveOwners,rows,result});
  const tradeIds=new Set(result.credits.map(c=>c.transactionId));
  console.log(JSON.stringify({...summary,candidateTradeStarts:result.credits.length,candidateTradePoints:result.recordedPoints,tradesWithStarterCredit:tradeIds.size,ownershipExceptions:result.exceptions.length,exceptionSamples:result.exceptions.slice(0,12),invalidPlayers:invalidPlayers.size,observedOwnershipEvents:events.length,ownershipCoverageVerified:false,transactionWeekMappingVerified:false,productionTotalsVerified:false}));total+=summary.weeksPassed;blocked+=summary.blockedWeeks.length;missing+=summary.incompleteGames;differences+=summary.officialDifferences;
 }
 console.log(JSON.stringify({weeksPassed:total,blockedWeeks:blocked,incompleteGames:missing,officialDifferences:differences,verdict:blocked||missing||differences?'RECONCILIATION_REQUIRED':'CANDIDATE_TRADE_PRODUCTION_ONLY',franchiseContinuityVerified:false}));
 if(blocked||missing||differences)process.exitCode=1;
+
+ // Candidate only: same unique manager and roster across adjacent seasons, plus player roster evidence.
+ // These links are not certified franchise identities; changed managers remain excluded.
+ let prior=null,origins=[],carryTotal=0,carryStarts=0;
+ for(const current of seasons.sort((a,b)=>a.season-b.season)){
+  const {season,assignments,games,events,initialOwners,rows,result}=current;
+  const snapshot=week=>{const out=Object.create(null),duplicates=new Set();for(const m of rows[week]??[])for(const p of m.players??[]){if(Object.hasOwn(out,p))duplicates.add(p);out[p]=String(m.roster_id);}for(const p of duplicates)delete out[p];return out;};
+  const first=snapshot(1),last=snapshot(Math.max(...Object.keys(rows).map(Number)));
+  const startOwners=Object.assign(Object.create(null),first,initialOwners);
+  let carried=[];
+  if(prior){
+   const links=prior.assignments.flatMap(a=>assignments.filter(b=>a.user_id===b.user_id&&a.roster_id===b.roster_id&&prior.assignments.filter(x=>x.user_id===a.user_id).length===1&&assignments.filter(x=>x.user_id===b.user_id).length===1).map(b=>({fromRosterId:a.roster_id,toRosterId:b.roster_id})));
+   const candidate=carryTradeOrigins({priorOrigins:origins,priorFinalOwners:prior.last,nextInitialOwners:startOwners,verifiedLinks:links});
+   carried=candidate.origins;
+   const credits=carriedStarterCredits({origins:carried,games,events});
+   const direct=new Set(result.credits.map(c=>c.week+'|'+c.playerId));
+   if(credits.some(c=>direct.has(c.week+'|'+c.playerId)))throw Error('Duplicate cross-season credit');
+   const points=credits.reduce((n,c)=>n+c.points,0);carryTotal+=points;carryStarts+=credits.length;
+   console.log(JSON.stringify({season,candidateManagerRosterLinks:links.length,carriedOrigins:carried.length,unresolvedOrigins:candidate.unresolved.length,carryStarts:credits.length,carryPoints:points,franchiseContinuityVerified:false}));
+  }
+  const latest=new Map();for(const e of events)latest.set(e.playerId,e);
+  origins=carried.filter(o=>!latest.has(o.playerId)&&last[o.playerId]===o.rosterId);
+  for(const e of latest.values())if(e.kind==='trade'&&last[e.playerId]===e.toRosterId)origins.push({playerId:e.playerId,rosterId:e.toRosterId,transactionId:e.eventId,originSeason:season});
+  prior={assignments,last};
+ }
+ console.log(JSON.stringify({carryStarts,carryTotal,verdict:'CROSS_SEASON_CANDIDATE_ONLY',franchiseContinuityVerified:false,productionTotalsVerified:false}));

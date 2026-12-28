@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {reverseOwnershipCandidate,excludeDraftAcquisitionCandidates,draftPickContinuityCandidates} from '../fleeced-butterfly-ownership-reconstruction-v1.mjs';
 import {auditedDraftResultsForLeague} from '../netlify/functions/lib/trade-history-draft-lineage.mjs';
+import {butterflyGraph} from '../fleeced-butterfly-graph-v1.mjs';
 import {butterflyArchive} from '../fleeced-butterfly-archive-v1.mjs';
 import {summarizeVerifiedRegularWeek} from '../fleeced-historical-regular-selection-v1.mjs';
 import {summarizeVerifiedPlayoffWeek} from '../fleeced-historical-playoff-selection-v1.mjs';
@@ -72,6 +73,12 @@ for(const s of seasons){
 const pickChains=draftPickContinuityCandidates({transfers:a.pickTransfers,selections:a.draftOrigins});
 const unresolvedKeys=new Set(a.draftReconciliation.filter(d=>!d.graphConverted).map(d=>d.pickKey));
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_PICK_CHAIN_RECONCILIATION',candidates:pickChains.length,matched:pickChains.filter(p=>p.chainMatched).length,unresolvedGraphMatched:pickChains.filter(p=>p.chainMatched&&unresolvedKeys.has(p.pickKey)).length,issues:pickChains.filter(p=>!p.chainMatched),boundaryVerified:false,launchAllowed:false}));
+// Isolate provisional graph from the strict archive and all production calculations.
+const candidateGraph=butterflyGraph({trades:a.trades,ownershipEvents:a.ownershipEvents,draftOrigins:a.draftOrigins,candidatePickChains:pickChains});
+const provisional=candidateGraph.edges.filter(e=>e.kind==='candidate-draft');
+assert.ok(provisional.every(e=>candidateGraph.nodes.find(n=>n.nodeId===e.from)?.candidateContinuity===true&&candidateGraph.nodes.find(n=>n.nodeId===e.to)?.candidateContinuity===true));
+assert.equal(candidateGraph.franchiseContinuityVerified,false);
+console.log(JSON.stringify({diagnostic:'BUTTERFLY_PROVISIONAL_DRAFT_GRAPH',candidateConversions:provisional.length,exactConversions:candidateGraph.edges.filter(e=>e.kind==='exact-draft').length,strictConversions:a.draftReconciliation.filter(d=>d.graphConverted).length,graphExceptions:candidateGraph.exceptions.length,boundaryVerified:false,launchAllowed:false}));
 assert.equal(a.draftReconciliation.length,a.draftOrigins.length);
 assert.equal(a.draftReconciliation.filter(d=>d.graphConverted).length,a.graph.edges.filter(e=>e.kind==='exact-draft').length);
 console.log(JSON.stringify({diagnostic:'BUTTERFLY_DRAFT_RECONCILIATION',candidates:a.draftOrigins.length,converted:a.draftReconciliation.filter(d=>d.graphConverted).length,unresolved:a.draftReconciliation.filter(d=>!d.graphConverted).reduce((m,d)=>(m[d.reason]=(m[d.reason]??0)+1,m),{}),launchAllowed:false}));

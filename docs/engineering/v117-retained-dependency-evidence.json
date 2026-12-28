@@ -1,0 +1,444 @@
+{
+  "scope": "Limited literal filename scan of five build/runtime entry files at two pinned revisions; not exhaustive. Substring matches require interpretation.",
+  "scanned": [
+    {
+      "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+      "path": "netlify.toml"
+    },
+    {
+      "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+      "path": "netlify/functions/site-v29.mjs"
+    },
+    {
+      "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+      "path": "scripts/build-public-site.mjs"
+    },
+    {
+      "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+      "path": "scripts/build-v117-manager-draft-profile-preview.mjs",
+      "error": "NOT_FOUND: Error code: NOT_FOUND; Error: GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}"
+    },
+    {
+      "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+      "path": "package.json"
+    },
+    {
+      "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+      "path": "netlify.toml"
+    },
+    {
+      "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+      "path": "netlify/functions/site-v29.mjs"
+    },
+    {
+      "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+      "path": "scripts/build-public-site.mjs"
+    },
+    {
+      "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+      "path": "scripts/build-v117-manager-draft-profile-preview.mjs"
+    },
+    {
+      "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+      "path": "package.json"
+    }
+  ],
+  "hits": [
+    {
+      "file": "draft-pick-context-v90.js",
+      "references": []
+    },
+    {
+      "file": "draft-pick-context-v91.js",
+      "references": []
+    },
+    {
+      "file": "draft-pick-v84.js",
+      "references": []
+    },
+    {
+      "file": "draft-pick-values-v137.js",
+      "references": []
+    },
+    {
+      "file": "draft-pick-values-v138.js",
+      "references": []
+    },
+    {
+      "file": "ffl-preview-audit-v1.js",
+      "references": []
+    },
+    {
+      "file": "ffl-preview-audit-v2.js",
+      "references": []
+    },
+    {
+      "file": "fleeced-theme-v271.css",
+      "references": []
+    },
+    {
+      "file": "fleeced-theme-v272.css",
+      "references": []
+    },
+    {
+      "file": "fleeced-theme-v273.css",
+      "references": []
+    },
+    {
+      "file": "trade-evaluator-any-team-v179.js",
+      "references": []
+    },
+    {
+      "file": "trade-evaluator-any-team-v183.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-candidate-guard-v222.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v188.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v197.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v198.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v200.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v202.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v206.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v207.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-style-loader-v209.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v142.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v143.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v146.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v147.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v148.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v149.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v150.js",
+      "references": []
+    },
+    {
+      "file": "trade-finder-v19.js",
+      "references": []
+    },
+    {
+      "file": "trade-recommended-pick-ownership-v301.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v124.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v125.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v126.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v127.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v128.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v129.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v130.js",
+      "references": []
+    },
+    {
+      "file": "trade-runtime-v187-loader.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v100.css",
+      "references": [
+        {
+          "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+          "path": "netlify.toml"
+        },
+        {
+          "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+          "path": "netlify.toml"
+        }
+      ]
+    },
+    {
+      "file": "trade-section1-v106.css",
+      "references": [
+        {
+          "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+          "path": "netlify.toml"
+        },
+        {
+          "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+          "path": "netlify.toml"
+        }
+      ]
+    },
+    {
+      "file": "trade-section1-v100.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v106.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v110.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v111.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v113.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v114.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v115.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v116.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v117.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v118.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v119.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v120.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v121.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v122.js",
+      "references": []
+    },
+    {
+      "file": "trade-section1-v123.js",
+      "references": []
+    },
+    {
+      "file": "trade-specific-max-tier-add-v299.js",
+      "references": []
+    },
+    {
+      "file": "trade-specific-tier-up-v280.js",
+      "references": []
+    },
+    {
+      "file": "trade-style-preferences-v218.js",
+      "references": []
+    },
+    {
+      "file": "trade-style-preferences-v220.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v122.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v123.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v124.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v125.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v126.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v127.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v128.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v130.js",
+      "references": []
+    },
+    {
+      "file": "trade-value-normalization-v138.js",
+      "references": []
+    },
+    {
+      "file": "trade-win-now-preferences-v224.js",
+      "references": []
+    },
+    {
+      "file": "trade-win-now-preferences-v225.js",
+      "references": []
+    },
+    {
+      "file": "ui-v19.js",
+      "references": []
+    },
+    {
+      "file": "ui-v20.js",
+      "references": []
+    },
+    {
+      "file": "ui-v21.js",
+      "references": []
+    },
+    {
+      "file": "ui-v22.js",
+      "references": []
+    },
+    {
+      "file": "ui-v23.js",
+      "references": []
+    },
+    {
+      "file": "ui-v24.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v25.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v27.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v28.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v30.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v31.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v34.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v37.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v38.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v39.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v40.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v41.js",
+      "references": []
+    },
+    {
+      "file": "valuation-idp-v42.js",
+      "references": []
+    },
+    {
+      "file": "valuation-offense-v35.js",
+      "references": []
+    },
+    {
+      "file": "value-history-v269.js",
+      "references": []
+    },
+    {
+      "file": "value-history-v276.js",
+      "references": [
+        {
+          "ref": "cd194f41b4556593c9a564fb8bb9c0d0f09ee08d",
+          "path": "netlify/functions/site-v29.mjs"
+        },
+        {
+          "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+          "path": "netlify/functions/site-v29.mjs"
+        },
+        {
+          "ref": "273df2d4133b2c29898f77c85c390908d14f5505",
+          "path": "scripts/build-v117-manager-draft-profile-preview.mjs"
+        }
+      ]
+    }
+  ],
+  "disposition": "All 91 retained. No deletion eligibility established."
+}

@@ -30,6 +30,12 @@ for(const season of [2024,2025,2026]){
  counts.push({season,transactions:unique.size,trades:trades.length,playerTransfers:trades.reduce((n,t)=>n+Object.keys(t.adds??{}).length,0),pickTransfers:trades.reduce((n,t)=>n+(t.draft_picks??[]).length,0),games,points,starts});
  seasons.push({season,league,weeks,coverage:{firstWeek:1,completedThrough}});
 }
+// Inventory timing evidence only. Week buckets are not lineup lock timestamps.
+for(const s of seasons){
+ const events=s.weeks.flatMap(w=>w.transactions.filter(t=>t.status==='complete').map(t=>({week:w.week,at:t.status_updated}))).filter(t=>Number.isSafeInteger(t.at)&&t.at>0);
+ const times=events.map(t=>t.at);
+ console.log(JSON.stringify({diagnostic:'BUTTERFLY_OWNERSHIP_TIMING_INVENTORY',season:s.season,firstCompletedEvent:times.length?Math.min(...times):null,lastCompletedEvent:times.length?Math.max(...times):null,observedStarterTimes:starterObservations.filter(o=>o.season===s.season).reduce((n,o)=>n+Object.keys(o.observedAtByPlayer??{}).length,0),boundaryTimestampVerified:false,launchAllowed:false}));
+}
 const digest=createHash('sha256').update(JSON.stringify({seasons,starterObservations})).digest('hex');
 const a=butterflyArchive({seasons,sourceRevision:revision+':'+digest,starterObservations});
 assert.equal(a.draftReconciliation.length,a.draftOrigins.length);

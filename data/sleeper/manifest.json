@@ -1,11 +1,11 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-29T01:51:55.390Z",
+  "generatedAt": "2026-12-29T09:30:37.088Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
   "currentLeagueStatus": "post_season",
-  "currentSeasonCompletedWeek": 15,
+  "currentSeasonCompletedWeek": 16,
   "currentLeagueScoringSettings": {
     "sack": 1,
     "qb_hit": 0,
@@ -153,18 +153,18 @@
   },
   "productionWeightPlan": {
     "mode": "in-season",
-    "completedWeek": 15,
+    "completedWeek": 16,
     "weights": {
-      "currentYear": 0.5117647058823529,
-      "previousYear": 0.2983660130718955,
-      "twoYearsAgo": 0.13562091503267976,
-      "threeYearsAgo": 0.054248366013071904
+      "currentYear": 0.5411764705882353,
+      "previousYear": 0.28039215686274516,
+      "twoYearsAgo": 0.12745098039215688,
+      "threeYearsAgo": 0.05098039215686275
     },
     "yearWeights": {
-      "2023": 0.054248366013071904,
-      "2024": 0.13562091503267976,
-      "2025": 0.2983660130718955,
-      "2026": 0.5117647058823529
+      "2023": 0.05098039215686275,
+      "2024": 0.12745098039215688,
+      "2025": 0.28039215686274516,
+      "2026": 0.5411764705882353
     }
   },
   "productionSeasons": [
@@ -190,9 +190,9 @@
       "withGames": 1055
     },
     "2026": {
-      "players": 1702,
-      "withPpr": 601,
-      "withGames": 1702,
+      "players": 1730,
+      "withPpr": 609,
+      "withGames": 1730,
       "currentSeasonQualified": true
     }
   },
@@ -213,11 +213,11 @@
       "withGames": 1055
     },
     "2026": {
-      "players": 1702,
-      "withPpr": 601,
-      "withGames": 1702,
+      "players": 1730,
+      "withPpr": 609,
+      "withGames": 1730,
       "currentSeasonQualified": true,
-      "compactPlayers": 1702
+      "compactPlayers": 1730
     }
   },
   "qualifyingHistoricalSeasonMinimumGames": 8,
@@ -740,7 +740,9 @@
         "KC",
         "SF",
         "DAL",
-        "JAX"
+        "JAX",
+        "DET",
+        "NYG"
       ]
     },
     "weekFinalityByWeek": {
@@ -2688,20 +2690,12 @@
       },
       "16": {
         "scheduledGames": 16,
-        "finalGames": 15,
+        "finalGames": 16,
         "ignoredGames": 0,
-        "blockingGames": 1,
-        "complete": false,
+        "blockingGames": 0,
+        "complete": true,
         "nullSlots": [],
         "slots": [
-          {
-            "id": "401873155",
-            "state": "blocking",
-            "teams": [
-              "DET",
-              "NYG"
-            ]
-          },
           {
             "id": "401873140",
             "state": "final",
@@ -2821,14 +2815,22 @@
               "DAL",
               "JAX"
             ]
+          },
+          {
+            "id": "401873155",
+            "state": "final",
+            "teams": [
+              "DET",
+              "NYG"
+            ]
           }
         ]
       }
     },
     "diagnostics": {
-      "finalGames": 239,
-      "qualifiedPlayerGames": 15754,
-      "rejectedPlayerGames": 18651,
+      "finalGames": 240,
+      "qualifiedPlayerGames": 15779,
+      "rejectedPlayerGames": 18785,
       "ignoredGames": 0
     }
   },

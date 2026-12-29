@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2026-12-29T09:30:37.088Z",
+  "generatedAt": "2026-12-29T17:58:32.693Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -175,9 +175,9 @@
   ],
   "seasonDiagnostics": {
     "2023": {
-      "players": 886,
-      "withPpr": 734,
-      "withGames": 886
+      "players": 887,
+      "withPpr": 735,
+      "withGames": 887
     },
     "2024": {
       "players": 960,
@@ -185,22 +185,22 @@
       "withGames": 960
     },
     "2025": {
-      "players": 1055,
+      "players": 1056,
       "withPpr": 567,
-      "withGames": 1055
+      "withGames": 1056
     },
     "2026": {
-      "players": 1730,
-      "withPpr": 609,
-      "withGames": 1730,
+      "players": 1734,
+      "withPpr": 611,
+      "withGames": 1734,
       "currentSeasonQualified": true
     }
   },
   "compactDiagnostics": {
     "2023": {
-      "players": 886,
-      "withPpr": 734,
-      "withGames": 886
+      "players": 887,
+      "withPpr": 735,
+      "withGames": 887
     },
     "2024": {
       "players": 960,
@@ -208,16 +208,16 @@
       "withGames": 960
     },
     "2025": {
-      "players": 1055,
+      "players": 1056,
       "withPpr": 567,
-      "withGames": 1055
+      "withGames": 1056
     },
     "2026": {
-      "players": 1730,
-      "withPpr": 609,
-      "withGames": 1730,
+      "players": 1734,
+      "withPpr": 611,
+      "withGames": 1734,
       "currentSeasonQualified": true,
-      "compactPlayers": 1730
+      "compactPlayers": 1734
     }
   },
   "qualifyingHistoricalSeasonMinimumGames": 8,
@@ -2829,8 +2829,8 @@
     },
     "diagnostics": {
       "finalGames": 240,
-      "qualifiedPlayerGames": 15779,
-      "rejectedPlayerGames": 18785,
+      "qualifiedPlayerGames": 15832,
+      "rejectedPlayerGames": 18698,
       "ignoredGames": 0
     }
   },

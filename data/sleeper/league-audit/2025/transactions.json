@@ -23511,10 +23511,10 @@
       "adds": {
         "11439": 27
       },
-      "drops": null,
       "consenter_ids": [
         27
       ],
+      "drops": null,
       "roster_ids": [
         27
       ],
@@ -23539,12 +23539,12 @@
       "adds": {
         "12775": 31
       },
-      "drops": {
-        "7891": 31
-      },
       "consenter_ids": [
         31
       ],
+      "drops": {
+        "7891": 31
+      },
       "roster_ids": [
         31
       ],
@@ -23569,10 +23569,10 @@
       "adds": {
         "4147": 6
       },
-      "drops": null,
       "consenter_ids": [
         6
       ],
+      "drops": null,
       "roster_ids": [
         6
       ],
@@ -23597,12 +23597,12 @@
       "adds": {
         "11439": 1
       },
-      "drops": {
-        "9479": 1
-      },
       "consenter_ids": [
         1
       ],
+      "drops": {
+        "9479": 1
+      },
       "roster_ids": [
         1
       ],
@@ -23620,12 +23620,12 @@
       "creator": "712323182941536256",
       "transaction_id": "1299176740786028544",
       "adds": null,
-      "drops": {
-        "8293": 3
-      },
       "consenter_ids": [
         3
       ],
+      "drops": {
+        "8293": 3
+      },
       "roster_ids": [
         3
       ],
@@ -23644,8 +23644,8 @@
       "draft_picks": [
         {
           "round": 1,
-          "league_id": null,
           "season": "2027",
+          "league_id": null,
           "roster_id": 3,
           "owner_id": 6,
           "previous_owner_id": 3
@@ -23656,13 +23656,13 @@
       "adds": {
         "5871": 3
       },
-      "drops": {
-        "5871": 6
-      },
       "consenter_ids": [
         3,
         6
       ],
+      "drops": {
+        "5871": 6
+      },
       "roster_ids": [
         3,
         6
@@ -23681,12 +23681,12 @@
       "creator": "1233918270512316416",
       "transaction_id": "1299110156646236160",
       "adds": null,
-      "drops": {
-        "9497": 20
-      },
       "consenter_ids": [
         20
       ],
+      "drops": {
+        "9497": 20
+      },
       "roster_ids": [
         20
       ],
@@ -23711,10 +23711,10 @@
       "adds": {
         "11439": 22
       },
-      "drops": null,
       "consenter_ids": [
         22
       ],
+      "drops": null,
       "roster_ids": [
         22
       ],
@@ -23739,12 +23739,12 @@
       "adds": {
         "2152": 22
       },
-      "drops": {
-        "2306": 22
-      },
       "consenter_ids": [
         22
       ],
+      "drops": {
+        "2306": 22
+      },
       "roster_ids": [
         22
       ],
@@ -23769,12 +23769,12 @@
       "adds": {
         "12539": 5
       },
-      "drops": {
-        "12412": 5
-      },
       "consenter_ids": [
         5
       ],
+      "drops": {
+        "12412": 5
+      },
       "roster_ids": [
         5
       ],
@@ -23799,12 +23799,12 @@
       "adds": {
         "1192": 5
       },
-      "drops": {
-        "10883": 5
-      },
       "consenter_ids": [
         5
       ],
+      "drops": {
+        "10883": 5
+      },
       "roster_ids": [
         5
       ],
@@ -23824,16 +23824,16 @@
       "draft_picks": [
         {
           "round": 3,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 20,
           "owner_id": 4,
           "previous_owner_id": 2
         },
         {
           "round": 3,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 28,
           "owner_id": 4,
           "previous_owner_id": 2
@@ -23845,14 +23845,14 @@
         "1373": 2,
         "6960": 4
       },
-      "drops": {
-        "1373": 4,
-        "6960": 2
-      },
       "consenter_ids": [
         2,
         4
       ],
+      "drops": {
+        "1373": 4,
+        "6960": 2
+      },
       "roster_ids": [
         2,
         4
@@ -23873,12 +23873,12 @@
       "adds": {
         "8020": 3
       },
-      "drops": {
-        "2036": 3
-      },
       "consenter_ids": [
         3
       ],
+      "drops": {
+        "2036": 3
+      },
       "roster_ids": [
         3
       ],
@@ -23898,12 +23898,12 @@
       "adds": {
         "4351": 25
       },
-      "drops": {
-        "4080": 25
-      },
       "consenter_ids": [
         25
       ],
+      "drops": {
+        "4080": 25
+      },
       "roster_ids": [
         25
       ],
@@ -23923,12 +23923,12 @@
       "adds": {
         "5773": 1
       },
-      "drops": {
-        "11783": 1
-      },
       "consenter_ids": [
         1
       ],
+      "drops": {
+        "11783": 1
+      },
       "roster_ids": [
         1
       ],
@@ -23948,10 +23948,10 @@
       "adds": {
         "11608": 22
       },
-      "drops": null,
       "consenter_ids": [
         22
       ],
+      "drops": null,
       "roster_ids": [
         22
       ],
@@ -23970,40 +23970,40 @@
       "draft_picks": [
         {
           "round": 3,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 11,
           "owner_id": 2,
           "previous_owner_id": 20
         },
         {
           "round": 2,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 16,
           "owner_id": 20,
           "previous_owner_id": 2
         },
         {
           "round": 1,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 20,
           "owner_id": 2,
           "previous_owner_id": 20
         },
         {
           "round": 1,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 30,
           "owner_id": 20,
           "previous_owner_id": 2
         },
         {
           "round": 2,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 32,
           "owner_id": 20,
           "previous_owner_id": 2
@@ -24012,11 +24012,11 @@
       "creator": "1113981810230403072",
       "transaction_id": "1298186142046240768",
       "adds": null,
-      "drops": null,
       "consenter_ids": [
         2,
         20
       ],
+      "drops": null,
       "roster_ids": [
         2,
         20
@@ -24035,12 +24035,12 @@
       "creator": "729929924969865216",
       "transaction_id": "1298071336320528384",
       "adds": null,
-      "drops": {
-        "3161": 22
-      },
       "consenter_ids": [
         22
       ],
+      "drops": {
+        "3161": 22
+      },
       "roster_ids": [
         22
       ],
@@ -24059,16 +24059,16 @@
       "draft_picks": [
         {
           "round": 2,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 16,
           "owner_id": 2,
           "previous_owner_id": 16
         },
         {
           "round": 1,
-          "league_id": null,
           "season": "2026",
+          "league_id": null,
           "roster_id": 27,
           "owner_id": 2,
           "previous_owner_id": 16
@@ -24080,14 +24080,14 @@
         "8112": 16,
         "12526": 2
       },
-      "drops": {
-        "8112": 2,
-        "12526": 16
-      },
       "consenter_ids": [
         2,
         16
       ],
+      "drops": {
+        "8112": 2,
+        "12526": 16
+      },
       "roster_ids": [
         2,
         16
@@ -24108,12 +24108,12 @@
       "adds": {
         "5843": 22
       },
-      "drops": {
-        "12539": 22
-      },
       "consenter_ids": [
         22
       ],
+      "drops": {
+        "12539": 22
+      },
       "roster_ids": [
         22
       ],
@@ -24133,12 +24133,12 @@
       "adds": {
         "2306": 22
       },
-      "drops": {
-        "4972": 22
-      },
       "consenter_ids": [
         22
       ],
+      "drops": {
+        "4972": 22
+      },
       "roster_ids": [
         22
       ],
@@ -24158,12 +24158,12 @@
       "adds": {
         "6943": 24
       },
-      "drops": {
-        "11579": 24
-      },
       "consenter_ids": [
         24
       ],
+      "drops": {
+        "11579": 24
+      },
       "roster_ids": [
         24
       ],
@@ -24183,12 +24183,12 @@
       "adds": {
         "12640": 19
       },
-      "drops": {
-        "5865": 19
-      },
       "consenter_ids": [
         19
       ],
+      "drops": {
+        "5865": 19
+      },
       "roster_ids": [
         19
       ],
@@ -24208,12 +24208,12 @@
       "adds": {
         "12646": 19
       },
-      "drops": {
-        "10913": 19
-      },
       "consenter_ids": [
         19
       ],
+      "drops": {
+        "10913": 19
+      },
       "roster_ids": [
         19
       ],
@@ -24233,12 +24233,12 @@
       "adds": {
         "6920": 6
       },
-      "drops": {
-        "4129": 6
-      },
       "consenter_ids": [
         6
       ],
+      "drops": {
+        "4129": 6
+      },
       "roster_ids": [
         6
       ],
@@ -24258,12 +24258,12 @@
       "adds": {
         "11470": 31
       },
-      "drops": {
-        "3634": 31
-      },
       "consenter_ids": [
         31
       ],
+      "drops": {
+        "3634": 31
+      },
       "roster_ids": [
         31
       ],
@@ -24283,12 +24283,12 @@
       "adds": {
         "9479": 1
       },
-      "drops": {
-        "6699": 1
-      },
       "consenter_ids": [
         1
       ],
+      "drops": {
+        "6699": 1
+      },
       "roster_ids": [
         1
       ],

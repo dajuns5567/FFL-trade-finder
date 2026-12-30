@@ -666,7 +666,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 130,
-      "waiver_position": 30,
+      "waiver_position": 29,
       "wins": 9
     },
     "starters": [
@@ -755,7 +755,7 @@
       "ties": 2,
       "total_moves": 0,
       "waiver_budget_used": 200,
-      "waiver_position": 28,
+      "waiver_position": 27,
       "wins": 4
     },
     "starters": [
@@ -1009,7 +1009,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 155,
-      "waiver_position": 32,
+      "waiver_position": 31,
       "wins": 13
     },
     "starters": [
@@ -1162,7 +1162,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 175,
-      "waiver_position": 31,
+      "waiver_position": 30,
       "wins": 1
     },
     "starters": [
@@ -1230,7 +1230,7 @@
       "ties": 1,
       "total_moves": 0,
       "waiver_budget_used": 195,
-      "waiver_position": 29,
+      "waiver_position": 28,
       "wins": 8
     },
     "starters": [
@@ -1673,6 +1673,7 @@
       "10226",
       "10885",
       "11586",
+      "11593",
       "11638",
       "11705",
       "12510",
@@ -1708,8 +1709,8 @@
       "ppts_decimal": 72,
       "ties": 1,
       "total_moves": 0,
-      "waiver_budget_used": 52,
-      "waiver_position": 27,
+      "waiver_budget_used": 200,
+      "waiver_position": 32,
       "wins": 9
     },
     "starters": [

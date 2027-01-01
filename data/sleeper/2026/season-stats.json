@@ -8610,25 +8610,6 @@
     "tm_st_snp": 393,
     "fum": 1
   },
-  "5882": {
-    "gp": 5,
-    "_ppr_native_weeks": 0,
-    "_ppr_reconstructed_weeks": 0,
-    "def_snp": 250,
-    "idp_tkl": 20,
-    "idp_tkl_ast": 11,
-    "idp_tkl_solo": 9,
-    "pos_rank_half_ppr": 4995,
-    "pos_rank_ppr": 4995,
-    "pos_rank_std": 4995,
-    "pts_idp": 29,
-    "tm_def_snp": 371,
-    "tm_off_snp": 331,
-    "tm_st_snp": 145,
-    "gs": 2,
-    "penalty": 1,
-    "penalty_yd": 5
-  },
   "5888": {
     "gp": 1,
     "_ppr_native_weeks": 0,
@@ -40176,25 +40157,6 @@
     "idp_tkl_solo": 20,
     "penalty": 1,
     "penalty_yd": 15
-  },
-  "12585": {
-    "gp": 6,
-    "_ppr_native_weeks": 0,
-    "_ppr_reconstructed_weeks": 0,
-    "def_snp": 135,
-    "pos_rank_half_ppr": 5994,
-    "pos_rank_ppr": 5994,
-    "pos_rank_std": 5994,
-    "st_snp": 1,
-    "tm_def_snp": 383,
-    "tm_off_snp": 380,
-    "tm_st_snp": 162,
-    "idp_qb_hit": 2,
-    "idp_tkl": 6,
-    "idp_tkl_ast": 6,
-    "pts_idp": 11,
-    "idp_sack": 0.5,
-    "idp_sack_yd": 4.5
   },
   "12587": {
     "gp": 10,

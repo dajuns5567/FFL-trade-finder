@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "generatedAt": "2027-01-02T03:27:53.653Z",
+  "generatedAt": "2027-01-02T11:27:33.928Z",
   "source": "Sleeper public API",
   "currentLeagueId": "1316867686394769408",
   "currentSeason": 2026,
@@ -2839,14 +2839,6 @@
         "nullSlots": [],
         "slots": [
           {
-            "id": "401873156",
-            "state": "final",
-            "teams": [
-              "CIN",
-              "BAL"
-            ]
-          },
-          {
             "id": "401873160",
             "state": "blocking",
             "teams": [
@@ -2860,6 +2852,14 @@
             "teams": [
               "LAC",
               "KC"
+            ]
+          },
+          {
+            "id": "401873156",
+            "state": "final",
+            "teams": [
+              "CIN",
+              "BAL"
             ]
           },
           {
